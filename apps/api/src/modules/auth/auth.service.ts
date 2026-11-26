@@ -1,0 +1,280 @@
+import crypto from 'crypto';
+import bcrypt from 'bcryptjs';
+import { UserModel } from '../../models/User.model';
+import { BusinessModel } from '../../models/Business.model';
+import { BranchModel } from '../../models/Branch.model';
+import { MembershipModel } from '../../models/Membership.model';
+import { SystemRoles, DefaultRolePermissions, Permission } from '@rms/constants';
+import { AuthScope } from '@rms/types';
+import { AppError } from '../../utils/errors';
+import { generateAccessToken, generateRefreshToken, verifyRefreshToken } from '../../utils/token';
+
+export interface RegisterDTO {
+  email: string;
+  password: string;
+  name: string;
+  phone?: string;
+  businessName?: string;
+}
+
+export interface LoginDTO {
+  email: string;
+  password: string;
+}
+
+export interface AuthResult {
+  user: {
+    id: string;
+    email: string;
+    name: string;
+    phone?: string;
+  };
+  scope: AuthScope;
+  tokens: {
+    accessToken: string;
+    refreshToken: string;
+  };
+}
+
+export class AuthService {
+  public static async register(dto: RegisterDTO): Promise<AuthResult> {
+    const existing = await UserModel.findOne({ email: dto.email.toLowerCase() });
+    if (existing) {
+      throw new AppError('Email address already registered', 409, 'EMAIL_EXISTS');
+    }
+
+    const salt = await bcrypt.genSalt(10);
+    const passwordHash = await bcrypt.hash(dto.password, salt);
+
+    // 1. Create User
+    const user = await UserModel.create({
+      email: dto.email.toLowerCase(),
+      passwordHash,
+      name: dto.name,
+      phone: dto.phone,
+    });
+
+    // 2. Create Business Profile
+    const business = await BusinessModel.create({
+      name: dto.businessName || `${dto.name}'s Restaurant`,
+      currency: 'INR',
+      timezone: 'Asia/Kolkata',
+      modules: { restaurant: true, hotel: false, cafe: false },
+    });
+
+    // 3. Create Default Main Branch
+    const branch = await BranchModel.create({
+      businessId: business._id,
+      name: 'Main Branch',
+      code: 'MAIN',
+      address: 'Central Floor, Main Road',
+      phone: dto.phone || '0000000000',
+    });
+
+    // 4. Create Membership as Owner
+    await MembershipModel.create({
+      userId: user._id,
+      businessId: business._id,
+      role: SystemRoles.OWNER,
+      assignedBranchIds: [branch._id],
+      status: 'active',
+    });
+
+    const permissions = DefaultRolePermissions[SystemRoles.OWNER];
+
+    const scope: AuthScope = {
+      userId: user._id.toString(),
+      businessId: business._id.toString(),
+      branchIds: [branch._id.toString()],
+      activeBranchId: branch._id.toString(),
+      role: SystemRoles.OWNER,
+      permissions,
+    };
+
+    const accessToken = generateAccessToken({
+      userId: scope.userId,
+      businessId: scope.businessId,
+      activeBranchId: scope.activeBranchId,
+      role: scope.role,
+    });
+
+    const refreshToken = generateRefreshToken({ userId: scope.userId });
+
+    return {
+      user: {
+        id: user._id.toString(),
+        email: user.email,
+        name: user.name,
+        phone: user.phone,
+      },
+      scope,
+      tokens: {
+        accessToken,
+        refreshToken,
+      },
+    };
+  }
+
+  public static async login(dto: LoginDTO): Promise<AuthResult> {
+    const user = await UserModel.findOne({ email: dto.email.toLowerCase() });
+    if (!user) {
+      throw new AppError('Invalid email or password', 401, 'INVALID_CREDENTIALS');
+    }
+
+    const isMatch = await bcrypt.compare(dto.password, user.passwordHash);
+    if (!isMatch) {
+      throw new AppError('Invalid email or password', 401, 'INVALID_CREDENTIALS');
+    }
+
+    // Resolve active membership
+    const membership = await MembershipModel.findOne({
+      userId: user._id,
+      status: 'active',
+    });
+
+    if (!membership) {
+      throw new AppError('No active business membership found for this account', 403, 'NO_MEMBERSHIP');
+    }
+
+    const branchIds = membership.assignedBranchIds.map((b: any) => b.toString());
+    const activeBranchId = branchIds[0] || '';
+    const permissions: Permission[] =
+      DefaultRolePermissions[membership.role as keyof typeof DefaultRolePermissions] || [];
+
+    const scope: AuthScope = {
+      userId: user._id.toString(),
+      businessId: membership.businessId.toString(),
+      branchIds,
+      activeBranchId,
+      role: membership.role,
+      permissions,
+    };
+
+    const accessToken = generateAccessToken({
+      userId: scope.userId,
+      businessId: scope.businessId,
+      activeBranchId: scope.activeBranchId,
+      role: scope.role,
+    });
+
+    const refreshToken = generateRefreshToken({ userId: scope.userId });
+
+    return {
+      user: {
+        id: user._id.toString(),
+        email: user.email,
+        name: user.name,
+        phone: user.phone,
+      },
+      scope,
+      tokens: {
+        accessToken,
+        refreshToken,
+      },
+    };
+  }
+
+  public static async refreshToken(token: string): Promise<{ accessToken: string }> {
+    try {
+      const decoded = verifyRefreshToken(token);
+      const user = await UserModel.findById(decoded.userId);
+      if (!user) {
+        throw new AppError('User no longer exists', 401, 'USER_NOT_FOUND');
+      }
+
+      const membership = await MembershipModel.findOne({
+        userId: user._id,
+        status: 'active',
+      });
+
+      if (!membership) {
+        throw new AppError('No active membership found', 403, 'NO_MEMBERSHIP');
+      }
+
+      const branchIds = membership.assignedBranchIds.map((b: any) => b.toString());
+      const activeBranchId = branchIds[0] || '';
+
+      const accessToken = generateAccessToken({
+        userId: user._id.toString(),
+        businessId: membership.businessId.toString(),
+        activeBranchId,
+        role: membership.role,
+      });
+
+      return { accessToken };
+    } catch (err: any) {
+      throw new AppError('Invalid or expired refresh token', 401, 'INVALID_TOKEN', err.message);
+    }
+  }
+
+  public static async getMe(scope: AuthScope) {
+    const user = await UserModel.findById(scope.userId).select('-passwordHash');
+    if (!user) {
+      throw new AppError('User not found', 404, 'NOT_FOUND');
+    }
+
+    const business = await BusinessModel.findById(scope.businessId);
+    const branches = await BranchModel.find({ businessId: scope.businessId, isActive: true });
+
+    return {
+      user: {
+        id: user._id.toString(),
+        email: user.email,
+        name: user.name,
+        phone: user.phone,
+      },
+      scope,
+      business: business ? {
+        id: business._id.toString(),
+        name: business.name,
+        currency: business.currency,
+        timezone: business.timezone,
+        taxSettings: business.taxSettings,
+        modules: business.modules,
+      } : null,
+      branches: branches.map((b) => ({
+        id: b._id.toString(),
+        name: b.name,
+        code: b.code,
+        address: b.address,
+      })),
+    };
+  }
+
+  public static async forgotPassword(email: string): Promise<{ message: string; resetToken?: string }> {
+    const user = await UserModel.findOne({ email: email.toLowerCase() });
+    if (!user) {
+      // Don't disclose user existence in production
+      return { message: 'If an account exists, a password reset token has been generated.' };
+    }
+
+    const resetToken = crypto.randomBytes(32).toString('hex');
+    user.resetPasswordToken = resetToken;
+    user.resetPasswordExpires = new Date(Date.now() + 3600000); // 1 hour
+    await user.save();
+
+    return {
+      message: 'If an account exists, a password reset token has been generated.',
+      resetToken, // Returned for dev testing convenience
+    };
+  }
+
+  public static async resetPassword(token: string, newPass: string): Promise<{ message: string }> {
+    const user = await UserModel.findOne({
+      resetPasswordToken: token,
+      resetPasswordExpires: { $gt: new Date() },
+    });
+
+    if (!user) {
+      throw new AppError('Password reset token is invalid or has expired', 400, 'INVALID_RESET_TOKEN');
+    }
+
+    const salt = await bcrypt.genSalt(10);
+    user.passwordHash = await bcrypt.hash(newPass, salt);
+    user.resetPasswordToken = undefined;
+    user.resetPasswordExpires = undefined;
+    await user.save();
+
+    return { message: 'Password has been successfully reset.' };
+  }
+}

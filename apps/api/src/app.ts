@@ -2,10 +2,14 @@ import express, { Express } from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
 import morgan from 'morgan';
+import cookieParser from 'cookie-parser';
 import { allowedOrigins, env } from './config/env';
 import { globalRateLimiter } from './middleware/rateLimiter';
 import { errorHandler } from './middleware/errors';
 import { healthRouter } from './modules/health/health.routes';
+import { authRouter } from './modules/auth/auth.routes';
+import { authenticate, requirePermission } from './middleware/auth';
+import { Permissions } from '@rms/constants';
 
 export function createApp(): Express {
   const app: Express = express();
@@ -15,7 +19,6 @@ export function createApp(): Express {
   app.use(
     cors({
       origin: (origin, callback) => {
-        // Allow requests with no origin (e.g. mobile apps or curl) or in allowedOrigins
         if (!origin || allowedOrigins.includes(origin) || env.NODE_ENV === 'development') {
           callback(null, true);
         } else {
@@ -25,6 +28,7 @@ export function createApp(): Express {
       credentials: true,
     })
   );
+  app.use(cookieParser());
   app.use(express.json());
   app.use(express.urlencoded({ extended: true }));
 
@@ -40,12 +44,21 @@ export function createApp(): Express {
 
   // 4. Routes
   app.use(healthRouter);
+  app.use('/api/v1/auth', authRouter);
 
-  // Test-only route to verify centralized error handling
+  // Test-only routes
   if (env.NODE_ENV === 'test') {
     app.get('/test-error', () => {
       throw new Error('Test internal error');
     });
+    app.get(
+      '/api/v1/test-protected',
+      authenticate,
+      requirePermission(Permissions.BUSINESS_UPDATE),
+      (req, res) => {
+        res.json({ success: true, scope: req.authScope });
+      }
+    );
   }
 
   // 5. Centralized Error Handler

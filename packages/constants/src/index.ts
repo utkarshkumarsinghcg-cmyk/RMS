@@ -61,6 +61,68 @@ export const Permissions = {
 export type Permission = typeof Permissions[keyof typeof Permissions];
 
 /**
+ * Default Role Permission Templates
+ */
+export const DefaultRolePermissions: Record<SystemRole, Permission[]> = {
+  [SystemRoles.PLATFORM_ADMIN]: Object.values(Permissions),
+  [SystemRoles.OWNER]: Object.values(Permissions),
+  [SystemRoles.BRANCH_MANAGER]: [
+    Permissions.BRANCH_UPDATE,
+    Permissions.STAFF_INVITE,
+    Permissions.MENU_VIEW,
+    Permissions.MENU_MANAGE,
+    Permissions.TABLE_VIEW,
+    Permissions.TABLE_MANAGE,
+    Permissions.TABLE_STATUS_UPDATE,
+    Permissions.ORDERS_VIEW,
+    Permissions.ORDERS_CREATE,
+    Permissions.ORDERS_UPDATE,
+    Permissions.ORDERS_CANCEL,
+    Permissions.ORDERS_DISCOUNT_APPLY,
+    Permissions.ORDERS_DISCOUNT_APPROVE,
+    Permissions.KITCHEN_VIEW,
+    Permissions.KITCHEN_STATUS_UPDATE,
+    Permissions.INVOICE_CREATE,
+    Permissions.PAYMENTS_RECORD,
+    Permissions.PAYMENTS_REFUND,
+    Permissions.INVOICE_VOID,
+    Permissions.REPORTS_SALES_VIEW,
+  ],
+  [SystemRoles.CASHIER]: [
+    Permissions.MENU_VIEW,
+    Permissions.TABLE_VIEW,
+    Permissions.ORDERS_VIEW,
+    Permissions.ORDERS_CREATE,
+    Permissions.ORDERS_UPDATE,
+    Permissions.ORDERS_DISCOUNT_APPLY,
+    Permissions.INVOICE_CREATE,
+    Permissions.PAYMENTS_RECORD,
+  ],
+  [SystemRoles.WAITER]: [
+    Permissions.MENU_VIEW,
+    Permissions.TABLE_VIEW,
+    Permissions.TABLE_STATUS_UPDATE,
+    Permissions.ORDERS_VIEW,
+    Permissions.ORDERS_CREATE,
+    Permissions.ORDERS_UPDATE,
+  ],
+  [SystemRoles.CHEF]: [
+    Permissions.MENU_VIEW,
+    Permissions.KITCHEN_VIEW,
+    Permissions.KITCHEN_STATUS_UPDATE,
+  ],
+  [SystemRoles.RECEPTIONIST]: [
+    Permissions.MENU_VIEW,
+    Permissions.TABLE_VIEW,
+    Permissions.ORDERS_VIEW,
+  ],
+  [SystemRoles.HOUSEKEEPING]: [],
+  [SystemRoles.INVENTORY_STAFF]: [
+    Permissions.MENU_VIEW,
+  ],
+};
+
+/**
  * Lifecycle Status Enums
  */
 export const OrderStatus = {
