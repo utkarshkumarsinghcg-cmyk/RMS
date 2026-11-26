@@ -4,6 +4,7 @@ import {
   KotStatus,
   TableStatus,
   PaymentMethod,
+  SystemRoles,
 } from '@rms/constants';
 
 /**
@@ -70,11 +71,36 @@ export const createBusinessSchema = z.object({
   }).default({ restaurant: true, hotel: false, cafe: false }),
 });
 
+export const updateBusinessSchema = createBusinessSchema.partial();
+
 export const createBranchSchema = z.object({
   name: z.string().min(2),
-  code: z.string().min(2).max(10),
+  code: z.string().min(2).max(10).toUpperCase(),
   address: z.string().min(5),
   phone: z.string().min(7),
+});
+
+export const updateBranchSchema = createBranchSchema.partial();
+
+export const switchBranchSchema = z.object({
+  branchId: mongoIdSchema,
+});
+
+/**
+ * Staff & Role Schemas
+ */
+export const inviteStaffSchema = z.object({
+  email: z.string().email(),
+  name: z.string().min(2),
+  phone: z.string().optional(),
+  role: z.nativeEnum(SystemRoles),
+  assignedBranchIds: z.array(mongoIdSchema).min(1, 'Must assign at least one branch'),
+});
+
+export const updateStaffRoleSchema = z.object({
+  role: z.nativeEnum(SystemRoles),
+  assignedBranchIds: z.array(mongoIdSchema).optional(),
+  reason: z.string().min(3, 'Audit reason required for role modification'),
 });
 
 /**

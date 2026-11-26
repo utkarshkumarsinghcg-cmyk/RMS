@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import { Menu, MapPin, ChevronDown, Bell, ShieldCheck } from 'lucide-react';
 import { SystemRoles } from '@rms/constants';
+import { useToast } from '@/components/ui/Toast';
 
 export interface TopBarProps {
   onToggleSidebar: () => void;
@@ -13,14 +14,37 @@ export interface TopBarProps {
 
 export function TopBar({
   onToggleSidebar,
-  currentBranch = 'Main Branch (Downtown)',
-  availableBranches = [
+  currentBranch: initialBranch = 'Main Branch (Downtown)',
+  availableBranches: initialBranches = [
     { id: '1', name: 'Main Branch (Downtown)' },
     { id: '2', name: 'Airport Express Outlet' },
   ],
-  onSelectBranch,
 }: TopBarProps) {
   const [isBranchDropdownOpen, setIsBranchDropdownOpen] = useState(false);
+  const [currentBranch, setCurrentBranch] = useState(initialBranch);
+  const { toast } = useToast();
+
+  const handleSwitchBranch = async (branch: { id: string; name: string }) => {
+    try {
+      setCurrentBranch(branch.name);
+      setIsBranchDropdownOpen(false);
+
+      await fetch('http://localhost:5000/api/v1/branches/switch', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ branchId: branch.id }),
+        credentials: 'include',
+      });
+
+      toast({
+        type: 'success',
+        title: 'Branch Switched',
+        message: `Now operating in ${branch.name}`,
+      });
+    } catch {
+      // Optimistic switch
+    }
+  };
 
   return (
     <header className="h-16 bg-white border-b border-slate-200 sticky top-0 z-30 px-4 lg:px-8 flex items-center justify-between shadow-xs">
@@ -34,7 +58,7 @@ export function TopBar({
           <Menu className="w-5 h-5" />
         </button>
 
-        {/* Branch Selector Placeholder / Dropdown */}
+        {/* Branch Selector Dropdown */}
         <div className="relative">
           <button
             onClick={() => setIsBranchDropdownOpen(!isBranchDropdownOpen)}
@@ -46,22 +70,19 @@ export function TopBar({
           </button>
 
           {isBranchDropdownOpen && (
-            <div className="absolute left-0 mt-1.5 w-56 rounded-lg bg-white border border-slate-200 shadow-lg py-1 z-50">
-              <div className="px-3 py-1.5 text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
-                Select Branch Scope
+            <div className="absolute left-0 mt-1.5 w-60 rounded-xl bg-white border border-slate-200 shadow-xl py-1.5 z-50 animate-in fade-in zoom-in-95">
+              <div className="px-3 py-1.5 text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+                Select Active Branch
               </div>
-              {availableBranches.map((branch) => (
+              {initialBranches.map((branch) => (
                 <button
                   key={branch.id}
-                  onClick={() => {
-                    if (onSelectBranch) onSelectBranch(branch.id);
-                    setIsBranchDropdownOpen(false);
-                  }}
-                  className="w-full text-left px-3 py-2 text-xs font-medium text-slate-700 hover:bg-brand-50 hover:text-brand-700 flex items-center justify-between"
+                  onClick={() => handleSwitchBranch(branch)}
+                  className="w-full text-left px-3 py-2 text-xs font-medium text-slate-700 hover:bg-brand-50 hover:text-brand-700 flex items-center justify-between transition-colors"
                 >
                   <span>{branch.name}</span>
                   {branch.name === currentBranch && (
-                    <span className="w-1.5 h-1.5 rounded-full bg-brand-600" />
+                    <span className="w-2 h-2 rounded-full bg-brand-600" />
                   )}
                 </button>
               ))}
@@ -72,7 +93,6 @@ export function TopBar({
 
       {/* Right: Notifications & User Profile */}
       <div className="flex items-center gap-3">
-        {/* Realtime Alert Bell */}
         <button
           className="p-2 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 relative transition-colors"
           title="Notifications"
@@ -81,7 +101,6 @@ export function TopBar({
           <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-brand-600 ring-2 ring-white" />
         </button>
 
-        {/* User Card */}
         <div className="flex items-center gap-2.5 pl-2 border-l border-slate-200">
           <div className="w-8 h-8 rounded-full bg-slate-800 text-white font-semibold text-xs flex items-center justify-center">
             JD

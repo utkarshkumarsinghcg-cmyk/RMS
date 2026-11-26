@@ -8,6 +8,9 @@ import { globalRateLimiter } from './middleware/rateLimiter';
 import { errorHandler } from './middleware/errors';
 import { healthRouter } from './modules/health/health.routes';
 import { authRouter } from './modules/auth/auth.routes';
+import { branchRouter } from './modules/branch/branch.routes';
+import { businessRouter } from './modules/business/business.routes';
+import { staffRouter } from './modules/staff/staff.routes';
 import { authenticate, requirePermission } from './middleware/auth';
 import { Permissions } from '@rms/constants';
 
@@ -45,6 +48,9 @@ export function createApp(): Express {
   // 4. Routes
   app.use(healthRouter);
   app.use('/api/v1/auth', authRouter);
+  app.use('/api/v1/businesses', businessRouter);
+  app.use('/api/v1/branches', branchRouter);
+  app.use('/api/v1/staff', staffRouter);
 
   // Test-only routes
   if (env.NODE_ENV === 'test') {
