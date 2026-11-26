@@ -1,80 +1,43 @@
 import http from 'http';
-import express, { Express, Request, Response, NextFunction } from 'express';
-import cors from 'cors';
-import helmet from 'helmet';
-import morgan from 'morgan';
-import { Server as SocketIOServer } from 'socket.io';
-import { ApiResponse, ApiErrorResponse } from '@rms/types';
+import { createApp } from './app';
+import { env } from './config/env';
+import { connectDatabase, disconnectDatabase } from './config/database';
+import { initSocketServer } from './realtime/socket';
 
-const app: Express = express();
+const app = createApp();
 const server = http.createServer(app);
+const io = initSocketServer(server);
 
-// Middleware
-app.use(helmet());
-app.use(cors({
-  origin: (_origin, callback) => {
-    // Development fallback
-    callback(null, true);
-  },
-  credentials: true,
-}));
-app.use(express.json());
-app.use(morgan('dev'));
+async function startServer() {
+  try {
+    // Connect to database
+    await connectDatabase();
 
-// Health check endpoint
-app.get('/health', (_req: Request, res: Response<ApiResponse<{ status: string; timestamp: string }>>) => {
-  res.status(200).json({
-    success: true,
-    data: {
-      status: 'ok',
-      timestamp: new Date().toISOString(),
-    },
+    // Start HTTP/Socket server
+    server.listen(env.PORT, () => {
+      console.log(`🚀 RMS API Server running on port ${env.PORT} [${env.NODE_ENV}]`);
+    });
+  } catch (error) {
+    console.error('❌ Failed to start server:', error);
+    process.exit(1);
+  }
+}
+
+// Graceful shutdown
+async function gracefulShutdown(signal: string) {
+  console.log(`\n🛑 Received ${signal}. Starting graceful shutdown...`);
+  server.close(async () => {
+    console.log('HTTP server closed');
+    await disconnectDatabase();
+    process.exit(0);
   });
-});
+}
 
-app.get('/api/v1/health', (_req: Request, res: Response<ApiResponse<{ status: string; timestamp: string }>>) => {
-  res.status(200).json({
-    success: true,
-    data: {
-      status: 'ok',
-      timestamp: new Date().toISOString(),
-    },
-  });
-});
+process.on('SIGTERM', () => gracefulShutdown('SIGTERM'));
+process.on('SIGINT', () => gracefulShutdown('SIGINT'));
 
-// Centralized error handler using standard shape: { code, message, details }
-app.use((err: Error, _req: Request, res: Response<ApiErrorResponse>, _next: NextFunction) => {
-  console.error('[API Error]:', err);
-  res.status(500).json({
-    success: false,
-    error: {
-      code: 'INTERNAL_SERVER_ERROR',
-      message: err.message || 'An unexpected internal error occurred',
-    },
-  });
-});
-
-// Realtime Socket.IO initialization
-const io = new SocketIOServer(server, {
-  cors: {
-    origin: '*',
-  },
-});
-
-io.on('connection', (socket) => {
-  console.log(`[Socket.IO] Client connected: ${socket.id}`);
-
-  socket.on('disconnect', () => {
-    console.log(`[Socket.IO] Client disconnected: ${socket.id}`);
-  });
-});
-
-const PORT = process.env.PORT || 5000;
-
-if (process.env.NODE_ENV !== 'test') {
-  server.listen(PORT, () => {
-    console.log(`🚀 RMS API Server running on port ${PORT}`);
-  });
+if (env.NODE_ENV !== 'test') {
+  startServer();
 }
 
 export { app, server, io };
