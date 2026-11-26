@@ -1,0 +1,135 @@
+/**
+ * Roles & System Templates
+ */
+export const SystemRoles = {
+  PLATFORM_ADMIN: 'platform_admin',
+  OWNER: 'owner',
+  BRANCH_MANAGER: 'branch_manager',
+  CASHIER: 'cashier',
+  WAITER: 'waiter',
+  CHEF: 'chef',
+  RECEPTIONIST: 'receptionist',
+  HOUSEKEEPING: 'housekeeping',
+  INVENTORY_STAFF: 'inventory_staff',
+} as const;
+
+export type SystemRole = typeof SystemRoles[keyof typeof SystemRoles];
+
+/**
+ * Granular Permission Keys
+ */
+export const Permissions = {
+  // Business & Branch
+  BUSINESS_UPDATE: 'business.update',
+  BRANCH_CREATE: 'branch.create',
+  BRANCH_UPDATE: 'branch.update',
+  STAFF_INVITE: 'staff.invite',
+  STAFF_UPDATE_ROLE: 'staff.update_role',
+  STAFF_REMOVE: 'staff.remove',
+
+  // Menu & Catalog
+  MENU_VIEW: 'menu.view',
+  MENU_MANAGE: 'menu.manage',
+
+  // Tables
+  TABLE_VIEW: 'table.view',
+  TABLE_MANAGE: 'table.manage',
+  TABLE_STATUS_UPDATE: 'table.status_update',
+
+  // Orders
+  ORDERS_VIEW: 'orders.view',
+  ORDERS_CREATE: 'orders.create',
+  ORDERS_UPDATE: 'orders.update',
+  ORDERS_CANCEL: 'orders.cancel',
+  ORDERS_DISCOUNT_APPLY: 'orders.discount.apply',
+  ORDERS_DISCOUNT_APPROVE: 'orders.discount.approve',
+
+  // Kitchen
+  KITCHEN_VIEW: 'kitchen.view',
+  KITCHEN_STATUS_UPDATE: 'kitchen.status_update',
+
+  // Billing & Payments
+  INVOICE_CREATE: 'invoice.create',
+  PAYMENTS_RECORD: 'payments.record',
+  PAYMENTS_REFUND: 'payments.refund',
+  INVOICE_VOID: 'invoice.void',
+
+  // Reports
+  REPORTS_SALES_VIEW: 'reports.sales.view',
+} as const;
+
+export type Permission = typeof Permissions[keyof typeof Permissions];
+
+/**
+ * Lifecycle Status Enums
+ */
+export const OrderStatus = {
+  DRAFT: 'draft',
+  PLACED: 'placed',
+  PREPARING: 'preparing',
+  READY: 'ready',
+  SERVED: 'served',
+  CLOSED: 'closed',
+  CANCELLED: 'cancelled',
+} as const;
+
+export type OrderStatus = typeof OrderStatus[keyof typeof OrderStatus];
+
+export const KotStatus = {
+  NEW: 'new',
+  ACCEPTED: 'accepted',
+  PREPARING: 'preparing',
+  READY: 'ready',
+  SERVED: 'served',
+} as const;
+
+export type KotStatus = typeof KotStatus[keyof typeof KotStatus];
+
+export const TableStatus = {
+  FREE: 'free',
+  OCCUPIED: 'occupied',
+  BILL_REQUESTED: 'bill_requested',
+} as const;
+
+export type TableStatus = typeof TableStatus[keyof typeof TableStatus];
+
+export const PaymentStatus = {
+  PENDING: 'pending',
+  RECORDED: 'recorded',
+  SETTLED: 'settled',
+  FAILED: 'failed',
+  CANCELLED: 'cancelled',
+  PARTIALLY_PAID: 'partially_paid',
+  REFUNDED: 'refunded',
+} as const;
+
+export type PaymentStatus = typeof PaymentStatus[keyof typeof PaymentStatus];
+
+export const PaymentMethod = {
+  CASH: 'cash',
+  CARD: 'card',
+  UPI: 'upi',
+} as const;
+
+export type PaymentMethod = typeof PaymentMethod[keyof typeof PaymentMethod];
+
+/**
+ * Realtime Socket.IO Event Names
+ */
+export const SocketEvents = {
+  // Orders
+  ORDER_CREATED: 'order.created',
+  ORDER_UPDATED: 'order.updated',
+
+  // Kitchen
+  KITCHEN_TICKET_CREATED: 'kitchen.ticket.created',
+  KITCHEN_TICKET_STATUS_CHANGED: 'kitchen.ticket.status_changed',
+
+  // Table
+  TABLE_STATUS_CHANGED: 'table.status_changed',
+
+  // System
+  NOTIFICATION_CREATED: 'notification.created',
+} as const;
+
+export type SocketEvent = typeof SocketEvents[keyof typeof SocketEvents];

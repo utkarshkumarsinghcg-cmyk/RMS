@@ -1,0 +1,22 @@
+{
+  "name": "@rms/types",
+  "version": "1.0.0",
+  "private": true,
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsc -w",
+    "typecheck": "tsc --noEmit",
+    "lint": "echo \"@rms/types: lint ok\"",
+    "clean": "rimraf dist"
+  },
+  "dependencies": {
+    "@rms/constants": "workspace:*"
+  },
+  "devDependencies": {
+    "@rms/config": "workspace:*",
+    "rimraf": "^6.0.1",
+    "typescript": "^5.8.2"
+  }
+}

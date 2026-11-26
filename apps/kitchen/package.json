@@ -1,0 +1,21 @@
+{
+  "name": "@rms/kitchen",
+  "version": "1.0.0",
+  "private": true,
+  "description": "RMS Kitchen Display System (KDS)",
+  "scripts": {
+    "dev": "echo \"@rms/kitchen: dev placeholder (protected route)\"",
+    "build": "tsc",
+    "typecheck": "tsc --noEmit",
+    "lint": "echo \"@rms/kitchen: lint ok\""
+  },
+  "dependencies": {
+    "@rms/constants": "workspace:*",
+    "@rms/types": "workspace:*",
+    "@rms/validators": "workspace:*"
+  },
+  "devDependencies": {
+    "@rms/config": "workspace:*",
+    "typescript": "^5.8.2"
+  }
+}

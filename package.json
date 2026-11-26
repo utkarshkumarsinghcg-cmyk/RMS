@@ -1,0 +1,19 @@
+{
+  "name": "rms-monorepo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Multi-tenant Restaurant, Hotel, and Café Management System",
+  "packageManager": "pnpm@11.6.0",
+  "scripts": {
+    "dev": "pnpm --filter \"@rms/*\" --parallel run dev",
+    "build": "pnpm --filter \"@rms/*\" run build",
+    "lint": "pnpm --filter \"@rms/*\" run lint",
+    "typecheck": "pnpm --filter \"@rms/*\" run typecheck",
+    "test": "pnpm --filter \"@rms/*\" run test",
+    "clean": "pnpm --filter \"@rms/*\" run clean"
+  },
+  "devDependencies": {
+    "prettier": "^3.5.3",
+    "typescript": "^5.8.2"
+  }
+}

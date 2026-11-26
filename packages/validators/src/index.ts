@@ -1,0 +1,135 @@
+import { z } from 'zod';
+import {
+  OrderStatus,
+  KotStatus,
+  TableStatus,
+  PaymentMethod,
+} from '@rms/constants';
+
+/**
+ * Common Helpers
+ */
+export const mongoIdSchema = z.string().regex(/^[0-9a-fA-F]{24}$/, 'Invalid ID format');
+export const paiseSchema = z.number().int().nonnegative('Amount must be non-negative integer paise');
+
+/**
+ * Pagination & Search Query Schema
+ */
+export const paginationQuerySchema = z.object({
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(20),
+  search: z.string().optional(),
+  status: z.string().optional(),
+});
+
+/**
+ * Auth Schemas
+ */
+export const registerSchema = z.object({
+  email: z.string().email(),
+  password: z.string().min(8, 'Password must be at least 8 characters long'),
+  name: z.string().min(2, 'Name must be at least 2 characters'),
+  phone: z.string().optional(),
+});
+
+export const loginSchema = z.object({
+  email: z.string().email(),
+  password: z.string().min(1, 'Password is required'),
+});
+
+/**
+ * Business & Branch Schemas
+ */
+export const createBusinessSchema = z.object({
+  name: z.string().min(2),
+  currency: z.string().default('INR'),
+  timezone: z.string().default('Asia/Kolkata'),
+  taxSettings: z.object({
+    gstin: z.string().optional(),
+    taxRatePercent: z.number().min(0).max(100).default(5),
+    serviceChargePercent: z.number().min(0).max(100).default(0),
+  }),
+  modules: z.object({
+    restaurant: z.boolean().default(true),
+    hotel: z.boolean().default(false),
+    cafe: z.boolean().default(false),
+  }).default({ restaurant: true, hotel: false, cafe: false }),
+});
+
+export const createBranchSchema = z.object({
+  name: z.string().min(2),
+  code: z.string().min(2).max(10),
+  address: z.string().min(5),
+  phone: z.string().min(7),
+});
+
+/**
+ * Menu Item Schema
+ */
+export const createMenuItemSchema = z.object({
+  categoryId: mongoIdSchema,
+  name: z.string().min(1),
+  description: z.string().optional(),
+  price: paiseSchema,
+  taxCategory: z.string().default('standard'),
+  imageUrl: z.string().url().optional(),
+  isAvailable: z.boolean().default(true),
+});
+
+/**
+ * Table Schema
+ */
+export const createTableSchema = z.object({
+  number: z.string().min(1),
+  capacity: z.number().int().min(1),
+  floor: z.string().min(1).default('Main Floor'),
+});
+
+export const updateTableStatusSchema = z.object({
+  status: z.nativeEnum(TableStatus),
+});
+
+/**
+ * Order Schemas
+ */
+export const orderItemModifierSchema = z.object({
+  name: z.string(),
+  optionName: z.string(),
+  priceInPaise: paiseSchema,
+});
+
+export const createOrderItemSchema = z.object({
+  menuItemId: mongoIdSchema,
+  quantity: z.number().int().min(1),
+  modifiers: z.array(orderItemModifierSchema).default([]),
+  notes: z.string().optional(),
+});
+
+export const createOrderSchema = z.object({
+  tableId: mongoIdSchema.optional(),
+  orderType: z.enum(['dine_in', 'takeaway', 'delivery']).default('dine_in'),
+  items: z.array(createOrderItemSchema).min(1, 'Order must contain at least one item'),
+  idempotencyKey: z.string().uuid().optional(),
+});
+
+export const updateOrderStatusSchema = z.object({
+  status: z.nativeEnum(OrderStatus),
+});
+
+/**
+ * KOT Ticket Status Schema
+ */
+export const updateKotStatusSchema = z.object({
+  status: z.nativeEnum(KotStatus),
+});
+
+/**
+ * Payment Schema
+ */
+export const recordPaymentSchema = z.object({
+  invoiceId: mongoIdSchema,
+  method: z.nativeEnum(PaymentMethod),
+  amount: paiseSchema,
+  reference: z.string().optional(),
+  idempotencyKey: z.string().uuid().optional(),
+});

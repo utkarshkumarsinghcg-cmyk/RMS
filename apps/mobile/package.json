@@ -1,0 +1,22 @@
+{
+  "name": "@rms/mobile",
+  "version": "1.0.0",
+  "private": true,
+  "description": "RMS Android-first Expo React Native App",
+  "main": "expo-router/entry",
+  "scripts": {
+    "dev": "echo \"@rms/mobile: dev placeholder (Expo ready)\"",
+    "build": "echo \"@rms/mobile: build placeholder\"",
+    "typecheck": "tsc --noEmit",
+    "lint": "echo \"@rms/mobile: lint ok\""
+  },
+  "dependencies": {
+    "@rms/constants": "workspace:*",
+    "@rms/types": "workspace:*",
+    "@rms/validators": "workspace:*"
+  },
+  "devDependencies": {
+    "@rms/config": "workspace:*",
+    "typescript": "^5.8.2"
+  }
+}
