@@ -179,6 +179,23 @@ export default function TableDetailScreen() {
                   </View>
                 ))}
               </View>
+
+              <TouchableOpacity
+                style={{
+                  marginTop: 14,
+                  paddingVertical: 10,
+                  backgroundColor: '#f0f9ff',
+                  borderRadius: 8,
+                  alignItems: 'center',
+                  borderWidth: 1,
+                  borderColor: '#bae6fd',
+                }}
+                onPress={() => router.push(`/(app)/orders/${activeOrder._id}/bill`)}
+              >
+                <Text style={{ color: '#0284c7', fontWeight: '700', fontSize: 13 }}>
+                  🧾 View Bill & Request Checkout &rarr;
+                </Text>
+              </TouchableOpacity>
             </View>
           ) : (
             <View style={styles.emptyOrderCard}>

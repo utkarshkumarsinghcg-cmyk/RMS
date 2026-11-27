@@ -12,6 +12,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { useAuth } from '../../src/context/AuthContext';
+import { useSocket } from '../../src/context/SocketContext';
 import { MobileApi } from '../../src/lib/api';
 import { TableStatus, KotStatus } from '@rms/constants';
 
@@ -78,6 +79,7 @@ const fallbackTickets: WaiterOrderTicket[] = [
 
 export default function MobileHomeScreen() {
   const { user, scope, activeBranch, logout, apiUrl } = useAuth();
+  const { isConnected, isConnecting, unreadCount } = useSocket();
   const router = useRouter();
 
   const [activeTab, setActiveTab] = useState<'tables' | 'kds'>('tables');
@@ -230,6 +232,48 @@ export default function MobileHomeScreen() {
         >
           <Text style={styles.switchBranchBtnText}>Switch Branch</Text>
         </TouchableOpacity>
+      </View>
+
+      {/* Realtime Live Sync & Quick Actions Bar */}
+      <View style={styles.syncBar}>
+        <View style={styles.syncLeft}>
+          <View
+            style={[
+              styles.syncDot,
+              isConnected
+                ? styles.dotConnected
+                : isConnecting
+                ? styles.dotConnecting
+                : styles.dotOffline,
+            ]}
+          />
+          <Text style={styles.syncText}>
+            {isConnected ? 'Live Realtime' : isConnecting ? 'Connecting...' : 'Offline'}
+          </Text>
+        </View>
+
+        <View style={styles.syncRight}>
+          <TouchableOpacity
+            style={styles.notifBtn}
+            onPress={() => router.push('/(app)/notifications')}
+            activeOpacity={0.7}
+          >
+            <Text style={styles.notifBtnText}>🔔 Alerts</Text>
+            {unreadCount > 0 && (
+              <View style={styles.notifBadge}>
+                <Text style={styles.notifBadgeText}>{unreadCount}</Text>
+              </View>
+            )}
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.ordersBtn}
+            onPress={() => router.push('/(app)/orders/history')}
+            activeOpacity={0.7}
+          >
+            <Text style={styles.ordersBtnText}>📋 Past Orders</Text>
+          </TouchableOpacity>
+        </View>
       </View>
 
       <ScrollView
@@ -542,6 +586,87 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '700',
     color: '#15803d',
+  },
+  syncBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 20,
+    paddingVertical: 8,
+    backgroundColor: '#ffffff',
+    borderBottomWidth: 1,
+    borderBottomColor: '#e2e8f0',
+  },
+  syncLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  syncDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    marginRight: 6,
+  },
+  dotConnected: {
+    backgroundColor: '#16a34a',
+  },
+  dotConnecting: {
+    backgroundColor: '#d97706',
+  },
+  dotOffline: {
+    backgroundColor: '#dc2626',
+  },
+  syncText: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#475569',
+  },
+  syncRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  notifBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 6,
+    backgroundColor: '#f0f9ff',
+    borderWidth: 1,
+    borderColor: '#bae6fd',
+  },
+  notifBtnText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#0284c7',
+  },
+  notifBadge: {
+    backgroundColor: '#dc2626',
+    borderRadius: 10,
+    paddingHorizontal: 5,
+    paddingVertical: 1,
+    marginLeft: 4,
+    minWidth: 16,
+    alignItems: 'center',
+  },
+  notifBadgeText: {
+    color: '#ffffff',
+    fontSize: 10,
+    fontWeight: '800',
+  },
+  ordersBtn: {
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 6,
+    backgroundColor: '#f8fafc',
+    borderWidth: 1,
+    borderColor: '#cbd5e1',
+  },
+  ordersBtnText: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#334155',
   },
   scrollContent: {
     padding: 18,

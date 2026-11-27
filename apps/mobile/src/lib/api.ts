@@ -262,4 +262,23 @@ export const MobileApi = {
   async getKotTickets(): Promise<any[]> {
     return request<any[]>('/api/v1/kitchen/tickets', { method: 'GET' });
   },
+
+  async getInvoices(query?: { orderId?: string; status?: string }): Promise<any[]> {
+    const params = new URLSearchParams();
+    if (query?.orderId) params.append('orderId', query.orderId);
+    if (query?.status) params.append('status', query.status);
+    const qs = params.toString();
+    return request<any[]>(`/api/v1/invoices${qs ? `?${qs}` : ''}`, { method: 'GET' });
+  },
+
+  async getInvoiceById(id: string): Promise<any> {
+    return request<any>(`/api/v1/invoices/${id}`, { method: 'GET' });
+  },
+
+  async checkoutOrder(orderId: string, payload?: { notes?: string }): Promise<any> {
+    return request<any>(`/api/v1/invoices/checkout/${orderId}`, {
+      method: 'POST',
+      body: JSON.stringify(payload || {}),
+    });
+  },
 };

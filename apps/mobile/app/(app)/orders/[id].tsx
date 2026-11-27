@@ -156,11 +156,19 @@ export default function OrderStatusScreen() {
       {/* Bottom Navigation Actions */}
       <View style={styles.bottomBar}>
         <TouchableOpacity
+          style={styles.viewBillBtn}
+          onPress={() => router.push(`/(app)/orders/${id}/bill`)}
+          activeOpacity={0.8}
+        >
+          <Text style={styles.viewBillBtnText}>🧾 View Bill Breakdown</Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity
           style={styles.backFloorBtn}
           onPress={() => router.replace('/(app)/tables')}
           activeOpacity={0.8}
         >
-          <Text style={styles.backFloorBtnText}>← Back to Floor & Tables</Text>
+          <Text style={styles.backFloorBtnText}>← Back to Floor</Text>
         </TouchableOpacity>
       </View>
     </SafeAreaView>
@@ -390,8 +398,26 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     borderTopWidth: 1,
     borderTopColor: '#e2e8f0',
+    flexDirection: 'row',
+    gap: 10,
+  },
+  viewBillBtn: {
+    flex: 1,
+    height: 52,
+    backgroundColor: '#f0f9ff',
+    borderWidth: 1.5,
+    borderColor: '#0284c7',
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  viewBillBtnText: {
+    color: '#0284c7',
+    fontSize: 14,
+    fontWeight: '700',
   },
   backFloorBtn: {
+    flex: 1,
     height: 52,
     backgroundColor: '#0284c7',
     borderRadius: 12,

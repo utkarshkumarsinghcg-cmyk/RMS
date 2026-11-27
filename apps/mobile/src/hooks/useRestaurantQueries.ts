@@ -56,6 +56,45 @@ export function useOrderDetailQuery(orderId: string | null) {
   });
 }
 
+export function useBranchOrdersQuery(status?: string) {
+  const { activeBranch } = useAuth();
+  return useQuery({
+    queryKey: ['orders', 'branch', activeBranch?.id, status],
+    queryFn: () => MobileApi.getOrders(status ? { status } : undefined),
+    enabled: !!activeBranch?.id,
+    staleTime: 1000 * 10,
+  });
+}
+
+export function useOrderInvoiceQuery(orderId: string | null) {
+  return useQuery({
+    queryKey: ['invoice', 'order', orderId],
+    queryFn: async () => {
+      if (!orderId) return null;
+      const res = await MobileApi.getInvoices({ orderId });
+      return Array.isArray(res) && res.length > 0 ? res[0] : null;
+    },
+    enabled: !!orderId,
+    staleTime: 1000 * 15,
+  });
+}
+
+export function useCheckoutOrderMutation() {
+  const queryClient = useQueryClient();
+  const { activeBranch } = useAuth();
+
+  return useMutation({
+    mutationFn: ({ orderId, notes }: { orderId: string; notes?: string }) =>
+      MobileApi.checkoutOrder(orderId, { notes }),
+    onSuccess: (_data, variables) => {
+      queryClient.invalidateQueries({ queryKey: ['orders'] });
+      queryClient.invalidateQueries({ queryKey: ['order', variables.orderId] });
+      queryClient.invalidateQueries({ queryKey: ['invoice', 'order', variables.orderId] });
+      queryClient.invalidateQueries({ queryKey: ['tables', activeBranch?.id] });
+    },
+  });
+}
+
 export function useCreateOrderMutation() {
   const queryClient = useQueryClient();
   const { activeBranch } = useAuth();

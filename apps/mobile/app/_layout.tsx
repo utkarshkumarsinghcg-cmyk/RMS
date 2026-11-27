@@ -4,6 +4,7 @@ import { StatusBar } from 'expo-status-bar';
 import { View, ActivityIndicator, StyleSheet, Text } from 'react-native';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AuthProvider, useAuth } from '../src/context/AuthContext';
+import { SocketProvider } from '../src/context/SocketContext';
 import { CartProvider } from '../src/context/CartContext';
 
 const queryClient = new QueryClient({
@@ -64,6 +65,9 @@ function RootNavigation() {
         <Stack.Screen name="(app)/menu/index" options={{ title: 'Menu & Add Items' }} />
         <Stack.Screen name="(app)/orders/review" options={{ title: 'Review Order' }} />
         <Stack.Screen name="(app)/orders/[id]" options={{ title: 'Order Status' }} />
+        <Stack.Screen name="(app)/orders/[id]/bill" options={{ title: 'Bill Preview' }} />
+        <Stack.Screen name="(app)/orders/history" options={{ title: 'Past Orders' }} />
+        <Stack.Screen name="(app)/notifications/index" options={{ title: 'Live Alerts & KOT' }} />
       </Stack>
     </>
   );
@@ -73,9 +77,11 @@ export default function RootLayout() {
   return (
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
-        <CartProvider>
-          <RootNavigation />
-        </CartProvider>
+        <SocketProvider>
+          <CartProvider>
+            <RootNavigation />
+          </CartProvider>
+        </SocketProvider>
       </AuthProvider>
     </QueryClientProvider>
   );
