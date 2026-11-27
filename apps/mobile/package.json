@@ -5,11 +5,11 @@
   "description": "RMS Android-first Expo React Native App (SDK 58)",
   "main": "expo-router/entry",
   "scripts": {
-    "start": "expo start",
-    "dev": "expo start",
-    "android": "expo start --android",
-    "ios": "expo start --ios",
-    "web": "expo start --web",
+    "start": "expo start -c",
+    "dev": "expo start -c",
+    "android": "expo start --android -c",
+    "ios": "expo start --ios -c",
+    "web": "expo start --web -c",
     "build": "echo \"@rms/mobile: build placeholder\"",
     "typecheck": "tsc --noEmit",
     "lint": "echo \"@rms/mobile: lint ok\""

@@ -19,7 +19,7 @@ export function Sidebar({
   isOpen,
   onClose,
   userPermissions,
-  enabledModules = { restaurant: true, hotel: false, cafe: false },
+  enabledModules = { restaurant: true, hotel: true, cafe: false },
 }: SidebarProps) {
   const pathname = usePathname();
 

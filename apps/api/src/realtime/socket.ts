@@ -108,7 +108,7 @@ export function getSocketServer(): SocketIOServer {
 export function emitToBranchRoom(
   businessId: string,
   branchId: string,
-  scope: 'floor' | 'kitchen' | 'waiters',
+  scope: 'floor' | 'kitchen' | 'waiters' | 'hotel',
   event: string,
   data: unknown
 ): void {

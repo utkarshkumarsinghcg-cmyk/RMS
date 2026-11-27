@@ -5,6 +5,7 @@ import {
   TableStatus,
   InvoiceStatus,
   PaymentMethod,
+  RoomStatus,
   SystemRoles,
 } from '@rms/constants';
 
@@ -260,4 +261,50 @@ export const salesReportQuerySchema = z.object({
 export const dashboardKpiQuerySchema = z.object({
   date: z.string().optional(),
   branchId: mongoIdSchema.optional(),
+});
+
+/**
+ * Hotel Room & RoomType Schemas (Sunday 18, Release 2)
+ */
+export const createRoomTypeSchema = z.object({
+  name: z.string().min(1, 'Name is required'),
+  code: z.string().min(1, 'Code is required'),
+  description: z.string().optional(),
+  basePriceInPaise: paiseSchema.min(1, 'Base price must be greater than zero'),
+  maxAdults: z.number().int().min(1).default(2),
+  maxChildren: z.number().int().min(0).default(0),
+  amenities: z.array(z.string()).default([]),
+  photos: z.array(z.string()).optional(),
+  isActive: z.boolean().default(true),
+});
+
+export const updateRoomTypeSchema = createRoomTypeSchema.partial();
+
+export const listRoomTypesQuerySchema = z.object({
+  isActive: z.coerce.boolean().optional(),
+  search: z.string().optional(),
+});
+
+export const createRoomSchema = z.object({
+  roomNumber: z.string().min(1, 'Room number is required'),
+  floor: z.string().min(1, 'Floor is required').default('1st Floor'),
+  roomTypeId: mongoIdSchema,
+  status: z.nativeEnum(RoomStatus).default(RoomStatus.AVAILABLE),
+  keyCardCode: z.string().optional(),
+  notes: z.string().optional(),
+  isActive: z.boolean().default(true),
+});
+
+export const updateRoomSchema = createRoomSchema.partial();
+
+export const updateRoomStatusSchema = z.object({
+  status: z.nativeEnum(RoomStatus),
+  notes: z.string().optional(),
+});
+
+export const listRoomsQuerySchema = z.object({
+  roomTypeId: mongoIdSchema.optional(),
+  floor: z.string().optional(),
+  status: z.nativeEnum(RoomStatus).optional(),
+  search: z.string().optional(),
 });

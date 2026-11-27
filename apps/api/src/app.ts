@@ -18,6 +18,7 @@ import { modifierRouter } from './modules/modifier/modifier.routes';
 import { kotRouter } from './modules/kot/kot.routes';
 import { billingRouter } from './modules/billing/billing.routes';
 import { reportRouter } from './modules/report/report.routes';
+import { hotelRouter } from './modules/hotel/hotel.routes';
 import { authenticate, requirePermission } from './middleware/auth';
 import { Permissions } from '@rms/constants';
 
@@ -65,6 +66,7 @@ export function createApp(): Express {
   app.use('/api/v1/kitchen/tickets', kotRouter);
   app.use('/api/v1/invoices', billingRouter);
   app.use('/api/v1/reports', reportRouter);
+  app.use('/api/v1/hotel', hotelRouter);
 
   // Test-only routes
   if (env.NODE_ENV === 'test') {

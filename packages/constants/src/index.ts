@@ -56,6 +56,15 @@ export const Permissions = {
 
   // Reports
   REPORTS_SALES_VIEW: 'reports.sales.view',
+
+  // Hotel (Release 2)
+  ROOMS_VIEW: 'rooms.view',
+  ROOMS_MANAGE: 'rooms.manage',
+  ROOM_STATUS_UPDATE: 'rooms.status_update',
+  RESERVATIONS_VIEW: 'reservations.view',
+  RESERVATIONS_MANAGE: 'reservations.manage',
+  GUESTS_MANAGE: 'guests.manage',
+  HOUSEKEEPING_MANAGE: 'housekeeping.manage',
 } as const;
 
 export type Permission = typeof Permissions[keyof typeof Permissions];
@@ -87,6 +96,13 @@ export const DefaultRolePermissions: Record<SystemRole, Permission[]> = {
     Permissions.PAYMENTS_REFUND,
     Permissions.INVOICE_VOID,
     Permissions.REPORTS_SALES_VIEW,
+    Permissions.ROOMS_VIEW,
+    Permissions.ROOMS_MANAGE,
+    Permissions.ROOM_STATUS_UPDATE,
+    Permissions.RESERVATIONS_VIEW,
+    Permissions.RESERVATIONS_MANAGE,
+    Permissions.GUESTS_MANAGE,
+    Permissions.HOUSEKEEPING_MANAGE,
   ],
   [SystemRoles.CASHIER]: [
     Permissions.MENU_VIEW,
@@ -115,8 +131,19 @@ export const DefaultRolePermissions: Record<SystemRole, Permission[]> = {
     Permissions.MENU_VIEW,
     Permissions.TABLE_VIEW,
     Permissions.ORDERS_VIEW,
+    Permissions.ROOMS_VIEW,
+    Permissions.ROOM_STATUS_UPDATE,
+    Permissions.RESERVATIONS_VIEW,
+    Permissions.RESERVATIONS_MANAGE,
+    Permissions.GUESTS_MANAGE,
+    Permissions.INVOICE_CREATE,
+    Permissions.PAYMENTS_RECORD,
   ],
-  [SystemRoles.HOUSEKEEPING]: [],
+  [SystemRoles.HOUSEKEEPING]: [
+    Permissions.ROOMS_VIEW,
+    Permissions.ROOM_STATUS_UPDATE,
+    Permissions.HOUSEKEEPING_MANAGE,
+  ],
   [SystemRoles.INVENTORY_STAFF]: [
     Permissions.MENU_VIEW,
   ],
@@ -186,6 +213,20 @@ export const PaymentMethod = {
 export type PaymentMethod = typeof PaymentMethod[keyof typeof PaymentMethod];
 
 /**
+ * Hotel Room Status (Sunday 18, Release 2)
+ */
+export const RoomStatus = {
+  AVAILABLE: 'available',
+  OCCUPIED: 'occupied',
+  RESERVED: 'reserved',
+  DIRTY: 'dirty',
+  CLEANING: 'cleaning',
+  OUT_OF_ORDER: 'out_of_order',
+} as const;
+
+export type RoomStatus = typeof RoomStatus[keyof typeof RoomStatus];
+
+/**
  * Realtime Socket.IO Event Names
  */
 export const SocketEvents = {
@@ -199,6 +240,11 @@ export const SocketEvents = {
 
   // Table
   TABLE_STATUS_CHANGED: 'table.status_changed',
+
+  // Hotel (Sunday 18)
+  ROOM_STATUS_CHANGED: 'room.status_changed',
+  RESERVATION_CREATED: 'reservation.created',
+  RESERVATION_UPDATED: 'reservation.updated',
 
   // Invoices & Payments (Sunday 12)
   INVOICE_CREATED: 'invoice.created',

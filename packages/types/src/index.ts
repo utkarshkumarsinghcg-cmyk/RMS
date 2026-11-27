@@ -7,6 +7,7 @@ import {
   InvoiceStatus,
   PaymentStatus,
   PaymentMethod,
+  RoomStatus,
 } from '@rms/constants';
 
 /**
@@ -380,4 +381,41 @@ export interface DashboardKpiSummary {
     preparing: number;
     ready: number;
   };
+}
+
+/**
+ * Hotel Room Type Entity (Sunday 18, Release 2)
+ */
+export interface RoomType {
+  id: string;
+  businessId: string;
+  name: string;
+  code: string;
+  description?: string;
+  basePriceInPaise: number; // Integer paise (Rule #3)
+  maxAdults: number;
+  maxChildren: number;
+  amenities: string[];
+  photos?: string[];
+  isActive: boolean;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+/**
+ * Hotel Room Entity (Sunday 18, Release 2)
+ */
+export interface Room {
+  id: string;
+  businessId: string;
+  branchId: string;
+  roomNumber: string;
+  floor: string;
+  roomTypeId: string | RoomType;
+  status: RoomStatus;
+  keyCardCode?: string;
+  notes?: string;
+  isActive: boolean;
+  createdAt: Date;
+  updatedAt: Date;
 }

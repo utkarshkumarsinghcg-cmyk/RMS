@@ -89,15 +89,27 @@ export const navigationConfig: NavSection[] = [
     ],
   },
   {
-    title: 'Future Modules (R2/R3)',
+    title: 'Hotel Operations',
     items: [
       {
-        title: 'Hotel Rooms',
+        title: 'Rooms Overview',
         href: '/rooms',
         icon: Bed,
         module: 'hotel',
-        badge: 'R2',
+        requiredPermission: Permissions.ROOMS_VIEW,
       },
+      {
+        title: 'Room Types & Rates',
+        href: '/room-types',
+        icon: Layers,
+        module: 'hotel',
+        requiredPermission: Permissions.ROOMS_MANAGE,
+      },
+    ],
+  },
+  {
+    title: 'Future Modules (R3)',
+    items: [
       {
         title: 'Café Quick POS',
         href: '/cafe',
