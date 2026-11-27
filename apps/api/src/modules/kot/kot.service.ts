@@ -13,13 +13,13 @@ export interface ListKotQuery {
   orderId?: string;
 }
 
-// State Machine for Kitchen Ticket Lifecycle
+// State Machine for Kitchen Ticket Lifecycle (Sunday 11, Rule #11, FR-KDS-02, FR-KDS-03)
 const VALID_KOT_TRANSITIONS: Record<KotStatus, KotStatus[]> = {
   [KotStatus.NEW]: [KotStatus.ACCEPTED, KotStatus.PREPARING],
   [KotStatus.ACCEPTED]: [KotStatus.PREPARING],
   [KotStatus.PREPARING]: [KotStatus.READY],
   [KotStatus.READY]: [KotStatus.SERVED],
-  [KotStatus.SERVED]: [],
+  [KotStatus.SERVED]: [KotStatus.READY], // Chef recall capability (FR-KDS-03)
 };
 
 export class KotService {
@@ -183,18 +183,40 @@ export class KotService {
     });
     await ticket.save();
 
-    // Check parent order coordination
+    // Check parent order coordination (Sunday 11)
     const allOrderTickets = await KotTicketModel.find({
       orderId: ticket.orderId,
       businessId: scope.businessId,
     });
 
-    // If all tickets for parent order are READY, transition order status to READY
-    const allReady = allOrderTickets.every(
+    const allServed = allOrderTickets.length > 0 && allOrderTickets.every((t) => t.status === KotStatus.SERVED);
+    const allReadyOrServed = allOrderTickets.length > 0 && allOrderTickets.every(
       (t) => t.status === KotStatus.READY || t.status === KotStatus.SERVED
     );
 
-    if (allReady) {
+    if (allServed) {
+      const order = await OrderModel.findOne({
+        _id: ticket.orderId,
+        businessId: scope.businessId,
+      });
+
+      if (order && order.status !== OrderStatus.SERVED && order.status !== OrderStatus.CLOSED) {
+        order.status = OrderStatus.SERVED;
+        await order.save();
+
+        emitToBranchRoom(
+          scope.businessId,
+          scope.activeBranchId,
+          'waiters',
+          SocketEvents.ORDER_UPDATED,
+          {
+            id: order._id.toString(),
+            orderNumber: order.orderNumber,
+            status: order.status,
+          }
+        );
+      }
+    } else if (allReadyOrServed) {
       const order = await OrderModel.findOne({
         _id: ticket.orderId,
         businessId: scope.businessId,

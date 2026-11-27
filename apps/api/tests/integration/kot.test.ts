@@ -400,5 +400,137 @@ describe('Modifier Groups & KOT Ticket Generation Integration Tests (Sunday 9)',
       expect(res.body.success).toBe(false);
       expect(res.body.error.code).toBe('INVALID_STATUS_TRANSITION');
     });
+
+    it('transitions ticket PREPARING -> READY and marks parent order READY when all tickets are ready', async () => {
+      vi.spyOn(UserModel, 'findById').mockReturnValue({
+        ...mockUser,
+        select: vi.fn().mockResolvedValue(mockUser),
+      } as any);
+
+      vi.spyOn(MembershipModel, 'findOne').mockResolvedValue(mockMembership as any);
+
+      const mockTicket = {
+        _id: kotTicket1Id,
+        businessId: businessAId,
+        branchId: branchAId,
+        orderId: order1Id,
+        ticketNumber: 'KOT-MUM-8881',
+        station: 'kitchen',
+        status: KotStatus.PREPARING,
+        items: [
+          {
+            menuItemId: '507f1f77bcf86cd799439060',
+            nameSnapshot: 'Butter Chicken',
+            quantity: 1,
+            kitchenStatus: KotStatus.PREPARING,
+          },
+        ],
+        save: vi.fn().mockResolvedValue(true),
+      };
+
+      vi.spyOn(KotTicketModel, 'findOne').mockResolvedValue(mockTicket as any);
+      vi.spyOn(KotTicketModel, 'find').mockResolvedValue([
+        { ...mockTicket, status: KotStatus.READY },
+      ] as any);
+
+      const mockParentOrder = {
+        _id: order1Id,
+        businessId: businessAId,
+        orderNumber: 'ORD-MUM-888888',
+        status: OrderStatus.PREPARING,
+        save: vi.fn().mockResolvedValue(true),
+      };
+
+      vi.spyOn(OrderModel, 'findOne').mockResolvedValue(mockParentOrder as any);
+
+      const res = await request(app)
+        .patch(`/api/v1/kitchen/tickets/${kotTicket1Id}/status`)
+        .set('Authorization', `Bearer ${ownerToken}`)
+        .send({
+          status: KotStatus.READY,
+        });
+
+      expect(res.status).toBe(200);
+      expect(res.body.success).toBe(true);
+      expect(res.body.data.status).toBe(KotStatus.READY);
+      expect(mockParentOrder.status).toBe(OrderStatus.READY);
+      expect(mockParentOrder.save).toHaveBeenCalled();
+    });
+
+    it('allows chef recall transition SERVED -> READY (FR-KDS-03)', async () => {
+      vi.spyOn(UserModel, 'findById').mockReturnValue({
+        ...mockUser,
+        select: vi.fn().mockResolvedValue(mockUser),
+      } as any);
+
+      vi.spyOn(MembershipModel, 'findOne').mockResolvedValue(mockMembership as any);
+
+      const mockTicket = {
+        _id: kotTicket1Id,
+        businessId: businessAId,
+        branchId: branchAId,
+        orderId: order1Id,
+        ticketNumber: 'KOT-MUM-8881',
+        station: 'kitchen',
+        status: KotStatus.SERVED,
+        items: [
+          {
+            menuItemId: '507f1f77bcf86cd799439060',
+            nameSnapshot: 'Butter Chicken',
+            quantity: 1,
+            kitchenStatus: KotStatus.SERVED,
+          },
+        ],
+        save: vi.fn().mockResolvedValue(true),
+      };
+
+      vi.spyOn(KotTicketModel, 'findOne').mockResolvedValue(mockTicket as any);
+      vi.spyOn(KotTicketModel, 'find').mockResolvedValue([
+        { ...mockTicket, status: KotStatus.READY },
+      ] as any);
+
+      const mockParentOrder = {
+        _id: order1Id,
+        businessId: businessAId,
+        orderNumber: 'ORD-MUM-888888',
+        status: OrderStatus.SERVED,
+        save: vi.fn().mockResolvedValue(true),
+      };
+
+      vi.spyOn(OrderModel, 'findOne').mockResolvedValue(mockParentOrder as any);
+
+      const res = await request(app)
+        .patch(`/api/v1/kitchen/tickets/${kotTicket1Id}/status`)
+        .set('Authorization', `Bearer ${ownerToken}`)
+        .send({
+          status: KotStatus.READY,
+        });
+
+      expect(res.status).toBe(200);
+      expect(res.body.success).toBe(true);
+      expect(res.body.data.status).toBe(KotStatus.READY);
+    });
+
+    it('denies cross-tenant kitchen room socket join (Rule #6 & Tenant Isolation)', async () => {
+      const clientSocket: ClientSocket = Client(`http://localhost:${serverPort}`, {
+        auth: { token: ownerToken },
+        transports: ['websocket'],
+        reconnection: false,
+      });
+
+      await new Promise<void>((resolve) => {
+        clientSocket.on('connect', () => resolve());
+      });
+
+      const unauthorizedRoom = 'business:607f1f77bcf86cd799439001:branch:607f1f77bcf86cd799439003:kitchen';
+      const response = await new Promise<{ success: boolean; error?: string }>((resolve) => {
+        clientSocket.emit('join_room', unauthorizedRoom, (res: any) => resolve(res));
+      });
+
+      expect(response.success).toBe(false);
+      expect(response.error).toContain('Cannot join room of another business');
+
+      clientSocket.disconnect();
+    });
   });
 });
