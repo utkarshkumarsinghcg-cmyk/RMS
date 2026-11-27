@@ -246,3 +246,18 @@ export const listInvoicesQuerySchema = z.object({
   orderId: mongoIdSchema.optional(),
   search: z.string().optional(),
 });
+
+/**
+ * Sales & Reporting Schemas (Sunday 17)
+ */
+export const salesReportQuerySchema = z.object({
+  startDate: z.string().optional(),
+  endDate: z.string().optional(),
+  branchId: mongoIdSchema.optional(),
+  groupBy: z.enum(['day', 'week', 'month']).default('day'),
+});
+
+export const dashboardKpiQuerySchema = z.object({
+  date: z.string().optional(),
+  branchId: mongoIdSchema.optional(),
+});

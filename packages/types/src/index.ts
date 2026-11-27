@@ -335,3 +335,49 @@ export interface AuditLog {
   reason: string;
   createdAt: Date;
 }
+
+/**
+ * Reporting Entities (Sunday 17)
+ */
+export interface SalesReportSummary {
+  period: {
+    startDate: string;
+    endDate: string;
+  };
+  grossSalesPaise: number;
+  netSalesPaise: number;
+  taxTotalPaise: number;
+  serviceChargePaise: number;
+  discountTotalPaise: number;
+  totalPaidPaise: number;
+  totalRefundedPaise: number;
+  ordersCount: number;
+  settledOrdersCount: number;
+  invoicesCount: number;
+  paymentsByMethod: Record<PaymentMethod, { amountPaise: number; count: number }>;
+  breakdown: Array<{
+    date: string;
+    salesPaise: number;
+    ordersCount: number;
+    taxPaise: number;
+  }>;
+}
+
+export interface DashboardKpiSummary {
+  todayRevenuePaise: number;
+  todayOrdersCount: number;
+  activeOrdersCount: number;
+  tableOccupancy: {
+    total: number;
+    occupied: number;
+    billRequested: number;
+    free: number;
+    occupancyRatePercentage: number;
+  };
+  kitchenTickets: {
+    total: number;
+    new: number;
+    preparing: number;
+    ready: number;
+  };
+}
