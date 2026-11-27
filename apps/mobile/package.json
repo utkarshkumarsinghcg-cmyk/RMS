@@ -2,7 +2,7 @@
   "name": "@rms/mobile",
   "version": "1.0.0",
   "private": true,
-  "description": "RMS Android-first Expo React Native App",
+  "description": "RMS Android-first Expo React Native App (SDK 58)",
   "main": "expo-router/entry",
   "scripts": {
     "start": "expo start",
@@ -18,17 +18,17 @@
     "@rms/constants": "workspace:*",
     "@rms/types": "workspace:*",
     "@rms/validators": "workspace:*",
-    "expo": "^52.0.0",
-    "expo-router": "^4.0.0",
-    "expo-status-bar": "^2.0.0",
-    "react": "18.3.1",
-    "react-native": "0.76.7",
-    "react-native-safe-area-context": "^5.0.0",
-    "react-native-screens": "^4.0.0"
+    "expo": "^58.1.0",
+    "expo-router": "^58.0.33",
+    "expo-status-bar": "^58.0.5",
+    "react": "19.0.0",
+    "react-native": "^0.78.0",
+    "react-native-safe-area-context": "^5.11.1",
+    "react-native-screens": "^4.30.1"
   },
   "devDependencies": {
     "@rms/config": "workspace:*",
-    "@types/react": "^19.0.10",
+    "@types/react": "19.0.10",
     "typescript": "^5.8.2"
   }
 }
