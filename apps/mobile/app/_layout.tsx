@@ -2,7 +2,18 @@ import React, { useEffect } from 'react';
 import { Stack, useRouter, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { View, ActivityIndicator, StyleSheet, Text } from 'react-native';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AuthProvider, useAuth } from '../src/context/AuthContext';
+import { CartProvider } from '../src/context/CartContext';
+
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      staleTime: 1000 * 30,
+      retry: 2,
+    },
+  },
+});
 
 function RootNavigation() {
   const { isAuthenticated, isLoading } = useAuth();
@@ -48,6 +59,9 @@ function RootNavigation() {
         <Stack.Screen name="(auth)/login" options={{ title: 'Staff Sign In', headerShown: false }} />
         <Stack.Screen name="(auth)/select-branch" options={{ title: 'Select Branch', presentation: 'modal' }} />
         <Stack.Screen name="(app)/index" options={{ title: 'RMS Waiter Dashboard', headerShown: false }} />
+        <Stack.Screen name="(app)/tables/index" options={{ title: 'Floor & Tables' }} />
+        <Stack.Screen name="(app)/tables/[id]" options={{ title: 'Table Detail' }} />
+        <Stack.Screen name="(app)/menu/index" options={{ title: 'Menu & Add Items' }} />
       </Stack>
     </>
   );
@@ -55,9 +69,13 @@ function RootNavigation() {
 
 export default function RootLayout() {
   return (
-    <AuthProvider>
-      <RootNavigation />
-    </AuthProvider>
+    <QueryClientProvider client={queryClient}>
+      <AuthProvider>
+        <CartProvider>
+          <RootNavigation />
+        </CartProvider>
+      </AuthProvider>
+    </QueryClientProvider>
   );
 }
 

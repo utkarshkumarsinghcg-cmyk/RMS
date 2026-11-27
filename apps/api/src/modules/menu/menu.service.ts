@@ -1,5 +1,6 @@
 import { MenuItemModel } from '../../models/MenuItem.model';
 import { CategoryModel } from '../../models/Category.model';
+import '../../models/ModifierGroup.model';
 import { AuthScope } from '@rms/types';
 import { AppError } from '../../utils/errors';
 
@@ -78,7 +79,10 @@ export class MenuService {
       businessId: scope.businessId,
       isAvailable: true, // STRICT FILTER: Only available items
     })
-      .populate('categoryId', 'name sortOrder')
+      .populate([
+        { path: 'categoryId', select: 'name sortOrder' },
+        { path: 'modifierGroupIds' },
+      ])
       .sort({ 'categoryId.sortOrder': 1, name: 1 });
 
     return items.map((item: any) => ({
@@ -91,7 +95,23 @@ export class MenuService {
       taxCategory: item.taxCategory,
       imageUrl: item.imageUrl,
       isAvailable: true,
-      modifierGroupIds: (item.modifierGroupIds || []).map((m: any) => m.toString()),
+      modifierGroupIds: (item.modifierGroupIds || []).map((m: any) =>
+        m._id ? m._id.toString() : m.toString()
+      ),
+      modifierGroups: (item.modifierGroupIds || [])
+        .filter((m: any) => m && m._id && typeof m === 'object')
+        .map((m: any) => ({
+          id: m._id.toString(),
+          name: m.name,
+          selectionType: m.selectionType || 'multiple',
+          minSelections: m.minSelections ?? 0,
+          maxSelections: m.maxSelections,
+          options: (m.options || []).map((opt: any) => ({
+            name: opt.name,
+            priceInPaise: opt.priceInPaise,
+            isAvailable: opt.isAvailable !== false,
+          })),
+        })),
     }));
   }
 

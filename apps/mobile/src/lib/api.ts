@@ -221,6 +221,33 @@ export const MobileApi = {
     return request<any[]>('/api/v1/tables', { method: 'GET' });
   },
 
+  async getTableById(id: string): Promise<any> {
+    return request<any>(`/api/v1/tables/${id}`, { method: 'GET' });
+  },
+
+  async updateTableStatus(id: string, status: string): Promise<any> {
+    return request<any>(`/api/v1/tables/${id}/status`, {
+      method: 'PATCH',
+      body: JSON.stringify({ status }),
+    });
+  },
+
+  async getOrderingMenu(): Promise<any[]> {
+    return request<any[]>('/api/v1/menu/ordering', { method: 'GET' });
+  },
+
+  async getCategories(): Promise<any[]> {
+    return request<any[]>('/api/v1/menu/categories', { method: 'GET' });
+  },
+
+  async getOrders(query?: { tableId?: string; status?: string }): Promise<any[]> {
+    const params = new URLSearchParams();
+    if (query?.tableId) params.append('tableId', query.tableId);
+    if (query?.status) params.append('status', query.status);
+    const qs = params.toString();
+    return request<any[]>(`/api/v1/orders${qs ? `?${qs}` : ''}`, { method: 'GET' });
+  },
+
   async getKotTickets(): Promise<any[]> {
     return request<any[]>('/api/v1/kitchen/tickets', { method: 'GET' });
   },

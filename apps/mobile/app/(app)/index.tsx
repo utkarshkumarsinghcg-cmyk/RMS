@@ -339,8 +339,22 @@ export default function MobileHomeScreen() {
                   </Text>
                 </View>
                 <Text style={styles.detailInfo}>
-                  Capacity: {selectedTable.capacity} guests • Ready for Sunday 14 order creation
+                  Capacity: {selectedTable.capacity} guests • {selectedTable.floor}
                 </Text>
+                <TouchableOpacity
+                  style={{
+                    marginTop: 12,
+                    backgroundColor: '#0284c7',
+                    paddingVertical: 10,
+                    borderRadius: 8,
+                    alignItems: 'center',
+                  }}
+                  onPress={() => router.push(`/(app)/tables/${selectedTable.id}`)}
+                >
+                  <Text style={{ color: '#ffffff', fontWeight: '700', fontSize: 13 }}>
+                    Open Table & Take Order →
+                  </Text>
+                </TouchableOpacity>
               </View>
             )}
           </View>

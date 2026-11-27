@@ -132,11 +132,11 @@ describe('Menu & Catalog Module Integration Tests (Sunday 6)', () => {
     vi.spyOn(MenuItemModel, 'find').mockImplementation((query: any) => {
       expect(query.businessId).toBe(businessAId);
       expect(query.isAvailable).toBe(true); // Must enforce available items only
-      return {
-        populate: vi.fn().mockReturnValue({
-          sort: vi.fn().mockResolvedValue([mockMenuItemAvailable]),
-        }),
-      } as any;
+      const mockQuery: any = {
+        populate: vi.fn().mockImplementation(() => mockQuery),
+        sort: vi.fn().mockResolvedValue([mockMenuItemAvailable]),
+      };
+      return mockQuery;
     });
 
     const res = await request(app)
