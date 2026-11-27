@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { Sidebar } from './Sidebar';
 import { TopBar } from './TopBar';
 import { ToastProvider } from '@/components/ui/Toast';
+import { ManagerAICopilot } from '@/components/ai/ManagerAICopilot';
 
 export interface AppShellProps {
   children: React.ReactNode;
@@ -29,6 +30,9 @@ export function AppShell({ children }: AppShellProps) {
             {children}
           </main>
         </div>
+
+        {/* Manager-Only AI Chatbot Copilot */}
+        <ManagerAICopilot userRole="owner" />
       </div>
     </ToastProvider>
   );
