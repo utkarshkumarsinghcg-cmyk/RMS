@@ -3,6 +3,7 @@ import {
   OrderStatus,
   KotStatus,
   TableStatus,
+  InvoiceStatus,
   PaymentMethod,
   SystemRoles,
 } from '@rms/constants';
@@ -214,4 +215,34 @@ export const recordPaymentSchema = z.object({
   amount: paiseSchema,
   reference: z.string().optional(),
   idempotencyKey: z.string().uuid().optional(),
+});
+
+/**
+ * Billing & Invoice Schemas (Sunday 12, Gate 2)
+ */
+export const checkoutOrderSchema = z.object({
+  customerName: z.string().optional(),
+  customerPhone: z.string().optional(),
+  idempotencyKey: z.string().min(1).optional(),
+});
+
+export const createPaymentSchema = z.object({
+  method: z.nativeEnum(PaymentMethod),
+  amount: paiseSchema.min(1, 'Payment amount must be greater than 0'),
+  reference: z.string().optional(),
+  idempotencyKey: z.string().min(1).optional(),
+});
+
+export const createRefundSchema = z.object({
+  paymentId: mongoIdSchema,
+  amount: paiseSchema.min(1, 'Refund amount must be greater than 0'),
+  reason: z.string().min(3, 'Refund reason is mandatory for audit log (Rule #8)'),
+});
+
+export const listInvoicesQuerySchema = z.object({
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(20),
+  status: z.nativeEnum(InvoiceStatus).optional(),
+  orderId: mongoIdSchema.optional(),
+  search: z.string().optional(),
 });

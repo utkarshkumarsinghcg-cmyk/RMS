@@ -4,6 +4,7 @@ import {
   OrderStatus,
   KotStatus,
   TableStatus,
+  InvoiceStatus,
   PaymentStatus,
   PaymentMethod,
 } from '@rms/constants';
@@ -237,6 +238,67 @@ export interface Table {
   status: TableStatus;
   createdAt: Date;
   updatedAt: Date;
+}
+
+/**
+ * Invoice Item Snapshot (FR-BILL-01, Rule #5)
+ */
+export interface InvoiceItemSnapshot {
+  menuItemId: string;
+  nameSnapshot: string;
+  priceSnapshot: number; // Integer paise
+  taxRateSnapshot: number;
+  quantity: number;
+  modifiers: {
+    name: string;
+    optionName: string;
+    priceInPaise: number;
+  }[];
+  lineSubtotal: number;
+  lineTax: number;
+  lineTotal: number;
+}
+
+/**
+ * Invoice Entity (Sunday 12, Gate 2)
+ */
+export interface Invoice {
+  id: string;
+  businessId: string;
+  branchId: string;
+  orderId: string;
+  invoiceNumber: string;
+  customerName?: string;
+  customerPhone?: string;
+  items: InvoiceItemSnapshot[];
+  subtotal: number;
+  taxTotal: number;
+  serviceCharge: number;
+  discountTotal: number;
+  grandTotal: number;
+  paidAmount: number;
+  status: InvoiceStatus;
+  issuedAt: Date;
+  settledAt?: Date;
+  idempotencyKey?: string;
+  createdBy: string;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+/**
+ * Refund Record Entity (Rule #4, Rule #8, FR-BILL-06)
+ */
+export interface RefundRecord {
+  id: string;
+  businessId: string;
+  branchId: string;
+  invoiceId: string;
+  paymentId: string;
+  amount: number;
+  reason: string;
+  approvedBy: string;
+  createdAt: Date;
 }
 
 /**

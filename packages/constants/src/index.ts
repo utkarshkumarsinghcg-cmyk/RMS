@@ -155,6 +155,16 @@ export const TableStatus = {
 
 export type TableStatus = typeof TableStatus[keyof typeof TableStatus];
 
+export const InvoiceStatus = {
+  PENDING: 'pending',
+  PARTIALLY_PAID: 'partially_paid',
+  PAID: 'paid',
+  VOIDED: 'voided',
+  REFUNDED: 'refunded',
+} as const;
+
+export type InvoiceStatus = typeof InvoiceStatus[keyof typeof InvoiceStatus];
+
 export const PaymentStatus = {
   PENDING: 'pending',
   RECORDED: 'recorded',
@@ -189,6 +199,11 @@ export const SocketEvents = {
 
   // Table
   TABLE_STATUS_CHANGED: 'table.status_changed',
+
+  // Invoices & Payments (Sunday 12)
+  INVOICE_CREATED: 'invoice.created',
+  PAYMENT_RECORDED: 'payment.recorded',
+  PAYMENT_SETTLED: 'payment.settled',
 
   // System
   NOTIFICATION_CREATED: 'notification.created',

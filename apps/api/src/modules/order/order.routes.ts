@@ -1,10 +1,12 @@
 import { Router, Request, Response, NextFunction } from 'express';
 import { OrderController } from './order.controller';
+import { BillingController } from '../billing/billing.controller';
 import { authenticate, requirePermission } from '../../middleware/auth';
 import { Permissions } from '@rms/constants';
 import {
   createOrderSchema,
   updateOrderStatusSchema,
+  checkoutOrderSchema,
 } from '@rms/validators';
 
 const router: Router = Router();
@@ -46,6 +48,14 @@ router.patch(
   requirePermission(Permissions.ORDERS_UPDATE),
   validateBody(updateOrderStatusSchema),
   OrderController.updateStatus
+);
+
+// Sunday 12: Checkout order into an invoice
+router.post(
+  '/:id/checkout',
+  requirePermission(Permissions.INVOICE_CREATE),
+  validateBody(checkoutOrderSchema),
+  BillingController.checkout
 );
 
 export { router as orderRouter };
