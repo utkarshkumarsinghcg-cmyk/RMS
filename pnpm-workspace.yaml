@@ -7,3 +7,7 @@ onlyBuiltDependencies:
 
 allowBuilds:
   esbuild: true
+
+overrides:
+  '@types/react': '19.0.10'
+  '@types/react-dom': '19.0.4'
