@@ -4,6 +4,7 @@ import http from 'http';
 import { io as Client, Socket as ClientSocket } from 'socket.io-client';
 import { createApp } from '../../src/app';
 import { OrderModel } from '../../src/models/Order.model';
+import { KotTicketModel } from '../../src/models/KotTicket.model';
 import { MenuItemModel } from '../../src/models/MenuItem.model';
 import { BusinessModel } from '../../src/models/Business.model';
 import { BranchModel } from '../../src/models/Branch.model';
@@ -107,6 +108,8 @@ describe('Order & POS Integration Tests (Sunday 8)', () => {
 
   beforeEach(() => {
     vi.restoreAllMocks();
+    vi.spyOn(KotTicketModel, 'create').mockResolvedValue({} as any);
+    vi.spyOn(KotTicketModel, 'find').mockResolvedValue([]);
   });
 
   it('POST /api/v1/orders calculates prices server-side in integer paise', async () => {

@@ -14,6 +14,8 @@ import { staffRouter } from './modules/staff/staff.routes';
 import { menuRouter } from './modules/menu/menu.routes';
 import { tableRouter } from './modules/table/table.routes';
 import { orderRouter } from './modules/order/order.routes';
+import { modifierRouter } from './modules/modifier/modifier.routes';
+import { kotRouter } from './modules/kot/kot.routes';
 import { authenticate, requirePermission } from './middleware/auth';
 import { Permissions } from '@rms/constants';
 
@@ -57,6 +59,8 @@ export function createApp(): Express {
   app.use('/api/v1/menu', menuRouter);
   app.use('/api/v1/tables', tableRouter);
   app.use('/api/v1/orders', orderRouter);
+  app.use('/api/v1/modifiers', modifierRouter);
+  app.use('/api/v1/kitchen/tickets', kotRouter);
 
   // Test-only routes
   if (env.NODE_ENV === 'test') {

@@ -137,6 +137,26 @@ export const updateAvailabilitySchema = z.object({
 });
 
 /**
+ * Modifier Group Schemas (FR-MENU-02)
+ */
+export const modifierOptionSchema = z.object({
+  name: z.string().min(1, 'Option name is required').trim(),
+  priceInPaise: paiseSchema.default(0),
+  isAvailable: z.boolean().default(true),
+});
+
+export const createModifierGroupSchema = z.object({
+  name: z.string().min(1, 'Modifier group name is required').trim(),
+  branchId: mongoIdSchema.optional(),
+  selectionType: z.enum(['single', 'multiple']).default('single'),
+  minSelections: z.coerce.number().int().min(0).default(0),
+  maxSelections: z.coerce.number().int().min(1).default(1),
+  options: z.array(modifierOptionSchema).min(1, 'At least one option is required'),
+});
+
+export const updateModifierGroupSchema = createModifierGroupSchema.partial();
+
+/**
  * Table Schema
  */
 export const createTableSchema = z.object({

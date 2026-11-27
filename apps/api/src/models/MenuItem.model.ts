@@ -11,6 +11,7 @@ export interface IMenuItem extends Document {
   imageUrl?: string;
   isAvailable: boolean;
   modifierGroupIds: Types.ObjectId[];
+  station?: string;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -72,6 +73,11 @@ const MenuItemSchema = new Schema<IMenuItem>(
         ref: 'ModifierGroup',
       },
     ],
+    station: {
+      type: String,
+      trim: true,
+      default: 'kitchen',
+    },
   },
   {
     timestamps: true,

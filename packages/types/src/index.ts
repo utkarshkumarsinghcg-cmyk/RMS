@@ -127,6 +127,28 @@ export interface Category {
 }
 
 /**
+ * Modifier Group & Options Entity (FR-MENU-02)
+ */
+export interface ModifierOption {
+  name: string;
+  priceInPaise: number;
+  isAvailable: boolean;
+}
+
+export interface ModifierGroup {
+  id: string;
+  businessId: string;
+  branchId?: string;
+  name: string;
+  selectionType: 'single' | 'multiple';
+  minSelections: number;
+  maxSelections: number;
+  options: ModifierOption[];
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+/**
  * Menu Item Entity
  */
 export interface MenuItem {

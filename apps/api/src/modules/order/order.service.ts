@@ -8,6 +8,7 @@ import { AuthScope } from '@rms/types';
 import { OrderStatus, KotStatus, TableStatus, SocketEvents } from '@rms/constants';
 import { AppError } from '../../utils/errors';
 import { emitToBranchRoom } from '../../realtime/socket';
+import { KotService } from '../kot/kot.service';
 
 export interface CreateOrderDTO {
   tableId?: string;
@@ -206,6 +207,20 @@ export class OrderService {
           currentOrderId: order._id.toString(),
         }
       );
+    }
+
+    // 9. Auto-generate station-routed KOT tickets (FR-KOT-01)
+    try {
+      const orderData = typeof order.toObject === 'function' ? order.toObject() : order;
+      await KotService.generateKotTicketsForOrder(
+        {
+          ...orderData,
+          tableNumber: tableDoc?.number,
+        },
+        scope
+      );
+    } catch (kotErr) {
+      console.error('Failed to generate KOT ticket:', kotErr);
     }
 
     const formatted = this.formatOrder(order);
