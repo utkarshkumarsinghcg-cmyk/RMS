@@ -62,6 +62,8 @@ function RootNavigation() {
         <Stack.Screen name="(app)/tables/index" options={{ title: 'Floor & Tables' }} />
         <Stack.Screen name="(app)/tables/[id]" options={{ title: 'Table Detail' }} />
         <Stack.Screen name="(app)/menu/index" options={{ title: 'Menu & Add Items' }} />
+        <Stack.Screen name="(app)/orders/review" options={{ title: 'Review Order' }} />
+        <Stack.Screen name="(app)/orders/[id]" options={{ title: 'Order Status' }} />
       </Stack>
     </>
   );

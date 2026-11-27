@@ -47,6 +47,32 @@ export function useTableOrdersQuery(tableId: string | null) {
   });
 }
 
+export function useOrderDetailQuery(orderId: string | null) {
+  return useQuery({
+    queryKey: ['order', orderId],
+    queryFn: () => (orderId ? MobileApi.getOrderById(orderId) : null),
+    enabled: !!orderId,
+    staleTime: 1000 * 10,
+  });
+}
+
+export function useCreateOrderMutation() {
+  const queryClient = useQueryClient();
+  const { activeBranch } = useAuth();
+
+  return useMutation({
+    mutationFn: (payload: any) => MobileApi.createOrder(payload),
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: ['tables', activeBranch?.id] });
+      if (data?.tableId) {
+        queryClient.invalidateQueries({ queryKey: ['table', data.tableId] });
+        queryClient.invalidateQueries({ queryKey: ['orders', 'table', data.tableId] });
+      }
+      queryClient.invalidateQueries({ queryKey: ['kitchen-tickets'] });
+    },
+  });
+}
+
 export function useUpdateTableStatusMutation() {
   const queryClient = useQueryClient();
   const { activeBranch } = useAuth();

@@ -248,6 +248,17 @@ export const MobileApi = {
     return request<any[]>(`/api/v1/orders${qs ? `?${qs}` : ''}`, { method: 'GET' });
   },
 
+  async getOrderById(id: string): Promise<any> {
+    return request<any>(`/api/v1/orders/${id}`, { method: 'GET' });
+  },
+
+  async createOrder(payload: any): Promise<any> {
+    return request<any>('/api/v1/orders', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+
   async getKotTickets(): Promise<any[]> {
     return request<any[]>('/api/v1/kitchen/tickets', { method: 'GET' });
   },

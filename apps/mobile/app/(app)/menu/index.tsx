@@ -374,10 +374,10 @@ export default function MenuSelectionScreen() {
 
           <TouchableOpacity
             style={styles.reviewBtn}
-            onPress={() => setShowCartModal(true)}
+            onPress={() => router.push('/(app)/orders/review')}
             activeOpacity={0.8}
           >
-            <Text style={styles.reviewBtnText}>Review Draft →</Text>
+            <Text style={styles.reviewBtnText}>Review Order →</Text>
           </TouchableOpacity>
         </View>
       )}
@@ -579,15 +579,12 @@ export default function MenuSelectionScreen() {
                 style={styles.checkoutNavBtn}
                 onPress={() => {
                   setShowCartModal(false);
-                  Alert.alert(
-                    'Order Draft Ready',
-                    `Order with ${itemCount} items (₹${(subtotalInPaise / 100).toFixed(2)}) is staged for Table ${activeTableNumber}. Ready for Sunday 15: Send to Kitchen!`
-                  );
+                  router.push('/(app)/orders/review');
                 }}
                 activeOpacity={0.8}
               >
                 <Text style={styles.checkoutNavBtnText}>
-                  Proceed to Order Review (Sunday 15)
+                  Proceed to Review & Send to Kitchen →
                 </Text>
               </TouchableOpacity>
             </View>
