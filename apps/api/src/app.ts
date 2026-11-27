@@ -11,6 +11,7 @@ import { authRouter } from './modules/auth/auth.routes';
 import { branchRouter } from './modules/branch/branch.routes';
 import { businessRouter } from './modules/business/business.routes';
 import { staffRouter } from './modules/staff/staff.routes';
+import { menuRouter } from './modules/menu/menu.routes';
 import { authenticate, requirePermission } from './middleware/auth';
 import { Permissions } from '@rms/constants';
 
@@ -51,6 +52,7 @@ export function createApp(): Express {
   app.use('/api/v1/businesses', businessRouter);
   app.use('/api/v1/branches', branchRouter);
   app.use('/api/v1/staff', staffRouter);
+  app.use('/api/v1/menu', menuRouter);
 
   // Test-only routes
   if (env.NODE_ENV === 'test') {

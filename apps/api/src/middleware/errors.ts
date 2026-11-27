@@ -11,9 +11,10 @@ export function errorHandler(
   _next: NextFunction
 ): void {
   // 1. Zod Validation Errors
-  if (err instanceof ZodError) {
-    const formattedDetails = err.errors.map((e) => ({
-      field: e.path.join('.'),
+  if (err instanceof ZodError || (err as any).name === 'ZodError' || 'issues' in err) {
+    const issues = (err as any).errors || (err as any).issues || [];
+    const formattedDetails = issues.map((e: any) => ({
+      field: Array.isArray(e.path) ? e.path.join('.') : String(e.path || ''),
       message: e.message,
       code: e.code,
     }));

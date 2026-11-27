@@ -67,12 +67,12 @@ export interface User {
 export interface Business {
   id: string;
   name: string;
-  currency: string; // e.g. "INR"
-  timezone: string; // e.g. "Asia/Kolkata"
+  currency: string;
+  timezone: string;
   taxSettings: {
     gstin?: string;
-    taxRatePercent: number; // e.g. 5 for 5% GST
-    serviceChargePercent?: number; // e.g. 5 for 5% service charge
+    taxRatePercent: number;
+    serviceChargePercent?: number;
   };
   modules: {
     restaurant: boolean;
@@ -90,7 +90,7 @@ export interface Branch {
   id: string;
   businessId: string;
   name: string;
-  code: string; // e.g. "MAIN", "DWTN"
+  code: string;
   address: string;
   phone: string;
   isActive: boolean;
@@ -113,13 +113,46 @@ export interface Membership {
 }
 
 /**
+ * Category Entity
+ */
+export interface Category {
+  id: string;
+  businessId: string;
+  branchId?: string;
+  name: string;
+  sortOrder: number;
+  isActive: boolean;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+/**
+ * Menu Item Entity
+ */
+export interface MenuItem {
+  id: string;
+  businessId: string;
+  branchId?: string;
+  categoryId: string;
+  name: string;
+  description?: string;
+  priceInPaise: number;
+  taxCategory: 'standard' | 'exempt' | 'special';
+  imageUrl?: string;
+  isAvailable: boolean;
+  modifierGroupIds?: string[];
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+/**
  * Menu Item Snapshot for Orders
  */
 export interface OrderItemSnapshot {
   menuItemId: string;
   nameSnapshot: string;
   priceSnapshot: number; // Integer paise
-  taxRateSnapshot: number; // e.g. 5%
+  taxRateSnapshot: number;
   quantity: number;
   modifiers: {
     name: string;
@@ -142,11 +175,11 @@ export interface Order {
   orderType: 'dine_in' | 'takeaway' | 'delivery';
   status: OrderStatus;
   items: OrderItemSnapshot[];
-  subtotal: number; // Integer paise
-  taxTotal: number; // Integer paise
-  serviceCharge: number; // Integer paise
-  discountTotal: number; // Integer paise
-  grandTotal: number; // Integer paise
+  subtotal: number;
+  taxTotal: number;
+  serviceCharge: number;
+  discountTotal: number;
+  grandTotal: number;
   idempotencyKey?: string;
   createdBy: string;
   createdAt: Date;
@@ -162,7 +195,7 @@ export interface KotTicket {
   branchId: string;
   orderId: string;
   ticketNumber: string;
-  station: string; // default "main"
+  station: string;
   items: OrderItemSnapshot[];
   status: KotStatus;
   createdAt: Date;
@@ -193,7 +226,7 @@ export interface Payment {
   branchId: string;
   invoiceId: string;
   method: PaymentMethod;
-  amount: number; // Integer paise
+  amount: number;
   status: PaymentStatus;
   reference?: string;
   recordedBy: string;

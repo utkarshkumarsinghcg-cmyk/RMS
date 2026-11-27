@@ -21,6 +21,7 @@ export const paginationQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(100).default(20),
   search: z.string().optional(),
   status: z.string().optional(),
+  categoryId: mongoIdSchema.optional(),
 });
 
 /**
@@ -104,16 +105,35 @@ export const updateStaffRoleSchema = z.object({
 });
 
 /**
- * Menu Item Schema
+ * Category Schemas
+ */
+export const createCategorySchema = z.object({
+  name: z.string().min(1, 'Category name is required').trim(),
+  sortOrder: z.coerce.number().int().default(0),
+  branchId: mongoIdSchema.optional(),
+});
+
+export const updateCategorySchema = createCategorySchema.partial();
+
+/**
+ * Menu Item Schemas
  */
 export const createMenuItemSchema = z.object({
   categoryId: mongoIdSchema,
-  name: z.string().min(1),
+  branchId: mongoIdSchema.optional(),
+  name: z.string().min(1, 'Item name is required').trim(),
   description: z.string().optional(),
-  price: paiseSchema,
-  taxCategory: z.string().default('standard'),
-  imageUrl: z.string().url().optional(),
+  priceInPaise: paiseSchema,
+  taxCategory: z.enum(['standard', 'exempt', 'special']).default('standard'),
+  imageUrl: z.string().url().optional().or(z.literal('')),
   isAvailable: z.boolean().default(true),
+  modifierGroupIds: z.array(mongoIdSchema).default([]),
+});
+
+export const updateMenuItemSchema = createMenuItemSchema.partial();
+
+export const updateAvailabilitySchema = z.object({
+  isAvailable: z.boolean(),
 });
 
 /**

@@ -1,0 +1,221 @@
+import { MenuItemModel } from '../../models/MenuItem.model';
+import { CategoryModel } from '../../models/Category.model';
+import { AuthScope } from '@rms/types';
+import { AppError } from '../../utils/errors';
+
+export interface CreateMenuItemDTO {
+  categoryId: string;
+  branchId?: string;
+  name: string;
+  description?: string;
+  priceInPaise: number;
+  taxCategory?: 'standard' | 'exempt' | 'special';
+  imageUrl?: string;
+  isAvailable?: boolean;
+  modifierGroupIds?: string[];
+}
+
+export interface UpdateMenuItemDTO {
+  categoryId?: string;
+  branchId?: string;
+  name?: string;
+  description?: string;
+  priceInPaise?: number;
+  taxCategory?: 'standard' | 'exempt' | 'special';
+  imageUrl?: string;
+  isAvailable?: boolean;
+  modifierGroupIds?: string[];
+}
+
+export class MenuService {
+  /**
+   * Management list view (shows all items including out of stock)
+   */
+  public static async listMenuItems(
+    query: { categoryId?: string; search?: string; status?: string },
+    scope: AuthScope
+  ) {
+    const filter: any = { businessId: scope.businessId };
+
+    if (query.categoryId) {
+      filter.categoryId = query.categoryId;
+    }
+
+    if (query.status === 'available') {
+      filter.isAvailable = true;
+    } else if (query.status === 'unavailable') {
+      filter.isAvailable = false;
+    }
+
+    if (query.search) {
+      filter.name = { $regex: query.search, $options: 'i' };
+    }
+
+    const items = await MenuItemModel.find(filter)
+      .populate('categoryId', 'name')
+      .sort({ createdAt: -1 });
+
+    return items.map((item: any) => ({
+      id: item._id.toString(),
+      categoryId: item.categoryId?._id?.toString() || item.categoryId,
+      categoryName: item.categoryId?.name || 'Uncategorized',
+      name: item.name,
+      description: item.description,
+      priceInPaise: item.priceInPaise,
+      taxCategory: item.taxCategory,
+      imageUrl: item.imageUrl,
+      isAvailable: item.isAvailable,
+      modifierGroupIds: (item.modifierGroupIds || []).map((m: any) => m.toString()),
+      createdAt: item.createdAt,
+    }));
+  }
+
+  /**
+   * Waiter/Customer Ordering view (FR-MENU-03: Unavailable items hidden from ordering lists)
+   */
+  public static async getOrderingMenu(scope: AuthScope) {
+    const items = await MenuItemModel.find({
+      businessId: scope.businessId,
+      isAvailable: true, // STRICT FILTER: Only available items
+    })
+      .populate('categoryId', 'name sortOrder')
+      .sort({ 'categoryId.sortOrder': 1, name: 1 });
+
+    return items.map((item: any) => ({
+      id: item._id.toString(),
+      categoryId: item.categoryId?._id?.toString() || item.categoryId,
+      categoryName: item.categoryId?.name || 'General',
+      name: item.name,
+      description: item.description,
+      priceInPaise: item.priceInPaise,
+      taxCategory: item.taxCategory,
+      imageUrl: item.imageUrl,
+      isAvailable: true,
+      modifierGroupIds: (item.modifierGroupIds || []).map((m: any) => m.toString()),
+    }));
+  }
+
+  public static async getMenuItemById(id: string, scope: AuthScope) {
+    const item = await MenuItemModel.findOne({
+      _id: id,
+      businessId: scope.businessId,
+    }).populate('categoryId', 'name');
+
+    if (!item) {
+      throw new AppError('Menu item not found in this business', 404, 'ITEM_NOT_FOUND');
+    }
+
+    return {
+      id: item._id.toString(),
+      categoryId: item.categoryId?._id?.toString() || item.categoryId,
+      name: item.name,
+      description: item.description,
+      priceInPaise: item.priceInPaise,
+      taxCategory: item.taxCategory,
+      imageUrl: item.imageUrl,
+      isAvailable: item.isAvailable,
+      modifierGroupIds: (item.modifierGroupIds || []).map((m: any) => m.toString()),
+      createdAt: item.createdAt,
+    };
+  }
+
+  public static async createMenuItem(dto: CreateMenuItemDTO, scope: AuthScope) {
+    // Verify category belongs to business
+    const category = await CategoryModel.findOne({
+      _id: dto.categoryId,
+      businessId: scope.businessId,
+    });
+
+    if (!category) {
+      throw new AppError('Target category does not exist in this business', 400, 'INVALID_CATEGORY');
+    }
+
+    const item = await MenuItemModel.create({
+      businessId: scope.businessId,
+      branchId: dto.branchId,
+      categoryId: dto.categoryId,
+      name: dto.name,
+      description: dto.description,
+      priceInPaise: dto.priceInPaise,
+      taxCategory: dto.taxCategory || 'standard',
+      imageUrl: dto.imageUrl,
+      isAvailable: dto.isAvailable !== undefined ? dto.isAvailable : true,
+      modifierGroupIds: dto.modifierGroupIds || [],
+    });
+
+    return {
+      id: item._id.toString(),
+      categoryId: item.categoryId.toString(),
+      name: item.name,
+      description: item.description,
+      priceInPaise: item.priceInPaise,
+      taxCategory: item.taxCategory,
+      imageUrl: item.imageUrl,
+      isAvailable: item.isAvailable,
+      modifierGroupIds: item.modifierGroupIds,
+    };
+  }
+
+  public static async updateMenuItem(id: string, dto: UpdateMenuItemDTO, scope: AuthScope) {
+    const item = await MenuItemModel.findOne({
+      _id: id,
+      businessId: scope.businessId,
+    });
+
+    if (!item) {
+      throw new AppError('Menu item not found in this business', 404, 'ITEM_NOT_FOUND');
+    }
+
+    if (dto.categoryId) {
+      const category = await CategoryModel.findOne({
+        _id: dto.categoryId,
+        businessId: scope.businessId,
+      });
+      if (!category) {
+        throw new AppError('Category not found in this business', 400, 'INVALID_CATEGORY');
+      }
+      item.categoryId = dto.categoryId as any;
+    }
+
+    if (dto.name) item.name = dto.name;
+    if (dto.description !== undefined) item.description = dto.description;
+    if (dto.priceInPaise !== undefined) item.priceInPaise = dto.priceInPaise;
+    if (dto.taxCategory) item.taxCategory = dto.taxCategory;
+    if (dto.imageUrl !== undefined) item.imageUrl = dto.imageUrl;
+    if (dto.isAvailable !== undefined) item.isAvailable = dto.isAvailable;
+    if (dto.modifierGroupIds) item.modifierGroupIds = dto.modifierGroupIds as any;
+
+    await item.save();
+
+    return {
+      id: item._id.toString(),
+      categoryId: item.categoryId.toString(),
+      name: item.name,
+      description: item.description,
+      priceInPaise: item.priceInPaise,
+      taxCategory: item.taxCategory,
+      imageUrl: item.imageUrl,
+      isAvailable: item.isAvailable,
+    };
+  }
+
+  public static async toggleAvailability(id: string, isAvailable: boolean, scope: AuthScope) {
+    const item = await MenuItemModel.findOne({
+      _id: id,
+      businessId: scope.businessId,
+    });
+
+    if (!item) {
+      throw new AppError('Menu item not found in this business', 404, 'ITEM_NOT_FOUND');
+    }
+
+    item.isAvailable = isAvailable;
+    await item.save();
+
+    return {
+      id: item._id.toString(),
+      name: item.name,
+      isAvailable: item.isAvailable,
+    };
+  }
+}
