@@ -266,6 +266,45 @@ export const GuestIdProofType = {
 export type GuestIdProofType = typeof GuestIdProofType[keyof typeof GuestIdProofType];
 
 /**
+ * Housekeeping Task Types (Sunday 20, Release 2)
+ */
+export const HousekeepingTaskType = {
+  CLEANING: 'cleaning',
+  DEEP_CLEAN: 'deep_clean',
+  LINEN_CHANGE: 'linen_change',
+  INSPECTION: 'inspection',
+  MAINTENANCE: 'maintenance',
+} as const;
+
+export type HousekeepingTaskType = typeof HousekeepingTaskType[keyof typeof HousekeepingTaskType];
+
+/**
+ * Housekeeping Task Priorities
+ */
+export const HousekeepingTaskPriority = {
+  LOW: 'low',
+  MEDIUM: 'medium',
+  HIGH: 'high',
+  URGENT: 'urgent',
+} as const;
+
+export type HousekeepingTaskPriority =
+  typeof HousekeepingTaskPriority[keyof typeof HousekeepingTaskPriority];
+
+/**
+ * Housekeeping Task Status
+ */
+export const HousekeepingTaskStatus = {
+  PENDING: 'pending',
+  IN_PROGRESS: 'in_progress',
+  COMPLETED: 'completed',
+  VERIFIED: 'verified',
+} as const;
+
+export type HousekeepingTaskStatus =
+  typeof HousekeepingTaskStatus[keyof typeof HousekeepingTaskStatus];
+
+/**
  * Realtime Socket.IO Event Names
  */
 export const SocketEvents = {
@@ -280,13 +319,16 @@ export const SocketEvents = {
   // Table
   TABLE_STATUS_CHANGED: 'table.status_changed',
 
-  // Hotel (Sunday 18 & 19)
+  // Hotel (Sunday 18 & 19 & 20)
   ROOM_STATUS_CHANGED: 'room.status_changed',
   RESERVATION_CREATED: 'reservation.created',
   RESERVATION_UPDATED: 'reservation.updated',
   RESERVATION_CHECKED_IN: 'reservation.checked_in',
   RESERVATION_CHECKED_OUT: 'reservation.checked_out',
   GUEST_CREATED: 'guest.created',
+  HOUSEKEEPING_TASK_CREATED: 'housekeeping.task_created',
+  HOUSEKEEPING_TASK_UPDATED: 'housekeeping.task_updated',
+  ROOM_FOLIO_UPDATED: 'room_folio.updated',
 
   // Invoices & Payments (Sunday 12)
   INVOICE_CREATED: 'invoice.created',

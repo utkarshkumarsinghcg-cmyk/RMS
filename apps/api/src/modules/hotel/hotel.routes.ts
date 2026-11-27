@@ -1,6 +1,7 @@
 import { Router, Request, Response, NextFunction } from 'express';
 import { HotelController } from './hotel.controller';
 import { ReservationController } from './reservation.controller';
+import { HousekeepingController } from './housekeeping.controller';
 import { authenticate, requirePermission } from '../../middleware/auth';
 import { Permissions } from '@rms/constants';
 import {
@@ -19,6 +20,10 @@ import {
   checkOutReservationSchema,
   checkAvailabilityQuerySchema,
   listReservationsQuerySchema,
+  createHousekeepingTaskSchema,
+  updateHousekeepingTaskSchema,
+  transitionHousekeepingTaskStatusSchema,
+  listHousekeepingTasksQuerySchema,
 } from '@rms/validators';
 
 const router: Router = Router();
@@ -201,6 +206,52 @@ router.post(
   '/reservations/:id/cancel',
   requirePermission(Permissions.RESERVATIONS_MANAGE),
   ReservationController.cancel
+);
+
+/* ==========================================================================
+   HOUSEKEEPING MANAGEMENT ENDPOINTS (Sunday 20, Release 2)
+   ========================================================================== */
+router.get(
+  '/housekeeping/tasks',
+  requirePermission(Permissions.HOUSEKEEPING_MANAGE),
+  validateQuery(listHousekeepingTasksQuerySchema),
+  HousekeepingController.listTasks
+);
+
+router.post(
+  '/housekeeping/tasks',
+  requirePermission(Permissions.HOUSEKEEPING_MANAGE),
+  validateBody(createHousekeepingTaskSchema),
+  HousekeepingController.createTask
+);
+
+router.get(
+  '/housekeeping/tasks/:id',
+  requirePermission(Permissions.HOUSEKEEPING_MANAGE),
+  HousekeepingController.getTaskById
+);
+
+router.patch(
+  '/housekeeping/tasks/:id',
+  requirePermission(Permissions.HOUSEKEEPING_MANAGE),
+  validateBody(updateHousekeepingTaskSchema),
+  HousekeepingController.updateTask
+);
+
+router.patch(
+  '/housekeeping/tasks/:id/status',
+  requirePermission(Permissions.HOUSEKEEPING_MANAGE),
+  validateBody(transitionHousekeepingTaskStatusSchema),
+  HousekeepingController.transitionStatus
+);
+
+/* ==========================================================================
+   ROOM SERVICE & ROOM FOLIO (Sunday 20, Release 2)
+   ========================================================================== */
+router.get(
+  '/rooms/:roomId/folio',
+  requirePermission(Permissions.ROOMS_VIEW),
+  HousekeepingController.getRoomFolio
 );
 
 export const hotelRouter: Router = router;

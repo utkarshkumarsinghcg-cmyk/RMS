@@ -11,6 +11,9 @@ import {
   ReservationStatus,
   ReservationSource,
   GuestIdProofType,
+  HousekeepingTaskType,
+  HousekeepingTaskPriority,
+  HousekeepingTaskStatus,
 } from '@rms/constants';
 
 /**
@@ -198,8 +201,10 @@ export interface Order {
   businessId: string;
   branchId: string;
   tableId?: string;
+  roomId?: string;
+  reservationId?: string;
   orderNumber: string;
-  orderType: 'dine_in' | 'takeaway' | 'delivery';
+  orderType: 'dine_in' | 'takeaway' | 'delivery' | 'room_service';
   status: OrderStatus;
   items: OrderItemSnapshot[];
   subtotal: number;
@@ -478,4 +483,50 @@ export interface Reservation {
   createdBy: string;
   createdAt: Date;
   updatedAt: Date;
+}
+
+/**
+ * Housekeeping Task Entity (Sunday 20, Release 2)
+ */
+export interface HousekeepingTask {
+  id: string;
+  businessId: string;
+  branchId: string;
+  roomId: string | Room;
+  taskType: HousekeepingTaskType;
+  priority: HousekeepingTaskPriority;
+  status: HousekeepingTaskStatus;
+  assignedTo?: string | User;
+  checklist: { item: string; completed: boolean }[];
+  notes?: string;
+  startedAt?: Date;
+  completedAt?: Date;
+  verifiedBy?: string;
+  verifiedAt?: Date;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+/**
+ * Hotel Room Folio (Sunday 20, Release 2)
+ */
+export interface RoomFolioItem {
+  id: string;
+  type: 'room_charge' | 'room_service_order' | 'laundry' | 'minibar' | 'other';
+  description: string;
+  amountInPaise: number; // Rule #3
+  date: Date;
+  referenceId?: string;
+}
+
+export interface RoomFolioSummary {
+  reservationId: string;
+  reservationNumber: string;
+  roomId: string;
+  roomNumber: string;
+  guestName: string;
+  totalChargesInPaise: number; // Rule #3
+  advancePaidInPaise: number; // Rule #3
+  balanceDueInPaise: number; // Rule #3
+  items: RoomFolioItem[];
 }

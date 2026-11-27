@@ -16,4 +16,11 @@ config.resolver.nodeModulesPaths = [
   path.resolve(monorepoRoot, 'node_modules'),
 ];
 
+// 3. Force resolution of singletons for pnpm isolated dependency layout
+config.resolver.extraNodeModules = {
+  'react-native': path.resolve(projectRoot, 'node_modules/react-native'),
+  'react': path.resolve(projectRoot, 'node_modules/react'),
+  'expo': path.resolve(projectRoot, 'node_modules/expo'),
+};
+
 module.exports = config;

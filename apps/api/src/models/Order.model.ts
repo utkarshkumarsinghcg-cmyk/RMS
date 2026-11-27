@@ -20,8 +20,10 @@ export interface IOrder extends Document {
   businessId: Types.ObjectId;
   branchId: Types.ObjectId;
   tableId?: Types.ObjectId;
+  roomId?: Types.ObjectId;
+  reservationId?: Types.ObjectId;
   orderNumber: string;
-  orderType: 'dine_in' | 'takeaway' | 'delivery';
+  orderType: 'dine_in' | 'takeaway' | 'delivery' | 'room_service';
   status: OrderStatus;
   items: IOrderItemSnapshot[];
   subtotal: number; // Integer paise
@@ -117,6 +119,16 @@ const OrderSchema = new Schema<IOrder>(
       ref: 'Table',
       index: true,
     },
+    roomId: {
+      type: Schema.Types.ObjectId,
+      ref: 'Room',
+      index: true,
+    },
+    reservationId: {
+      type: Schema.Types.ObjectId,
+      ref: 'Reservation',
+      index: true,
+    },
     orderNumber: {
       type: String,
       required: true,
@@ -124,7 +136,7 @@ const OrderSchema = new Schema<IOrder>(
     },
     orderType: {
       type: String,
-      enum: ['dine_in', 'takeaway', 'delivery'],
+      enum: ['dine_in', 'takeaway', 'delivery', 'room_service'],
       default: 'dine_in',
     },
     status: {

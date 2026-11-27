@@ -9,6 +9,9 @@ import {
   ReservationStatus,
   ReservationSource,
   GuestIdProofType,
+  HousekeepingTaskType,
+  HousekeepingTaskPriority,
+  HousekeepingTaskStatus,
   SystemRoles,
 } from '@rms/constants';
 
@@ -192,7 +195,9 @@ export const createOrderItemSchema = z.object({
 
 export const createOrderSchema = z.object({
   tableId: mongoIdSchema.optional(),
-  orderType: z.enum(['dine_in', 'takeaway', 'delivery']).default('dine_in'),
+  roomId: mongoIdSchema.optional(),
+  reservationId: mongoIdSchema.optional(),
+  orderType: z.enum(['dine_in', 'takeaway', 'delivery', 'room_service']).default('dine_in'),
   items: z.array(createOrderItemSchema).min(1, 'Order must contain at least one item'),
   idempotencyKey: z.string().min(1).optional(),
   notes: z.string().optional(),
@@ -388,4 +393,50 @@ export const listReservationsQuerySchema = z.object({
   startDate: z.string().optional(),
   endDate: z.string().optional(),
   search: z.string().optional(),
+});
+
+/**
+ * Housekeeping Task Schemas (Sunday 20, Release 2)
+ */
+export const createHousekeepingTaskSchema = z.object({
+  roomId: mongoIdSchema,
+  taskType: z.nativeEnum(HousekeepingTaskType).default(HousekeepingTaskType.CLEANING),
+  priority: z.nativeEnum(HousekeepingTaskPriority).default(HousekeepingTaskPriority.MEDIUM),
+  assignedTo: mongoIdSchema.optional(),
+  checklist: z
+    .array(
+      z.object({
+        item: z.string().min(1),
+        completed: z.boolean().default(false),
+      })
+    )
+    .optional(),
+  notes: z.string().optional(),
+});
+
+export const updateHousekeepingTaskSchema = z.object({
+  priority: z.nativeEnum(HousekeepingTaskPriority).optional(),
+  assignedTo: mongoIdSchema.optional().nullable(),
+  checklist: z
+    .array(
+      z.object({
+        item: z.string().min(1),
+        completed: z.boolean(),
+      })
+    )
+    .optional(),
+  notes: z.string().optional(),
+});
+
+export const transitionHousekeepingTaskStatusSchema = z.object({
+  status: z.nativeEnum(HousekeepingTaskStatus),
+  notes: z.string().optional(),
+});
+
+export const listHousekeepingTasksQuerySchema = z.object({
+  status: z.nativeEnum(HousekeepingTaskStatus).optional(),
+  taskType: z.nativeEnum(HousekeepingTaskType).optional(),
+  priority: z.nativeEnum(HousekeepingTaskPriority).optional(),
+  roomId: mongoIdSchema.optional(),
+  assignedTo: mongoIdSchema.optional(),
 });

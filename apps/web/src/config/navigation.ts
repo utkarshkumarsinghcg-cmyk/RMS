@@ -9,10 +9,8 @@ import {
   Users,
   Settings,
   Coffee,
-  Bed,
   Layers,
-  CalendarCheck,
-  Contact,
+  Zap,
 } from 'lucide-react';
 import React from 'react';
 
@@ -32,30 +30,38 @@ export interface NavSection {
 
 export const navigationConfig: NavSection[] = [
   {
-    title: 'Operations',
+    title: 'POS & Floor Operations',
     items: [
       {
-        title: 'Dashboard',
+        title: 'Overview',
         href: '/dashboard',
         icon: LayoutDashboard,
         module: 'common',
       },
       {
-        title: 'Orders / POS',
+        title: 'QSR Counter POS',
+        href: '/qsr',
+        icon: Zap,
+        module: 'restaurant',
+        requiredPermission: Permissions.ORDERS_CREATE,
+        badge: 'Fast',
+      },
+      {
+        title: 'Orders / Takeaway',
         href: '/orders',
         icon: UtensilsCrossed,
         module: 'restaurant',
         requiredPermission: Permissions.ORDERS_VIEW,
       },
       {
-        title: 'Table Floor',
+        title: 'Table Floor (Dine-in)',
         href: '/tables',
         icon: SquareSlash,
         module: 'restaurant',
         requiredPermission: Permissions.TABLE_VIEW,
       },
       {
-        title: 'Kitchen Display',
+        title: 'Kitchen Display (KDS)',
         href: '/kitchen',
         icon: ChefHat,
         module: 'restaurant',
@@ -75,63 +81,18 @@ export const navigationConfig: NavSection[] = [
     title: 'Finance & Sales',
     items: [
       {
-        title: 'Invoices & Bills',
+        title: 'Invoices & Settlements',
         href: '/invoices',
         icon: Receipt,
         module: 'restaurant',
         requiredPermission: Permissions.INVOICE_CREATE,
       },
       {
-        title: 'Sales Reports',
+        title: 'Sales Reports & Analytics',
         href: '/reports',
         icon: BarChart3,
         module: 'restaurant',
         requiredPermission: Permissions.REPORTS_SALES_VIEW,
-      },
-    ],
-  },
-  {
-    title: 'Hotel Operations',
-    items: [
-      {
-        title: 'Rooms Overview',
-        href: '/rooms',
-        icon: Bed,
-        module: 'hotel',
-        requiredPermission: Permissions.ROOMS_VIEW,
-      },
-      {
-        title: 'Reservations Desk',
-        href: '/reservations',
-        icon: CalendarCheck,
-        module: 'hotel',
-        requiredPermission: Permissions.RESERVATIONS_VIEW,
-      },
-      {
-        title: 'Guest Directory',
-        href: '/guests',
-        icon: Contact,
-        module: 'hotel',
-        requiredPermission: Permissions.GUESTS_MANAGE,
-      },
-      {
-        title: 'Room Types & Rates',
-        href: '/room-types',
-        icon: Layers,
-        module: 'hotel',
-        requiredPermission: Permissions.ROOMS_MANAGE,
-      },
-    ],
-  },
-  {
-    title: 'Future Modules (R3)',
-    items: [
-      {
-        title: 'Café Quick POS',
-        href: '/cafe',
-        icon: Coffee,
-        module: 'cafe',
-        badge: 'R3',
       },
     ],
   },

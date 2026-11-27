@@ -19,7 +19,7 @@ export function Sidebar({
   isOpen,
   onClose,
   userPermissions,
-  enabledModules = { restaurant: true, hotel: true, cafe: false },
+  enabledModules = { restaurant: true, hotel: false, cafe: true },
 }: SidebarProps) {
   const pathname = usePathname();
 
@@ -58,8 +58,8 @@ export function Sidebar({
               R
             </div>
             <div className="flex flex-col">
-              <span className="font-bold text-slate-900 leading-tight text-sm">RMS Portal</span>
-              <span className="text-[11px] text-slate-500 font-medium">Restaurant · Hotel · Café</span>
+              <span className="font-bold text-slate-900 leading-tight text-sm">RMS Restaurant</span>
+              <span className="text-[11px] text-slate-500 font-medium">Dine-in · Fast Casual · QSR</span>
             </div>
           </Link>
           <button
