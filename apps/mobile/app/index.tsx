@@ -6,8 +6,9 @@ import {
   ScrollView,
   TouchableOpacity,
   SafeAreaView,
+  StatusBar,
 } from 'react-native';
-import { TableStatus } from '@rms/constants';
+import { TableStatus, KotStatus } from '@rms/constants';
 
 interface MobileTable {
   id: string;
@@ -15,6 +16,16 @@ interface MobileTable {
   capacity: number;
   status: TableStatus;
   floor: string;
+}
+
+interface WaiterOrderTicket {
+  id: string;
+  ticketNumber: string;
+  tableNumber: string;
+  station: string;
+  elapsedMinutes: number;
+  status: KotStatus;
+  items: { name: string; quantity: number }[];
 }
 
 const initialTables: MobileTable[] = [
@@ -27,9 +38,44 @@ const initialTables: MobileTable[] = [
   { id: '7', number: 'T-07', capacity: 8, status: TableStatus.FREE, floor: 'Patio' },
 ];
 
+const mockWaiterTickets: WaiterOrderTicket[] = [
+  {
+    id: 'w-1',
+    ticketNumber: 'KOT-MUM-8391',
+    tableNumber: 'T-02',
+    station: 'Kitchen',
+    elapsedMinutes: 5,
+    status: KotStatus.PREPARING,
+    items: [
+      { name: 'Paneer Butter Masala', quantity: 2 },
+      { name: 'Garlic Butter Naan', quantity: 4 },
+    ],
+  },
+  {
+    id: 'w-2',
+    ticketNumber: 'KOT-MUM-8392',
+    tableNumber: 'T-02',
+    station: 'Bar',
+    elapsedMinutes: 3,
+    status: KotStatus.NEW,
+    items: [{ name: 'Fresh Mint Mojito', quantity: 2 }],
+  },
+  {
+    id: 'w-3',
+    ticketNumber: 'KOT-MUM-8388',
+    tableNumber: 'T-06',
+    station: 'Dessert',
+    elapsedMinutes: 18,
+    status: KotStatus.READY,
+    items: [{ name: 'Gulab Jamun with Ice Cream', quantity: 2 }],
+  },
+];
+
 export default function MobileHomeScreen() {
+  const [activeTab, setActiveTab] = useState<'tables' | 'kds'>('tables');
   const [tables, setTables] = useState<MobileTable[]>(initialTables);
   const [selectedTable, setSelectedTable] = useState<MobileTable | null>(null);
+  const [tickets, setTickets] = useState<WaiterOrderTicket[]>(mockWaiterTickets);
 
   const getStatusColor = (status: TableStatus) => {
     switch (status) {
@@ -42,62 +88,163 @@ export default function MobileHomeScreen() {
     }
   };
 
+  const getKotStatusBadge = (status: KotStatus) => {
+    switch (status) {
+      case KotStatus.NEW:
+        return { bg: '#e0f2fe', text: '#0284c7', label: 'NEW' };
+      case KotStatus.ACCEPTED:
+        return { bg: '#fef3c7', text: '#d97706', label: 'ACCEPTED' };
+      case KotStatus.PREPARING:
+        return { bg: '#ffedd5', text: '#ea580c', label: 'PREPARING' };
+      case KotStatus.READY:
+        return { bg: '#dcfce7', text: '#16a34a', label: 'READY TO SERVE' };
+      case KotStatus.SERVED:
+        return { bg: '#f1f5f9', text: '#475569', label: 'SERVED' };
+    }
+  };
+
   const handleSeatTable = (tableId: string) => {
-    setTables((prev) =>
-      prev.map((t) => (t.id === tableId ? { ...t, status: TableStatus.OCCUPIED } : t))
+    setTables((prev: MobileTable[]) =>
+      prev.map((t: MobileTable) => (t.id === tableId ? { ...t, status: TableStatus.OCCUPIED } : t))
     );
     setSelectedTable(null);
   };
 
   const handleFreeTable = (tableId: string) => {
-    setTables((prev) =>
-      prev.map((t) => (t.id === tableId ? { ...t, status: TableStatus.FREE } : t))
+    setTables((prev: MobileTable[]) =>
+      prev.map((t: MobileTable) => (t.id === tableId ? { ...t, status: TableStatus.FREE } : t))
     );
     setSelectedTable(null);
   };
 
   return (
     <SafeAreaView style={styles.container}>
+      <StatusBar barStyle="dark-content" />
+
+      {/* Top Header */}
       <View style={styles.header}>
-        <Text style={styles.branchTitle}>Spice Garden — Main Branch</Text>
-        <Text style={styles.subtitle}>Select a table to start an order or manage floor</Text>
+        <View>
+          <Text style={styles.branchTitle}>Spice Garden — Main Branch</Text>
+          <Text style={styles.subtitle}>Waiter Mobile Terminal (Sunday #10 KOT sync)</Text>
+        </View>
+
+        {/* Tab Switcher (48dp Touch Targets) */}
+        <View style={styles.tabContainer}>
+          <TouchableOpacity
+            style={[styles.tabButton, activeTab === 'tables' && styles.tabButtonActive]}
+            onPress={() => setActiveTab('tables')}
+            activeOpacity={0.7}
+          >
+            <Text style={[styles.tabButtonText, activeTab === 'tables' && styles.tabButtonTextActive]}>
+              Floor Map
+            </Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={[styles.tabButton, activeTab === 'kds' && styles.tabButtonActive]}
+            onPress={() => setActiveTab('kds')}
+            activeOpacity={0.7}
+          >
+            <Text style={[styles.tabButtonText, activeTab === 'kds' && styles.tabButtonTextActive]}>
+              Kitchen KOT ({tickets.filter((t) => t.status === KotStatus.READY).length} Ready)
+            </Text>
+          </TouchableOpacity>
+        </View>
       </View>
 
-      <ScrollView contentContainerStyle={styles.scrollContent}>
-        <View style={styles.grid}>
-          {tables.map((table) => {
-            const colors = getStatusColor(table.status);
-            const isSelected = selectedTable?.id === table.id;
+      {/* Tables View */}
+      {activeTab === 'tables' ? (
+        <ScrollView contentContainerStyle={styles.scrollContent}>
+          <View style={styles.grid}>
+            {tables.map((table: MobileTable) => {
+              const colors = getStatusColor(table.status);
+              const isSelected = selectedTable?.id === table.id;
+
+              return (
+                <TouchableOpacity
+                  key={table.id}
+                  style={[
+                    styles.tableCard,
+                    { borderColor: isSelected ? '#0f172a' : colors.border },
+                    isSelected && styles.selectedCard,
+                  ]}
+                  onPress={() => setSelectedTable(table)}
+                  activeOpacity={0.7}
+                >
+                  <View style={styles.cardHeader}>
+                    <Text style={styles.tableNumber}>{table.number}</Text>
+                    <View style={[styles.badge, { backgroundColor: colors.bg }]}>
+                      <Text style={[styles.badgeText, { color: colors.text }]}>
+                        {table.status.toUpperCase()}
+                      </Text>
+                    </View>
+                  </View>
+
+                  <View style={styles.cardFooter}>
+                    <Text style={styles.capacityText}>{table.capacity} Guests</Text>
+                    <Text style={styles.floorText}>{table.floor}</Text>
+                  </View>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+        </ScrollView>
+      ) : (
+        /* KOT / Kitchen Progress View (M09 Track Kitchen Progress) */
+        <ScrollView contentContainerStyle={styles.scrollContent}>
+          <Text style={styles.sectionHeader}>Live Orders & Preparation Status</Text>
+          {tickets.map((t) => {
+            const badge = getKotStatusBadge(t.status);
+            const isReady = t.status === KotStatus.READY;
 
             return (
-              <TouchableOpacity
-                key={table.id}
+              <View
+                key={t.id}
                 style={[
-                  styles.tableCard,
-                  { borderColor: isSelected ? '#0f172a' : colors.border },
-                  isSelected && styles.selectedCard,
+                  styles.ticketCard,
+                  isReady && { borderColor: '#16a34a', borderWidth: 2, backgroundColor: '#f0fdf4' },
                 ]}
-                onPress={() => setSelectedTable(table)}
-                activeOpacity={0.7}
               >
-                <View style={styles.cardHeader}>
-                  <Text style={styles.tableNumber}>{table.number}</Text>
-                  <View style={[styles.badge, { backgroundColor: colors.bg }]}>
-                    <Text style={[styles.badgeText, { color: colors.text }]}>
-                      {table.status.toUpperCase()}
+                <View style={styles.ticketCardHeader}>
+                  <View>
+                    <Text style={styles.ticketNumberText}>{t.ticketNumber}</Text>
+                    <Text style={styles.ticketTableText}>
+                      Table {t.tableNumber} • {t.station} Station
+                    </Text>
+                  </View>
+                  <View style={[styles.kotBadge, { backgroundColor: badge.bg }]}>
+                    <Text style={[styles.kotBadgeText, { color: badge.text }]}>
+                      {badge.label}
                     </Text>
                   </View>
                 </View>
 
-                <View style={styles.cardFooter}>
-                  <Text style={styles.capacityText}>{table.capacity} Guests</Text>
-                  <Text style={styles.floorText}>{table.floor}</Text>
+                <View style={styles.ticketItemsList}>
+                  {t.items.map((item, idx) => (
+                    <Text key={idx} style={styles.ticketItemText}>
+                      • {item.quantity}x {item.name}
+                    </Text>
+                  ))}
                 </View>
-              </TouchableOpacity>
+
+                {isReady && (
+                  <TouchableOpacity
+                    style={styles.serveButton}
+                    onPress={() =>
+                      setTickets((prev) =>
+                        prev.map((tk) =>
+                          tk.id === t.id ? { ...tk, status: KotStatus.SERVED } : tk
+                        )
+                      )
+                    }
+                  >
+                    <Text style={styles.serveButtonText}>Mark Served to Guest</Text>
+                  </TouchableOpacity>
+                )}
+              </View>
             );
           })}
-        </View>
-      </ScrollView>
+        </ScrollView>
+      )}
 
       {/* Selected Table Action Drawer (48dp Touch Targets) */}
       {selectedTable && (
@@ -157,8 +304,34 @@ const styles = StyleSheet.create({
     color: '#64748b',
     marginTop: 2,
   },
+  tabContainer: {
+    flexDirection: 'row',
+    marginTop: 12,
+    backgroundColor: '#f1f5f9',
+    borderRadius: 10,
+    padding: 3,
+  },
+  tabButton: {
+    flex: 1,
+    height: 48, // 48dp touch target
+    justifyContent: 'center',
+    alignItems: 'center',
+    borderRadius: 8,
+  },
+  tabButtonActive: {
+    backgroundColor: '#0f172a',
+  },
+  tabButtonText: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: '#64748b',
+  },
+  tabButtonTextActive: {
+    color: '#ffffff',
+  },
   scrollContent: {
     padding: 16,
+    paddingBottom: 100,
   },
   grid: {
     flexDirection: 'row',
@@ -215,6 +388,74 @@ const styles = StyleSheet.create({
   floorText: {
     fontSize: 11,
     color: '#94a3b8',
+  },
+  sectionHeader: {
+    fontSize: 15,
+    fontWeight: 'bold',
+    color: '#0f172a',
+    marginBottom: 12,
+  },
+  ticketCard: {
+    backgroundColor: '#ffffff',
+    borderRadius: 12,
+    padding: 16,
+    marginBottom: 12,
+    borderWidth: 1,
+    borderColor: '#e2e8f0',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.05,
+    shadowRadius: 2,
+    elevation: 1,
+  },
+  ticketCardHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+    marginBottom: 10,
+  },
+  ticketNumberText: {
+    fontSize: 15,
+    fontWeight: 'bold',
+    color: '#0f172a',
+    fontFamily: 'monospace',
+  },
+  ticketTableText: {
+    fontSize: 12,
+    color: '#64748b',
+    marginTop: 2,
+  },
+  kotBadge: {
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 6,
+  },
+  kotBadgeText: {
+    fontSize: 11,
+    fontWeight: '700',
+  },
+  ticketItemsList: {
+    paddingTop: 8,
+    borderTopWidth: 1,
+    borderTopColor: '#f1f5f9',
+  },
+  ticketItemText: {
+    fontSize: 13,
+    color: '#334155',
+    marginBottom: 4,
+  },
+  serveButton: {
+    marginTop: 10,
+    backgroundColor: '#16a34a',
+    height: 48, // 48dp Touch Target
+    borderRadius: 8,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  serveButtonText: {
+    color: '#ffffff',
+    fontWeight: 'bold',
+    fontSize: 13,
   },
   drawer: {
     position: 'absolute',
