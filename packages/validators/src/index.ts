@@ -169,11 +169,13 @@ export const createOrderSchema = z.object({
   tableId: mongoIdSchema.optional(),
   orderType: z.enum(['dine_in', 'takeaway', 'delivery']).default('dine_in'),
   items: z.array(createOrderItemSchema).min(1, 'Order must contain at least one item'),
-  idempotencyKey: z.string().uuid().optional(),
+  idempotencyKey: z.string().min(1).optional(),
+  notes: z.string().optional(),
 });
 
 export const updateOrderStatusSchema = z.object({
   status: z.nativeEnum(OrderStatus),
+  reason: z.string().optional(),
 });
 
 /**
