@@ -277,4 +277,46 @@ export class AuthService {
 
     return { message: 'Password has been successfully reset.' };
   }
+
+  public static async switchBranch(
+    userId: string,
+    branchId: string
+  ): Promise<{ accessToken: string; activeBranchId: string; branch: any }> {
+    const membership = await MembershipModel.findOne({
+      userId,
+      status: 'active',
+    });
+
+    if (!membership) {
+      throw new AppError('No active membership found', 403, 'NO_MEMBERSHIP');
+    }
+
+    const branchIds = membership.assignedBranchIds.map((b: any) => b.toString());
+    if (!branchIds.includes(branchId)) {
+      throw new AppError('You do not have access to this branch', 403, 'BRANCH_ACCESS_DENIED');
+    }
+
+    const branch = await BranchModel.findById(branchId);
+    if (!branch || !branch.isActive) {
+      throw new AppError('Branch not found or inactive', 404, 'BRANCH_NOT_FOUND');
+    }
+
+    const accessToken = generateAccessToken({
+      userId,
+      businessId: membership.businessId.toString(),
+      activeBranchId: branchId,
+      role: membership.role,
+    });
+
+    return {
+      accessToken,
+      activeBranchId: branchId,
+      branch: {
+        id: branch._id.toString(),
+        name: branch.name,
+        code: branch.code,
+        address: branch.address,
+      },
+    };
+  }
 }

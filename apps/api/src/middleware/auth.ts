@@ -56,7 +56,9 @@ export async function authenticate(
     }
 
     const branchIds = membership.assignedBranchIds.map((b: any) => b.toString());
-    const activeBranchId = payload.activeBranchId || branchIds[0] || '';
+    const headerBranchId = req.headers['x-branch-id'] as string;
+    const requestedBranchId = (headerBranchId && branchIds.includes(headerBranchId)) ? headerBranchId : payload.activeBranchId;
+    const activeBranchId = (requestedBranchId && branchIds.includes(requestedBranchId)) ? requestedBranchId : (branchIds[0] || '');
     const permissions: Permission[] =
       DefaultRolePermissions[membership.role as keyof typeof DefaultRolePermissions] || [];
 

@@ -158,4 +158,63 @@ describe('Authentication & Membership Integration Tests', () => {
     expect(res.body.success).toBe(false);
     expect(res.body.error.code).toBe('FORBIDDEN');
   });
+
+  it('POST /api/v1/auth/switch-branch switches active branch and returns new access token', async () => {
+    const branch2 = {
+      _id: '507f1f77bcf86cd799439099',
+      businessId: mockBusiness._id,
+      name: 'North Branch',
+      code: 'NORTH',
+      address: '456 North Avenue',
+      isActive: true,
+    };
+
+    const multiBranchMembership = {
+      ...mockMembership,
+      assignedBranchIds: [mockBranch._id, branch2._id],
+    };
+
+    vi.spyOn(UserModel, 'findById').mockResolvedValue(mockUser as any);
+    vi.spyOn(MembershipModel, 'findOne').mockResolvedValue(multiBranchMembership as any);
+    vi.spyOn(BranchModel, 'findById').mockResolvedValue(branch2 as any);
+
+    const token = generateAccessToken({
+      userId: mockUser._id,
+      businessId: mockBusiness._id,
+      activeBranchId: mockBranch._id,
+      role: SystemRoles.OWNER,
+    });
+
+    const res = await request(app)
+      .post('/api/v1/auth/switch-branch')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ branchId: branch2._id });
+
+    expect(res.status).toBe(200);
+    expect(res.body.success).toBe(true);
+    expect(res.body.data.activeBranchId).toBe(branch2._id);
+    expect(res.body.data.branch.name).toBe('North Branch');
+    expect(res.body.data.tokens || res.body.data).toHaveProperty('accessToken');
+  });
+
+  it('POST /api/v1/auth/switch-branch returns 403 when unauthorized branch requested', async () => {
+    vi.spyOn(UserModel, 'findById').mockResolvedValue(mockUser as any);
+    vi.spyOn(MembershipModel, 'findOne').mockResolvedValue(mockMembership as any);
+
+    const token = generateAccessToken({
+      userId: mockUser._id,
+      businessId: mockBusiness._id,
+      activeBranchId: mockBranch._id,
+      role: SystemRoles.OWNER,
+    });
+
+    const res = await request(app)
+      .post('/api/v1/auth/switch-branch')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ branchId: '507f1f77bcf86cd799439088' }); // not in assignedBranchIds
+
+    expect(res.status).toBe(403);
+    expect(res.body.success).toBe(false);
+    expect(res.body.error.code).toBe('BRANCH_ACCESS_DENIED');
+  });
 });

@@ -119,4 +119,24 @@ export class AuthController {
       next(err);
     }
   }
+
+  public static async switchBranch(req: Request, res: Response<ApiResponse>, next: NextFunction) {
+    try {
+      const result = await AuthService.switchBranch(req.authScope!.userId, req.body.branchId);
+
+      res.cookie('access_token', result.accessToken, {
+        httpOnly: true,
+        secure: env.NODE_ENV === 'production',
+        sameSite: 'lax',
+        maxAge: 15 * 60 * 1000,
+      });
+
+      res.status(200).json({
+        success: true,
+        data: result,
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
 }

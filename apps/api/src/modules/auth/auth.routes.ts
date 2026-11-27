@@ -7,6 +7,7 @@ import {
   refreshTokenSchema,
   forgotPasswordSchema,
   resetPasswordSchema,
+  switchBranchSchema,
 } from '@rms/validators';
 import rateLimit from 'express-rate-limit';
 import { AppError } from '../../utils/errors';
@@ -41,6 +42,7 @@ router.post('/login', authLimiter, validateBody(loginSchema), AuthController.log
 router.post('/logout', AuthController.logout);
 router.post('/refresh', validateBody(refreshTokenSchema), AuthController.refresh);
 router.get('/me', authenticate, AuthController.getMe);
+router.post('/switch-branch', authenticate, validateBody(switchBranchSchema), AuthController.switchBranch);
 router.post('/forgot-password', authLimiter, validateBody(forgotPasswordSchema), AuthController.forgotPassword);
 router.post('/reset-password', validateBody(resetPasswordSchema), AuthController.resetPassword);
 
