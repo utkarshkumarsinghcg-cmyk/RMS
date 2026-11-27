@@ -11,6 +11,8 @@ import {
   Coffee,
   Bed,
   Layers,
+  CalendarCheck,
+  Contact,
 } from 'lucide-react';
 import React from 'react';
 
@@ -97,6 +99,20 @@ export const navigationConfig: NavSection[] = [
         icon: Bed,
         module: 'hotel',
         requiredPermission: Permissions.ROOMS_VIEW,
+      },
+      {
+        title: 'Reservations Desk',
+        href: '/reservations',
+        icon: CalendarCheck,
+        module: 'hotel',
+        requiredPermission: Permissions.RESERVATIONS_VIEW,
+      },
+      {
+        title: 'Guest Directory',
+        href: '/guests',
+        icon: Contact,
+        module: 'hotel',
+        requiredPermission: Permissions.GUESTS_MANAGE,
       },
       {
         title: 'Room Types & Rates',

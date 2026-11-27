@@ -1,5 +1,6 @@
 import { Router, Request, Response, NextFunction } from 'express';
 import { HotelController } from './hotel.controller';
+import { ReservationController } from './reservation.controller';
 import { authenticate, requirePermission } from '../../middleware/auth';
 import { Permissions } from '@rms/constants';
 import {
@@ -10,6 +11,14 @@ import {
   updateRoomSchema,
   updateRoomStatusSchema,
   listRoomsQuerySchema,
+  createGuestSchema,
+  updateGuestSchema,
+  listGuestsQuerySchema,
+  createReservationSchema,
+  checkInReservationSchema,
+  checkOutReservationSchema,
+  checkAvailabilityQuerySchema,
+  listReservationsQuerySchema,
 } from '@rms/validators';
 
 const router: Router = Router();
@@ -109,6 +118,89 @@ router.patch(
   requirePermission(Permissions.ROOMS_MANAGE),
   validateBody(updateRoomSchema),
   HotelController.updateRoom
+);
+
+/* ==========================================================================
+   GUESTS ENDPOINTS (Sunday 19, Release 2)
+   ========================================================================== */
+router.get(
+  '/guests',
+  requirePermission(Permissions.GUESTS_MANAGE),
+  validateQuery(listGuestsQuerySchema),
+  ReservationController.listGuests
+);
+
+router.post(
+  '/guests',
+  requirePermission(Permissions.GUESTS_MANAGE),
+  validateBody(createGuestSchema),
+  ReservationController.createGuest
+);
+
+router.get(
+  '/guests/:id',
+  requirePermission(Permissions.GUESTS_MANAGE),
+  ReservationController.getGuestById
+);
+
+router.patch(
+  '/guests/:id',
+  requirePermission(Permissions.GUESTS_MANAGE),
+  validateBody(updateGuestSchema),
+  ReservationController.updateGuest
+);
+
+/* ==========================================================================
+   HOTEL AVAILABILITY ENGINE (Sunday 19, Release 2)
+   ========================================================================== */
+router.get(
+  '/availability',
+  requirePermission(Permissions.RESERVATIONS_VIEW),
+  validateQuery(checkAvailabilityQuerySchema),
+  ReservationController.checkAvailability
+);
+
+/* ==========================================================================
+   RESERVATIONS LIFECYCLE ENDPOINTS (Sunday 19, Release 2)
+   ========================================================================== */
+router.get(
+  '/reservations',
+  requirePermission(Permissions.RESERVATIONS_VIEW),
+  validateQuery(listReservationsQuerySchema),
+  ReservationController.listReservations
+);
+
+router.post(
+  '/reservations',
+  requirePermission(Permissions.RESERVATIONS_MANAGE),
+  validateBody(createReservationSchema),
+  ReservationController.createReservation
+);
+
+router.get(
+  '/reservations/:id',
+  requirePermission(Permissions.RESERVATIONS_VIEW),
+  ReservationController.getReservationById
+);
+
+router.post(
+  '/reservations/:id/check-in',
+  requirePermission(Permissions.RESERVATIONS_MANAGE),
+  validateBody(checkInReservationSchema),
+  ReservationController.checkIn
+);
+
+router.post(
+  '/reservations/:id/check-out',
+  requirePermission(Permissions.RESERVATIONS_MANAGE),
+  validateBody(checkOutReservationSchema),
+  ReservationController.checkOut
+);
+
+router.post(
+  '/reservations/:id/cancel',
+  requirePermission(Permissions.RESERVATIONS_MANAGE),
+  ReservationController.cancel
 );
 
 export const hotelRouter: Router = router;

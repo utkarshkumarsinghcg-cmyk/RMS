@@ -8,6 +8,9 @@ import {
   PaymentStatus,
   PaymentMethod,
   RoomStatus,
+  ReservationStatus,
+  ReservationSource,
+  GuestIdProofType,
 } from '@rms/constants';
 
 /**
@@ -416,6 +419,63 @@ export interface Room {
   keyCardCode?: string;
   notes?: string;
   isActive: boolean;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+/**
+ * Hotel Guest Profile Entity (Sunday 19, Release 2)
+ */
+export interface Guest {
+  id: string;
+  businessId: string;
+  name: string;
+  phone: string;
+  email?: string;
+  idProofType?: GuestIdProofType;
+  idProofNumber?: string;
+  address?: string;
+  nationality?: string;
+  vipStatus?: boolean;
+  notes?: string;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+/**
+ * Hotel Reservation Entity (Sunday 19, Release 2)
+ */
+export interface Reservation {
+  id: string;
+  businessId: string;
+  branchId: string;
+  reservationNumber: string;
+  guestId: string | Guest;
+  guestSnapshot: {
+    name: string;
+    phone: string;
+    email?: string;
+    idProofType?: GuestIdProofType;
+    idProofNumber?: string;
+  };
+  roomTypeId: string | RoomType;
+  roomId?: string | Room;
+  checkInDate: Date;
+  checkOutDate: Date;
+  adults: number;
+  children: number;
+  status: ReservationStatus;
+  source: ReservationSource;
+  roomRateInPaise: number; // Integer paise per night (Rule #3)
+  totalNights: number;
+  totalAmountInPaise: number; // Integer paise
+  advancePaidInPaise: number; // Integer paise
+  balanceAmountInPaise: number; // Integer paise
+  specialRequests?: string;
+  actualCheckInAt?: Date;
+  actualCheckOutAt?: Date;
+  invoiceId?: string;
+  createdBy: string;
   createdAt: Date;
   updatedAt: Date;
 }

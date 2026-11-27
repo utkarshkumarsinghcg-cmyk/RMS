@@ -6,6 +6,9 @@ import {
   InvoiceStatus,
   PaymentMethod,
   RoomStatus,
+  ReservationStatus,
+  ReservationSource,
+  GuestIdProofType,
   SystemRoles,
 } from '@rms/constants';
 
@@ -306,5 +309,83 @@ export const listRoomsQuerySchema = z.object({
   roomTypeId: mongoIdSchema.optional(),
   floor: z.string().optional(),
   status: z.nativeEnum(RoomStatus).optional(),
+  search: z.string().optional(),
+});
+
+/**
+ * Hotel Guest & Reservation Schemas (Sunday 19, Release 2)
+ */
+export const createGuestSchema = z.object({
+  name: z.string().min(2, 'Guest name is required'),
+  phone: z.string().min(10, 'Valid 10+ digit phone number is required'),
+  email: z.string().email('Invalid email address').optional().or(z.literal('')),
+  idProofType: z.nativeEnum(GuestIdProofType).optional(),
+  idProofNumber: z.string().optional(),
+  address: z.string().optional(),
+  nationality: z.string().optional().default('Indian'),
+  vipStatus: z.boolean().optional().default(false),
+  notes: z.string().optional(),
+});
+
+export const updateGuestSchema = createGuestSchema.partial();
+
+export const listGuestsQuerySchema = z.object({
+  search: z.string().optional(),
+  vipStatus: z.coerce.boolean().optional(),
+});
+
+export const createReservationSchema = z.object({
+  guestId: mongoIdSchema.optional(),
+  guest: z
+    .object({
+      name: z.string().min(2, 'Guest name is required'),
+      phone: z.string().min(10, 'Valid 10+ digit phone number is required'),
+      email: z.string().email('Invalid email address').optional().or(z.literal('')),
+      idProofType: z.nativeEnum(GuestIdProofType).optional(),
+      idProofNumber: z.string().optional(),
+    })
+    .optional(),
+  roomTypeId: mongoIdSchema,
+  roomId: mongoIdSchema.optional(),
+  checkInDate: z.string().min(1, 'Check-in date is required'),
+  checkOutDate: z.string().min(1, 'Check-out date is required'),
+  adults: z.number().int().min(1, 'At least 1 adult required').default(1),
+  children: z.number().int().min(0).default(0),
+  source: z.nativeEnum(ReservationSource).default(ReservationSource.WALK_IN),
+  advancePaidInPaise: paiseSchema.default(0),
+  specialRequests: z.string().optional(),
+});
+
+export const updateReservationSchema = z.object({
+  roomId: mongoIdSchema.optional().nullable(),
+  checkInDate: z.string().optional(),
+  checkOutDate: z.string().optional(),
+  adults: z.number().int().min(1).optional(),
+  children: z.number().int().min(0).optional(),
+  source: z.nativeEnum(ReservationSource).optional(),
+  specialRequests: z.string().optional(),
+});
+
+export const checkInReservationSchema = z.object({
+  roomId: mongoIdSchema.optional(),
+  notes: z.string().optional(),
+});
+
+export const checkOutReservationSchema = z.object({
+  notes: z.string().optional(),
+});
+
+export const checkAvailabilityQuerySchema = z.object({
+  checkInDate: z.string().min(1, 'Check-in date is required'),
+  checkOutDate: z.string().min(1, 'Check-out date is required'),
+  roomTypeId: mongoIdSchema.optional(),
+});
+
+export const listReservationsQuerySchema = z.object({
+  status: z.nativeEnum(ReservationStatus).optional(),
+  roomTypeId: mongoIdSchema.optional(),
+  roomId: mongoIdSchema.optional(),
+  startDate: z.string().optional(),
+  endDate: z.string().optional(),
   search: z.string().optional(),
 });

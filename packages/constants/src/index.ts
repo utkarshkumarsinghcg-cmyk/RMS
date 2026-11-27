@@ -227,6 +227,45 @@ export const RoomStatus = {
 export type RoomStatus = typeof RoomStatus[keyof typeof RoomStatus];
 
 /**
+ * Hotel Reservation Status (Sunday 19, Release 2)
+ */
+export const ReservationStatus = {
+  UNCONFIRMED: 'unconfirmed',
+  CONFIRMED: 'confirmed',
+  CHECKED_IN: 'checked_in',
+  CHECKED_OUT: 'checked_out',
+  CANCELLED: 'cancelled',
+  NO_SHOW: 'no_show',
+} as const;
+
+export type ReservationStatus = typeof ReservationStatus[keyof typeof ReservationStatus];
+
+/**
+ * Hotel Reservation Booking Sources
+ */
+export const ReservationSource = {
+  WALK_IN: 'walk_in',
+  PHONE: 'phone',
+  DIRECT_WEB: 'direct_web',
+  OTA: 'ota',
+} as const;
+
+export type ReservationSource = typeof ReservationSource[keyof typeof ReservationSource];
+
+/**
+ * Guest ID Proof Document Types (India KYC Compliance)
+ */
+export const GuestIdProofType = {
+  AADHAAR: 'aadhaar',
+  PASSPORT: 'passport',
+  DRIVING_LICENSE: 'driving_license',
+  VOTER_ID: 'voter_id',
+  OTHER: 'other',
+} as const;
+
+export type GuestIdProofType = typeof GuestIdProofType[keyof typeof GuestIdProofType];
+
+/**
  * Realtime Socket.IO Event Names
  */
 export const SocketEvents = {
@@ -241,10 +280,13 @@ export const SocketEvents = {
   // Table
   TABLE_STATUS_CHANGED: 'table.status_changed',
 
-  // Hotel (Sunday 18)
+  // Hotel (Sunday 18 & 19)
   ROOM_STATUS_CHANGED: 'room.status_changed',
   RESERVATION_CREATED: 'reservation.created',
   RESERVATION_UPDATED: 'reservation.updated',
+  RESERVATION_CHECKED_IN: 'reservation.checked_in',
+  RESERVATION_CHECKED_OUT: 'reservation.checked_out',
+  GUEST_CREATED: 'guest.created',
 
   // Invoices & Payments (Sunday 12)
   INVOICE_CREATED: 'invoice.created',
