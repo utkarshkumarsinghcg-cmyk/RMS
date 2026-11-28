@@ -1,4 +1,4 @@
-import { Platform } from 'react-native';
+import { Platform, NativeModules } from 'react-native';
 import { Storage } from './storage';
 import { loginSchema } from '@rms/validators';
 import { ApiResponse, ApiErrorResponse, AuthScope, User } from '@rms/types';
@@ -73,12 +73,28 @@ export async function getDefaultApiBaseUrl(): Promise<string> {
     return envUrl.trim().replace(/\/+$/, '');
   }
 
-  // Android emulator routes host localhost to 10.0.2.2
-  if (Platform.OS === 'android') {
-    return 'http://10.0.2.2:5000';
+  // 1. Auto-detect host machine IP from Metro bundler's scriptURL (Physical device on Wi-Fi/LAN)
+  try {
+    const scriptURL = NativeModules.SourceCode?.scriptURL;
+    if (scriptURL) {
+      const address = scriptURL.split('://')[1]?.split('/')[0];
+      const host = address?.split(':')[0];
+      if (host && host !== 'localhost' && host !== '127.0.0.1') {
+        return `http://${host}:5000`;
+      }
+    }
+  } catch {
+    // ignore
   }
 
-  return 'http://localhost:5000';
+  // 2. Default to current Wi-Fi host IP if available
+  const defaultWifiHost = '10.63.72.49';
+
+  if (Platform.OS === 'android') {
+    return `http://${defaultWifiHost}:5000`;
+  }
+
+  return `http://${defaultWifiHost}:5000`;
 }
 
 async function request<T>(

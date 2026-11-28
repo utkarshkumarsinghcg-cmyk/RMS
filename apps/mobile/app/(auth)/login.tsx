@@ -93,6 +93,20 @@ export default function LoginScreen() {
           {(validationError || error) && (
             <View style={styles.errorBanner}>
               <Text style={styles.errorBannerText}>{validationError || error}</Text>
+              {(error?.includes('10.0.2.2') || error?.includes('Cannot connect')) && (
+                <TouchableOpacity
+                  style={styles.quickFixBtn}
+                  onPress={async () => {
+                    await setCustomApiUrl('http://10.63.72.49:5000');
+                    clearError();
+                  }}
+                  activeOpacity={0.8}
+                >
+                  <Text style={styles.quickFixBtnText}>
+                    ⚡ Switch to PC Wi-Fi IP (http://10.63.72.49:5000)
+                  </Text>
+                </TouchableOpacity>
+              )}
             </View>
           )}
 
@@ -207,13 +221,30 @@ export default function LoginScreen() {
           <View style={styles.modalContent}>
             <Text style={styles.modalTitle}>Configure API Endpoint</Text>
             <Text style={styles.modalDescription}>
-              For testing on a physical Android device, enter your machine's local Wi-Fi IP (e.g., http://192.168.1.15:5000):
+              Select your network environment or enter your machine's local Wi-Fi IP:
             </Text>
+
+            {/* Quick Presets */}
+            <View style={styles.modalPresetsRow}>
+              <TouchableOpacity
+                style={styles.modalPresetBtn}
+                onPress={() => setTempApiUrl('http://10.63.72.49:5000')}
+              >
+                <Text style={styles.modalPresetBtnText}>PC Wi-Fi (10.63.72.49)</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={styles.modalPresetBtn}
+                onPress={() => setTempApiUrl('http://10.0.2.2:5000')}
+              >
+                <Text style={styles.modalPresetBtnText}>Emulator (10.0.2.2)</Text>
+              </TouchableOpacity>
+            </View>
+
             <TextInput
               style={styles.modalInput}
               value={tempApiUrl}
               onChangeText={setTempApiUrl}
-              placeholder="http://192.168.1.x:5000"
+              placeholder="http://10.63.72.49:5000"
               placeholderTextColor="#94a3b8"
               autoCapitalize="none"
               autoCorrect={false}
@@ -301,6 +332,19 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '600',
     textAlign: 'center',
+  },
+  quickFixBtn: {
+    marginTop: 10,
+    backgroundColor: '#b91c1c',
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    borderRadius: 8,
+    alignItems: 'center',
+  },
+  quickFixBtnText: {
+    color: '#ffffff',
+    fontSize: 12,
+    fontWeight: '700',
   },
   form: {
     width: '100%',
@@ -439,6 +483,25 @@ const styles = StyleSheet.create({
     color: '#64748b',
     lineHeight: 20,
     marginBottom: 16,
+  },
+  modalPresetsRow: {
+    flexDirection: 'row',
+    gap: 8,
+    marginBottom: 14,
+    flexWrap: 'wrap',
+  },
+  modalPresetBtn: {
+    backgroundColor: '#f1f5f9',
+    borderWidth: 1,
+    borderColor: '#cbd5e1',
+    paddingVertical: 6,
+    paddingHorizontal: 10,
+    borderRadius: 8,
+  },
+  modalPresetBtnText: {
+    fontSize: 12,
+    color: '#0f172a',
+    fontWeight: '600',
   },
   modalInput: {
     height: 50,
