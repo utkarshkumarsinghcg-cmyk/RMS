@@ -43,6 +43,7 @@ export function ManagerAICopilot({
   userRole = 'owner',
   branchName = 'Main Branch (Downtown)',
 }: ManagerAICopilotProps) {
+  const [mounted, setMounted] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
   const [isExpanded, setIsExpanded] = useState(false);
   const [inputMessage, setInputMessage] = useState('');
@@ -50,6 +51,10 @@ export function ManagerAICopilot({
   const [showQuickPrompts, setShowQuickPrompts] = useState(false);
   const [isTyping, setIsTyping] = useState(false);
   const { toast } = useToast();
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
@@ -327,8 +332,8 @@ Here is what you can ask me to do:
     }, 700);
   };
 
-  // If user is not manager, don't show or show restricted badge
-  if (!isManager) {
+  // If component is not yet mounted on client or user is not manager, don't render
+  if (!mounted || !isManager) {
     return null;
   }
 
