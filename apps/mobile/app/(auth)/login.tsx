@@ -49,16 +49,11 @@ export default function LoginScreen() {
     }
   };
 
-  const handleQuickFill = (role: 'owner' | 'waiter') => {
+  const handleQuickFill = () => {
     clearError();
     setValidationError(null);
-    if (role === 'owner') {
-      setEmail('owner@rms.com');
-      setPassword('Password123');
-    } else {
-      setEmail('waiter@rms.com');
-      setPassword('Password123');
-    }
+    setEmail('waiter@rms.com');
+    setPassword('Password123');
   };
 
   const handleSaveServerUrl = async () => {
@@ -169,25 +164,15 @@ export default function LoginScreen() {
               />
             </View>
 
-            {/* Quick Fill Pills for Easy Device Testing */}
+            {/* Quick Fill Button for Fast Staff Testing */}
             <View style={styles.quickFillContainer}>
-              <Text style={styles.quickFillTitle}>Quick Demo Login:</Text>
-              <View style={styles.pillsRow}>
-                <TouchableOpacity
-                  style={styles.pill}
-                  onPress={() => handleQuickFill('owner')}
-                  activeOpacity={0.7}
-                >
-                  <Text style={styles.pillText}>Owner Account</Text>
-                </TouchableOpacity>
-                <TouchableOpacity
-                  style={styles.pill}
-                  onPress={() => handleQuickFill('waiter')}
-                  activeOpacity={0.7}
-                >
-                  <Text style={styles.pillText}>Waiter Account</Text>
-                </TouchableOpacity>
-              </View>
+              <TouchableOpacity
+                style={styles.pill}
+                onPress={handleQuickFill}
+                activeOpacity={0.7}
+              >
+                <Text style={styles.pillText}>🍽️ 1-Tap Waiter Demo Login (waiter@rms.com)</Text>
+              </TouchableOpacity>
             </View>
 
             {/* Submit Button */}

@@ -84,15 +84,7 @@ export default function MobileHomeScreen() {
   const { isConnected, isConnecting, unreadCount } = useSocket();
   const router = useRouter();
 
-  // Role Differentiation
-  const isOwner =
-    scope?.role === SystemRoles.OWNER ||
-    scope?.role === SystemRoles.PLATFORM_ADMIN ||
-    scope?.role === SystemRoles.BRANCH_MANAGER;
-  const isWaiter = !isOwner;
-
-  // View State
-  const [ownerTab, setOwnerTab] = useState<'overview' | 'floor' | 'kds' | 'staff'>('overview');
+  // Dedicated Waiter Floor State
   const [waiterTab, setWaiterTab] = useState<'tables' | 'kds'>('tables');
   const [selectedFloor, setSelectedFloor] = useState<string>('all');
   const [tables, setTables] = useState<MobileTable[]>(fallbackTables);
@@ -193,36 +185,21 @@ export default function MobileHomeScreen() {
       {/* Top App Header & Staff Profile */}
       <View style={styles.topBar}>
         <View style={styles.profileSection}>
-          <View
-            style={[
-              styles.avatar,
-              isOwner ? styles.avatarOwner : styles.avatarWaiter,
-            ]}
-          >
+          <View style={[styles.avatar, styles.avatarWaiter]}>
             <Text style={styles.avatarText}>
-              {(user?.name || (isOwner ? 'O' : 'W')).charAt(0).toUpperCase()}
+              {(user?.name || 'W').charAt(0).toUpperCase()}
             </Text>
           </View>
           <View>
             <View style={styles.nameRow}>
-              <Text style={styles.userName}>{user?.name || (isOwner ? 'John Doe' : 'Sara Connor')}</Text>
-              <View
-                style={[
-                  styles.roleBadge,
-                  isOwner ? styles.roleBadgeOwner : styles.roleBadgeWaiter,
-                ]}
-              >
-                <Text
-                  style={[
-                    styles.roleBadgeText,
-                    isOwner ? styles.roleBadgeTextOwner : styles.roleBadgeTextWaiter,
-                  ]}
-                >
-                  {isOwner ? '👑 OWNER' : '🍽️ WAITER'}
+              <Text style={styles.userName}>{user?.name || 'Staff On Duty'}</Text>
+              <View style={[styles.roleBadge, styles.roleBadgeWaiter]}>
+                <Text style={[styles.roleBadgeText, styles.roleBadgeTextWaiter]}>
+                  🍽️ WAITER / FLOOR
                 </Text>
               </View>
             </View>
-            <Text style={styles.userEmail}>{user?.email || 'Logged in'}</Text>
+            <Text style={styles.userEmail}>{user?.email || 'waiter@rms.com'}</Text>
           </View>
         </View>
 
@@ -235,31 +212,18 @@ export default function MobileHomeScreen() {
         </TouchableOpacity>
       </View>
 
-      {/* Branch Context Bar - Role Aware */}
+      {/* Branch Context Bar - Waiter Floor Assignment */}
       <View style={styles.branchBar}>
         <View style={styles.branchInfo}>
-          <Text style={styles.branchLabel}>
-            {isOwner ? 'Active Branch:' : 'Operating Branch:'}
-          </Text>
+          <Text style={styles.branchLabel}>Operating Branch:</Text>
           <Text style={styles.branchName} numberOfLines={1}>
             {activeBranch ? `${activeBranch.name} (${activeBranch.code})` : 'Main Branch (Downtown)'}
           </Text>
         </View>
 
-        {/* ONLY OWNER CAN SWITCH BRANCHES! Waiter branch is locked */}
-        {isOwner ? (
-          <TouchableOpacity
-            style={styles.switchBranchBtn}
-            onPress={() => router.push('/(auth)/select-branch')}
-            activeOpacity={0.7}
-          >
-            <Text style={styles.switchBranchBtnText}>🔄 Switch Branch</Text>
-          </TouchableOpacity>
-        ) : (
-          <View style={styles.lockedBranchBadge}>
-            <Text style={styles.lockedBranchBadgeText}>🔒 Floor Assigned</Text>
-          </View>
-        )}
+        <View style={styles.lockedBranchBadge}>
+          <Text style={styles.lockedBranchBadgeText}>🔒 Floor Assigned</Text>
+        </View>
       </View>
 
       {/* Realtime Live Sync Bar */}
@@ -304,16 +268,13 @@ export default function MobileHomeScreen() {
         </View>
       </View>
 
-      {/* ======================================================== */}
-      {/* 1. WAITER WORKFLOW EXPERIENCE                            */}
-      {/* ======================================================== */}
-      {isWaiter && (
-        <ScrollView
-          contentContainerStyle={styles.scrollContent}
-          refreshControl={
-            <RefreshControl refreshing={isRefreshing} onRefresh={fetchShiftData} />
-          }
-        >
+      {/* Waiter Floor Operations Main View */}
+      <ScrollView
+        contentContainerStyle={styles.scrollContent}
+        refreshControl={
+          <RefreshControl refreshing={isRefreshing} onRefresh={fetchShiftData} />
+        }
+      >
           {/* Waiter Quick Metrics */}
           <View style={styles.statsGrid}>
             <View style={[styles.statCard, { borderTopColor: '#10B981', borderTopWidth: 3 }]}>
@@ -489,195 +450,6 @@ export default function MobileHomeScreen() {
             </View>
           )}
         </ScrollView>
-      )}
-
-      {/* ======================================================== */}
-      {/* 2. OWNER WORKFLOW EXPERIENCE                            */}
-      {/* ======================================================== */}
-      {isOwner && (
-        <ScrollView
-          contentContainerStyle={styles.scrollContent}
-          refreshControl={
-            <RefreshControl refreshing={isRefreshing} onRefresh={fetchShiftData} />
-          }
-        >
-          {/* Executive Revenue & Financial Summary Hero Card */}
-          <View style={styles.ownerHeroCard}>
-            <View style={styles.ownerHeroHeader}>
-              <View>
-                <Text style={styles.ownerHeroTitle}>Today's Gross Sales</Text>
-                <Text style={styles.ownerHeroAmount}>₹64,250.00</Text>
-              </View>
-              <View style={styles.ownerHeroPill}>
-                <Text style={styles.ownerHeroPillText}>Live Shift</Text>
-              </View>
-            </View>
-
-            <View style={styles.ownerMetricsRow}>
-              <View style={styles.ownerMetricCol}>
-                <Text style={styles.ownerMetricLabel}>Floor Occupancy</Text>
-                <Text style={styles.ownerMetricVal}>50% (4/8 Tables)</Text>
-              </View>
-              <View style={styles.ownerMetricCol}>
-                <Text style={styles.ownerMetricLabel}>QSR Tokens Today</Text>
-                <Text style={styles.ownerMetricVal}>142 Orders</Text>
-              </View>
-              <View style={styles.ownerMetricCol}>
-                <Text style={styles.ownerMetricLabel}>5% GST Tax</Text>
-                <Text style={styles.ownerMetricVal}>₹3,059.52</Text>
-              </View>
-            </View>
-          </View>
-
-          {/* Owner Tab Switcher */}
-          <View style={styles.tabContainer}>
-            <TouchableOpacity
-              style={[styles.tabButton, ownerTab === 'overview' && styles.activeTabButton]}
-              onPress={() => setOwnerTab('overview')}
-              activeOpacity={0.8}
-            >
-              <Text
-                style={[styles.tabButtonText, ownerTab === 'overview' && styles.activeTabText]}
-              >
-                📊 Sales & KPIs
-              </Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={[styles.tabButton, ownerTab === 'floor' && styles.activeTabButton]}
-              onPress={() => setOwnerTab('floor')}
-              activeOpacity={0.8}
-            >
-              <Text
-                style={[styles.tabButtonText, ownerTab === 'floor' && styles.activeTabText]}
-              >
-                🍽️ Tables
-              </Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={[styles.tabButton, ownerTab === 'staff' && styles.activeTabButton]}
-              onPress={() => setOwnerTab('staff')}
-              activeOpacity={0.8}
-            >
-              <Text
-                style={[styles.tabButtonText, ownerTab === 'staff' && styles.activeTabText]}
-              >
-                👥 Staff Roster
-              </Text>
-            </TouchableOpacity>
-          </View>
-
-          {ownerTab === 'overview' && (
-            <View style={styles.sectionContainer}>
-              {/* Payment Splits */}
-              <View style={styles.kpiCard}>
-                <Text style={styles.kpiCardTitle}>Payment Method Distribution</Text>
-                <View style={styles.kpiSplitRow}>
-                  <View style={styles.kpiSplitItem}>
-                    <Text style={styles.kpiSplitVal}>₹43,690</Text>
-                    <Text style={styles.kpiSplitLabel}>UPI / QR (68%)</Text>
-                  </View>
-                  <View style={styles.kpiSplitItem}>
-                    <Text style={styles.kpiSplitVal}>₹14,135</Text>
-                    <Text style={styles.kpiSplitLabel}>Cash (22%)</Text>
-                  </View>
-                  <View style={styles.kpiSplitItem}>
-                    <Text style={styles.kpiSplitVal}>₹6,425</Text>
-                    <Text style={styles.kpiSplitLabel}>Card POS (10%)</Text>
-                  </View>
-                </View>
-              </View>
-
-              {/* Kitchen & QSR Health */}
-              <View style={styles.kpiCard}>
-                <Text style={styles.kpiCardTitle}>Operational Health</Text>
-                <View style={styles.kpiHealthList}>
-                  <View style={styles.kpiHealthRow}>
-                    <Text style={styles.kpiHealthText}>Average Ticket Prep Time</Text>
-                    <Text style={[styles.kpiHealthVal, { color: '#059669' }]}>3.8 mins (Target: 5m)</Text>
-                  </View>
-                  <View style={styles.kpiHealthRow}>
-                    <Text style={styles.kpiHealthText}>Kitchen Station Status</Text>
-                    <Text style={[styles.kpiHealthVal, { color: '#2563EB' }]}>All 4 Stations Operational</Text>
-                  </View>
-                  <View style={styles.kpiHealthRow}>
-                    <Text style={styles.kpiHealthText}>86'd Out-of-Stock Items</Text>
-                    <Text style={[styles.kpiHealthVal, { color: '#D97706' }]}>1 Item (Truffle Pasta)</Text>
-                  </View>
-                </View>
-              </View>
-            </View>
-          )}
-
-          {ownerTab === 'floor' && (
-            <View style={styles.sectionContainer}>
-              <View style={styles.tableGrid}>
-                {tables.map((table) => {
-                  const colors = getStatusColor(table.status);
-                  return (
-                    <TouchableOpacity
-                      key={table.id}
-                      style={[
-                        styles.tableCard,
-                        { backgroundColor: '#FFFFFF', borderColor: colors.border },
-                      ]}
-                      onPress={() => router.push(`/(app)/tables/${table.id}`)}
-                      activeOpacity={0.7}
-                    >
-                      <View style={styles.tableCardTop}>
-                        <Text style={styles.tableNumber}>{table.number}</Text>
-                        <View style={[styles.statusPill, { backgroundColor: colors.bg }]}>
-                          <Text style={[styles.statusPillText, { color: colors.text }]}>
-                            {colors.label}
-                          </Text>
-                        </View>
-                      </View>
-                      <Text style={styles.tableFloorText}>{table.floor} • Capacity {table.capacity}</Text>
-                    </TouchableOpacity>
-                  );
-                })}
-              </View>
-            </View>
-          )}
-
-          {ownerTab === 'staff' && (
-            <View style={styles.sectionContainer}>
-              <View style={styles.sectionHeader}>
-                <Text style={styles.sectionTitle}>Active Staff on Duty</Text>
-                <Text style={styles.sectionSubtitle}>
-                  Read-only shift roster. System privileges and roles are strictly protected.
-                </Text>
-              </View>
-
-              <View style={styles.staffList}>
-                {[
-                  { name: 'John Doe', email: 'owner@rms.com', role: 'Owner', tag: 'ADMIN' },
-                  { name: 'Alex Vance', email: 'manager@rms.com', role: 'Branch Manager', tag: 'MANAGER' },
-                  { name: 'Sara Connor', email: 'waiter@rms.com', role: 'Head Waiter', tag: 'FLOOR' },
-                  { name: 'David Lee', email: 'cashier@rms.com', role: 'Counter Cashier', tag: 'CASHIER' },
-                  { name: 'Marco Rossi', email: 'chef@rms.com', role: 'Executive Chef', tag: 'KITCHEN' },
-                ].map((st, sIdx) => (
-                  <View key={sIdx} style={styles.staffCard}>
-                    <View style={styles.staffLeft}>
-                      <View style={styles.staffAvatar}>
-                        <Text style={styles.staffAvatarText}>{st.name.charAt(0)}</Text>
-                      </View>
-                      <View>
-                        <Text style={styles.staffName}>{st.name}</Text>
-                        <Text style={styles.staffEmail}>{st.email} • {st.role}</Text>
-                      </View>
-                    </View>
-                    <View style={styles.staffTagPill}>
-                      <Text style={styles.staffTagText}>{st.tag}</Text>
-                    </View>
-                  </View>
-                ))}
-              </View>
-            </View>
-          )}
-        </ScrollView>
-      )}
     </SafeAreaView>
   );
 }
