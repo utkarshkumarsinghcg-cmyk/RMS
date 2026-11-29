@@ -30,11 +30,14 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   const toast = useCallback(
     ({ type, title, message }: Omit<Toast, 'id'>) => {
       const id = Math.random().toString(36).substring(2, 9);
-      setToasts((prev) => [...prev, { id, type, title, message }]);
-
+      // Defer state update to avoid React render-phase update collision
       setTimeout(() => {
-        removeToast(id);
-      }, 4000);
+        setToasts((prev) => [...prev, { id, type, title, message }]);
+
+        setTimeout(() => {
+          removeToast(id);
+        }, 4000);
+      }, 0);
     },
     [removeToast]
   );

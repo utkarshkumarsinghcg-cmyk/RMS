@@ -1011,6 +1011,25 @@ function InteractiveMiniGame({ onDiscountWon }: { onDiscountWon: (coupon: string
   const containerWidth = 340;
   const containerHeight = 360;
 
+  // Refs to decouple mutable game state from render cycles and avoid setState collisions
+  const plateXRef = useRef(plateX);
+  plateXRef.current = plateX;
+
+  const scoreRef = useRef(score);
+  scoreRef.current = score;
+
+  const livesRef = useRef(lives);
+  livesRef.current = lives;
+
+  const highScoreRef = useRef(highScore);
+  highScoreRef.current = highScore;
+
+  const hasWonCouponRef = useRef(hasWonCoupon);
+  hasWonCouponRef.current = hasWonCoupon;
+
+  const onDiscountWonRef = useRef(onDiscountWon);
+  onDiscountWonRef.current = onDiscountWon;
+
   // Touch / Button Move Handler
   const movePlate = (dir: 'left' | 'right') => {
     setPlateX((prev) => {
@@ -1027,6 +1046,8 @@ function InteractiveMiniGame({ onDiscountWon }: { onDiscountWon: (coupon: string
     setLives(3);
     setItems([]);
     setPlateX(containerWidth / 2);
+    scoreRef.current = 0;
+    livesRef.current = 3;
   };
 
   // Game Loop
@@ -1062,33 +1083,20 @@ function InteractiveMiniGame({ onDiscountWon }: { onDiscountWon: (coupon: string
     const frameTimer = setInterval(() => {
       setItems((prev) => {
         const nextItems: FallingFood[] = [];
+        let scoreDelta = 0;
+        let bombHits = 0;
 
         for (const it of prev) {
           const nextY = it.y + 7;
 
           // Check Catch by Spatula/Plate at bottom
           if (nextY >= containerHeight - 50 && nextY <= containerHeight - 20) {
-            const distance = Math.abs(it.x - plateX);
+            const distance = Math.abs(it.x - plateXRef.current);
             if (distance < 38) {
-              // Caught item!
               if (it.isBomb) {
-                setLives((l) => {
-                  const remaining = l - 1;
-                  if (remaining <= 0) {
-                    setIsPlaying(false);
-                  }
-                  return remaining;
-                });
+                bombHits += 1;
               } else {
-                setScore((s) => {
-                  const newScore = s + it.points;
-                  if (newScore > highScore) setHighScore(newScore);
-                  if (newScore >= 150 && !hasWonCoupon) {
-                    setHasWonCoupon(true);
-                    onDiscountWon('DESSERT10');
-                  }
-                  return newScore;
-                });
+                scoreDelta += it.points;
               }
               continue; // Caught, don't keep falling
             }
@@ -1102,6 +1110,37 @@ function InteractiveMiniGame({ onDiscountWon }: { onDiscountWon: (coupon: string
           nextItems.push({ ...it, y: nextY });
         }
 
+        // Apply state updates asynchronously outside the updater to prevent React render-phase update errors
+        if (bombHits > 0) {
+          const nextLives = Math.max(0, livesRef.current - bombHits);
+          livesRef.current = nextLives;
+          setTimeout(() => {
+            setLives(nextLives);
+            if (nextLives <= 0) {
+              setIsPlaying(false);
+            }
+          }, 0);
+        }
+
+        if (scoreDelta > 0) {
+          const newScore = scoreRef.current + scoreDelta;
+          scoreRef.current = newScore;
+          setTimeout(() => {
+            setScore(newScore);
+            if (newScore > highScoreRef.current) {
+              highScoreRef.current = newScore;
+              setHighScore(newScore);
+            }
+            if (newScore >= 150 && !hasWonCouponRef.current) {
+              hasWonCouponRef.current = true;
+              setHasWonCoupon(true);
+              if (onDiscountWonRef.current) {
+                onDiscountWonRef.current('DESSERT10');
+              }
+            }
+          }, 0);
+        }
+
         return nextItems;
       });
     }, 50);
@@ -1110,7 +1149,7 @@ function InteractiveMiniGame({ onDiscountWon }: { onDiscountWon: (coupon: string
       clearInterval(spawnTimer);
       clearInterval(frameTimer);
     };
-  }, [isPlaying, plateX, highScore, hasWonCoupon, onDiscountWon]);
+  }, [isPlaying]);
 
   return (
     <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
