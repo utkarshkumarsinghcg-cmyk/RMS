@@ -12,9 +12,40 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuth, MobileBranch } from '../../src/context/AuthContext';
 
 export default function SelectBranchScreen() {
-  const { branches, activeBranch, selectBranch, error, clearError } = useAuth();
+  const { scope, branches, activeBranch, selectBranch, error, clearError } = useAuth();
   const [switchingId, setSwitchingId] = useState<string | null>(null);
   const router = useRouter();
+
+  const isOwnerOrManager =
+    scope?.role === 'owner' ||
+    scope?.role === 'platform_admin' ||
+    scope?.role === 'branch_manager' ||
+    scope?.role === 'manager';
+
+  React.useEffect(() => {
+    if (!isOwnerOrManager) {
+      router.replace('/(app)');
+    }
+  }, [isOwnerOrManager, router]);
+
+  if (!isOwnerOrManager) {
+    return (
+      <SafeAreaView style={styles.safeArea}>
+        <View style={styles.emptyContainer}>
+          <Text style={styles.title}>Access Restricted</Text>
+          <Text style={styles.emptyText}>
+            Branch switching is reserved for Owners and Managers. Staff are locked to their assigned operating branch.
+          </Text>
+          <TouchableOpacity
+            style={[styles.actionBtn, { marginTop: 16 }]}
+            onPress={() => router.replace('/(app)')}
+          >
+            <Text style={styles.actionBtnText}>Return to Operations</Text>
+          </TouchableOpacity>
+        </View>
+      </SafeAreaView>
+    );
+  }
 
   const handleSelect = async (branch: MobileBranch) => {
     if (branch.id === activeBranch?.id) {
@@ -233,6 +264,18 @@ const styles = StyleSheet.create({
   },
   activeActionText: {
     color: '#0369a1',
+    fontWeight: '700',
+  },
+  actionBtn: {
+    backgroundColor: '#0284c7',
+    paddingVertical: 12,
+    paddingHorizontal: 20,
+    borderRadius: 10,
+    alignItems: 'center',
+  },
+  actionBtnText: {
+    color: '#ffffff',
+    fontSize: 14,
     fontWeight: '700',
   },
 });
