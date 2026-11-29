@@ -93,19 +93,33 @@ export default function LoginScreen() {
           {(validationError || error) && (
             <View style={styles.errorBanner}>
               <Text style={styles.errorBannerText}>{validationError || error}</Text>
-              {(error?.includes('10.0.2.2') || error?.includes('Cannot connect')) && (
-                <TouchableOpacity
-                  style={styles.quickFixBtn}
-                  onPress={async () => {
-                    await setCustomApiUrl('http://10.63.72.49:5000');
-                    clearError();
-                  }}
-                  activeOpacity={0.8}
-                >
-                  <Text style={styles.quickFixBtnText}>
-                    ⚡ Switch to PC Wi-Fi IP (http://10.63.72.49:5000)
-                  </Text>
-                </TouchableOpacity>
+              {(error?.includes('10.0.2.2') || error?.includes('Cannot connect') || error?.includes('10.63.72')) && (
+                <View style={{ gap: 8, marginTop: 10 }}>
+                  <TouchableOpacity
+                    style={styles.quickFixBtn}
+                    onPress={async () => {
+                      await setCustomApiUrl('http://192.168.1.195:5000');
+                      clearError();
+                    }}
+                    activeOpacity={0.8}
+                  >
+                    <Text style={styles.quickFixBtnText}>
+                      ⚡ Switch to Current Wi-Fi IP (http://192.168.1.195:5000)
+                    </Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    style={[styles.quickFixBtn, { backgroundColor: '#475569' }]}
+                    onPress={() => {
+                      setTempApiUrl(apiUrl || 'http://192.168.1.195:5000');
+                      setShowServerModal(true);
+                    }}
+                    activeOpacity={0.8}
+                  >
+                    <Text style={styles.quickFixBtnText}>
+                      ⚙️ Change / Type Custom IP
+                    </Text>
+                  </TouchableOpacity>
+                </View>
               )}
             </View>
           )}
@@ -228,9 +242,9 @@ export default function LoginScreen() {
             <View style={styles.modalPresetsRow}>
               <TouchableOpacity
                 style={styles.modalPresetBtn}
-                onPress={() => setTempApiUrl('http://10.63.72.49:5000')}
+                onPress={() => setTempApiUrl('http://192.168.1.195:5000')}
               >
-                <Text style={styles.modalPresetBtnText}>PC Wi-Fi (10.63.72.49)</Text>
+                <Text style={styles.modalPresetBtnText}>Wi-Fi (192.168.1.195)</Text>
               </TouchableOpacity>
               <TouchableOpacity
                 style={styles.modalPresetBtn}
@@ -238,13 +252,19 @@ export default function LoginScreen() {
               >
                 <Text style={styles.modalPresetBtnText}>Emulator (10.0.2.2)</Text>
               </TouchableOpacity>
+              <TouchableOpacity
+                style={styles.modalPresetBtn}
+                onPress={() => setTempApiUrl('http://localhost:5000')}
+              >
+                <Text style={styles.modalPresetBtnText}>Localhost</Text>
+              </TouchableOpacity>
             </View>
 
             <TextInput
               style={styles.modalInput}
               value={tempApiUrl}
               onChangeText={setTempApiUrl}
-              placeholder="http://10.63.72.49:5000"
+              placeholder="http://192.168.1.195:5000"
               placeholderTextColor="#94a3b8"
               autoCapitalize="none"
               autoCorrect={false}

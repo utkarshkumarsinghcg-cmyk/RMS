@@ -88,7 +88,7 @@ export async function getDefaultApiBaseUrl(): Promise<string> {
   }
 
   // 2. Default to current Wi-Fi host IP if available
-  const defaultWifiHost = '10.63.72.49';
+  const defaultWifiHost = '192.168.1.195';
 
   if (Platform.OS === 'android') {
     return `http://${defaultWifiHost}:5000`;
