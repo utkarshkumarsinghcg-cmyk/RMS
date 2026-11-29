@@ -35,6 +35,17 @@
     "web": {
       "bundler": "metro",
       "favicon": "./assets/favicon.png"
-    }
+    },
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "4f47b349-ac37-4af0-afdf-099b9b1e5efe"
+      }
+    },
+    "owner": "utkarsh_20"
   }
 }
