@@ -7,6 +7,8 @@
   "scripts": {
     "dev": "pnpm --filter \"@rms/*\" --parallel run dev",
     "build": "pnpm --filter \"@rms/*\" run build",
+    "build:packages": "pnpm --filter \"@rms/constants\" --filter \"@rms/types\" --filter \"@rms/validators\" build",
+    "eas-build-post-install": "pnpm --filter \"@rms/constants\" --filter \"@rms/types\" --filter \"@rms/validators\" build",
     "lint": "pnpm --filter \"@rms/*\" run lint",
     "typecheck": "pnpm --filter \"@rms/*\" run typecheck",
     "test": "pnpm --filter \"@rms/*\" run test",
