@@ -206,19 +206,29 @@ export default function MobileHomeScreen() {
         <TouchableOpacity
           style={styles.logoutBtn}
           onPress={handleLogoutConfirm}
-          hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+          hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+          activeOpacity={0.7}
         >
-          <Text style={styles.logoutBtnText}>Logout</Text>
+          <Text style={styles.logoutBtnIcon}>🚪</Text>
+          <Text style={styles.logoutBtnText}>Sign Out</Text>
         </TouchableOpacity>
       </View>
 
-      {/* Branch Context Bar - Waiter Floor Assignment */}
+      {/* Branch Context Bar - Waiter Floor Assignment & Location */}
       <View style={styles.branchBar}>
         <View style={styles.branchInfo}>
-          <Text style={styles.branchLabel}>Operating Branch:</Text>
-          <Text style={styles.branchName} numberOfLines={1}>
-            {activeBranch ? `${activeBranch.name} (${activeBranch.code})` : 'Main Branch (Downtown)'}
-          </Text>
+          <Text style={styles.branchLocationIcon}>📍</Text>
+          <View style={styles.branchTextCol}>
+            <View style={styles.branchNameRow}>
+              <Text style={styles.branchLabel}>Operating Branch:</Text>
+              <Text style={styles.branchName} numberOfLines={1}>
+                {activeBranch ? `${activeBranch.name} (${activeBranch.code})` : 'Main Branch (Downtown)'}
+              </Text>
+            </View>
+            <Text style={styles.branchAddressText} numberOfLines={1}>
+              42 Gourmet Way, Floor 1 • Assigned Zone: Dining Hall & Patio
+            </Text>
+          </View>
         </View>
 
         <View style={styles.lockedBranchBadge}>
@@ -449,6 +459,52 @@ export default function MobileHomeScreen() {
               )}
             </View>
           )}
+
+          {/* Shift Status, Operating Location & End Shift Sign Out */}
+          <View style={styles.shiftCard}>
+            <View style={styles.shiftHeader}>
+              <View>
+                <Text style={styles.shiftTitle}>📍 Shift & Assigned Location</Text>
+                <Text style={styles.shiftSubtitle}>Floor Staff Service Zone</Text>
+              </View>
+              <View style={styles.shiftActiveBadge}>
+                <View style={styles.shiftGreenDot} />
+                <Text style={styles.shiftActiveBadgeText}>ON DUTY</Text>
+              </View>
+            </View>
+
+            <View style={styles.shiftDetails}>
+              <View style={styles.shiftDetailRow}>
+                <Text style={styles.shiftDetailLabel}>Branch:</Text>
+                <Text style={styles.shiftDetailValue}>
+                  {activeBranch ? `${activeBranch.name} (${activeBranch.code})` : 'Main Branch (Downtown)'}
+                </Text>
+              </View>
+              <View style={styles.shiftDetailRow}>
+                <Text style={styles.shiftDetailLabel}>Address:</Text>
+                <Text style={styles.shiftDetailValue}>42 Gourmet Way, Floor 1</Text>
+              </View>
+              <View style={styles.shiftDetailRow}>
+                <Text style={styles.shiftDetailLabel}>Assigned Zone:</Text>
+                <Text style={styles.shiftDetailValue}>Tables T-01 to T-08 (Main Hall & Patio)</Text>
+              </View>
+              <View style={styles.shiftDetailRow}>
+                <Text style={styles.shiftDetailLabel}>Staff Member:</Text>
+                <Text style={styles.shiftDetailValue}>
+                  {user?.name || 'Staff Waiter'} ({user?.email || 'waiter@rms.com'})
+                </Text>
+              </View>
+            </View>
+
+            <TouchableOpacity
+              style={styles.shiftLogoutBtn}
+              onPress={handleLogoutConfirm}
+              activeOpacity={0.8}
+            >
+              <Text style={styles.shiftLogoutBtnIcon}>🚪</Text>
+              <Text style={styles.shiftLogoutBtnText}>End Shift & Sign Out</Text>
+            </TouchableOpacity>
+          </View>
         </ScrollView>
     </SafeAreaView>
   );
@@ -547,17 +603,29 @@ const styles = StyleSheet.create({
     marginTop: 1,
   },
   logoutBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
     paddingHorizontal: 12,
-    paddingVertical: 6,
+    paddingVertical: 7,
     borderRadius: 8,
-    backgroundColor: '#F1F5F9',
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
+    backgroundColor: '#FEE2E2',
+    borderWidth: 1.5,
+    borderColor: '#FCA5A5',
+    shadowColor: '#EF4444',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.15,
+    shadowRadius: 2,
+    elevation: 2,
+  },
+  logoutBtnIcon: {
+    fontSize: 14,
   },
   logoutBtnText: {
     fontSize: 12,
-    fontWeight: '600',
-    color: '#64748B',
+    fontWeight: '800',
+    color: '#DC2626',
+    letterSpacing: 0.3,
   },
   branchBar: {
     flexDirection: 'row',
@@ -571,21 +639,39 @@ const styles = StyleSheet.create({
   },
   branchInfo: {
     flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
+    alignItems: 'flex-start',
+    gap: 8,
     flex: 1,
     marginRight: 10,
   },
+  branchLocationIcon: {
+    fontSize: 16,
+    marginTop: 2,
+  },
+  branchTextCol: {
+    flex: 1,
+  },
+  branchNameRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
   branchLabel: {
-    fontSize: 12,
+    fontSize: 11,
     color: '#64748B',
     fontWeight: '600',
   },
   branchName: {
-    fontSize: 13,
+    fontSize: 12,
     color: '#0F172A',
-    fontWeight: '700',
+    fontWeight: '800',
     flexShrink: 1,
+  },
+  branchAddressText: {
+    fontSize: 11,
+    color: '#475569',
+    fontWeight: '500',
+    marginTop: 1,
   },
   switchBranchBtn: {
     backgroundColor: '#4F46E5',
@@ -1102,5 +1188,103 @@ const styles = StyleSheet.create({
     fontSize: 10,
     fontWeight: '800',
     color: '#475569',
+  },
+  shiftCard: {
+    marginTop: 20,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 16,
+    padding: 16,
+    borderWidth: 1.5,
+    borderColor: '#E2E8F0',
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 6,
+    elevation: 2,
+  },
+  shiftHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    borderBottomWidth: 1,
+    borderBottomColor: '#F1F5F9',
+    paddingBottom: 10,
+    marginBottom: 12,
+  },
+  shiftTitle: {
+    fontSize: 14,
+    fontWeight: '800',
+    color: '#0F172A',
+  },
+  shiftSubtitle: {
+    fontSize: 11,
+    color: '#64748B',
+    marginTop: 1,
+  },
+  shiftActiveBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    backgroundColor: '#ECFDF5',
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#A7F3D0',
+  },
+  shiftGreenDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: '#10B981',
+  },
+  shiftActiveBadgeText: {
+    fontSize: 10,
+    fontWeight: '800',
+    color: '#059669',
+  },
+  shiftDetails: {
+    gap: 6,
+    marginBottom: 14,
+  },
+  shiftDetailRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  shiftDetailLabel: {
+    fontSize: 12,
+    color: '#64748B',
+    fontWeight: '600',
+  },
+  shiftDetailValue: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#1E293B',
+    flexShrink: 1,
+    textAlign: 'right',
+  },
+  shiftLogoutBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    backgroundColor: '#EF4444',
+    paddingVertical: 12,
+    borderRadius: 10,
+    shadowColor: '#EF4444',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.25,
+    shadowRadius: 5,
+    elevation: 3,
+  },
+  shiftLogoutBtnIcon: {
+    fontSize: 16,
+  },
+  shiftLogoutBtnText: {
+    color: '#FFFFFF',
+    fontSize: 13,
+    fontWeight: '800',
+    letterSpacing: 0.3,
   },
 });

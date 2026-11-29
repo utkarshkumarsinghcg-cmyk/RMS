@@ -27,6 +27,8 @@ import {
   AlertCircle,
   HelpCircle,
   Coffee,
+  LogOut,
+  MapPin,
 } from 'lucide-react';
 import { useToast, ToastProvider } from '@/components/ui/Toast';
 
@@ -229,6 +231,19 @@ function CustomerTableContent() {
   const [splitMode, setSplitMode] = useState<'equal' | 'by_item'>('equal');
   const [guestCount, setGuestCount] = useState(2);
   const [showQrModal, setShowQrModal] = useState(false);
+  const [showExitModal, setShowExitModal] = useState(false);
+  const [isExited, setIsExited] = useState(false);
+
+  const handleExitSession = () => {
+    setShowExitModal(false);
+    setIsExited(true);
+    setCart({});
+    toast({
+      type: 'info',
+      title: 'Session Ended',
+      message: `You have signed out and left Table ${selectedTable}. Thank you for visiting!`,
+    });
+  };
 
   // Filter items
   const filteredItems = mockMenuItems.filter((item) => {
@@ -313,6 +328,50 @@ function CustomerTableContent() {
     }, 5000);
   };
 
+  if (isExited) {
+    return (
+      <div className="min-h-screen bg-slate-100 flex flex-col items-center justify-center p-6 text-center max-w-md mx-auto shadow-2xl border-x border-slate-200">
+        <div className="w-16 h-16 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center text-3xl mb-4 shadow-xs">
+          👋
+        </div>
+        <h1 className="text-xl font-black text-slate-900 mb-1">
+          Thank You for Dining With Us!
+        </h1>
+        <p className="text-xs text-slate-500 mb-4 max-w-xs">
+          You have successfully signed out and left Table {selectedTable} at The Grand RMS Bistro.
+        </p>
+
+        {/* Location & Summary Card */}
+        <div className="w-full bg-white rounded-2xl p-4 border border-slate-200 shadow-sm text-left text-xs space-y-2.5 mb-6">
+          <div className="flex items-center gap-2 text-slate-800 font-bold border-b border-slate-100 pb-2">
+            <MapPin className="w-4 h-4 text-rose-500" />
+            <span>The Grand RMS Bistro (Downtown)</span>
+          </div>
+          <div className="flex justify-between text-slate-600">
+            <span>Branch Address:</span>
+            <span className="font-semibold text-slate-900">42 Gourmet Way, Floor 1</span>
+          </div>
+          <div className="flex justify-between text-slate-600">
+            <span>Previous Table:</span>
+            <span className="font-semibold text-slate-900">Table {selectedTable} (Main Floor)</span>
+          </div>
+          <div className="flex justify-between text-slate-600">
+            <span>Session Status:</span>
+            <span className="font-bold text-emerald-600">Signed Out / Completed</span>
+          </div>
+        </div>
+
+        <button
+          onClick={() => setIsExited(false)}
+          className="w-full py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-extrabold text-sm shadow-md active:scale-95 transition-all flex items-center justify-center gap-2"
+        >
+          <span>Start New Order at Table {selectedTable}</span>
+          <ArrowRight className="w-4 h-4" />
+        </button>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 pb-24 font-sans max-w-md mx-auto shadow-2xl relative border-x border-slate-200">
       {/* Top Floating App Bar */}
@@ -334,7 +393,7 @@ function CustomerTableContent() {
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5">
             {/* Language Toggle */}
             <button
               onClick={() =>
@@ -354,7 +413,30 @@ function CustomerTableContent() {
               <Bell className="w-4 h-4" />
               <span className="absolute -top-1 -right-1 w-2.5 h-2.5 bg-rose-500 rounded-full ring-2 ring-white" />
             </button>
+
+            {/* Leave Table / Sign Out Button */}
+            <button
+              onClick={() => setShowExitModal(true)}
+              className="px-2 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 transition-all flex items-center gap-1 text-[11px] font-bold shadow-2xs"
+              title="Leave Table / Sign Out"
+            >
+              <LogOut className="w-3.5 h-3.5 text-rose-600" />
+              <span className="hidden sm:inline">Sign Out</span>
+            </button>
           </div>
+        </div>
+
+        {/* Operating Restaurant Physical Location & Zone Banner */}
+        <div className="mt-2 py-1.5 px-2.5 bg-slate-100/90 rounded-lg flex items-center justify-between text-[11px] border border-slate-200/90 shadow-2xs">
+          <div className="flex items-center gap-1.5 text-slate-700 min-w-0">
+            <MapPin className="w-3.5 h-3.5 text-rose-500 shrink-0" />
+            <span className="truncate">
+              <strong>Downtown Bistro</strong> • 42 Gourmet Way, Floor 1
+            </span>
+          </div>
+          <span className="shrink-0 px-2 py-0.5 bg-emerald-100 text-emerald-800 rounded-full font-extrabold text-[10px]">
+            Zone: Main Floor
+          </span>
         </div>
 
         {/* Live Order Tracker Banner & Game Invitation */}
@@ -927,6 +1009,58 @@ function CustomerTableContent() {
             >
               Close Window
             </button>
+          </div>
+        </div>
+      )}
+
+      {/* Leave Table / Exit Session Modal */}
+      {showExitModal && (
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl max-w-sm w-full p-5 space-y-4 shadow-2xl border border-slate-200 animate-in zoom-in-95">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center text-lg">
+                🚪
+              </div>
+              <div>
+                <h3 className="font-extrabold text-base text-slate-900">Leave Table {selectedTable}?</h3>
+                <p className="text-xs text-slate-500">Sign out and end your dining session</p>
+              </div>
+            </div>
+
+            <div className="bg-slate-50 rounded-xl p-3 border border-slate-200 text-xs space-y-1.5 text-slate-600">
+              <div className="flex justify-between">
+                <span className="font-medium">Restaurant:</span>
+                <span className="font-bold text-slate-900">The Grand RMS Bistro</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="font-medium">Location:</span>
+                <span className="font-semibold text-slate-800">42 Gourmet Way, Floor 1</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="font-medium">Current Table:</span>
+                <span className="font-bold text-slate-900">Table {selectedTable} (Main Floor)</span>
+              </div>
+            </div>
+
+            <p className="text-xs text-slate-500">
+              Are you sure you want to sign out and leave this table? Any active orders will remain with the kitchen.
+            </p>
+
+            <div className="flex gap-2.5 pt-1">
+              <button
+                onClick={() => setShowExitModal(false)}
+                className="flex-1 py-2.5 rounded-xl border border-slate-300 font-bold text-xs text-slate-700 hover:bg-slate-50 active:scale-95 transition-all"
+              >
+                Stay at Table
+              </button>
+              <button
+                onClick={handleExitSession}
+                className="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-extrabold text-xs shadow-md active:scale-95 transition-all flex items-center justify-center gap-1.5"
+              >
+                <LogOut className="w-3.5 h-3.5" />
+                <span>Leave & Sign Out</span>
+              </button>
+            </div>
           </div>
         </div>
       )}
