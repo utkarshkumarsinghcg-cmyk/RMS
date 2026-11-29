@@ -11,6 +11,7 @@ import {
   Coffee,
   Layers,
   Zap,
+  QrCode,
 } from 'lucide-react';
 import React from 'react';
 
@@ -74,6 +75,13 @@ export const navigationConfig: NavSection[] = [
         icon: Layers,
         module: 'restaurant',
         requiredPermission: Permissions.MENU_VIEW,
+      },
+      {
+        title: 'Customer Table QR',
+        href: '/customer',
+        icon: QrCode,
+        module: 'restaurant',
+        badge: 'Guest PWA',
       },
     ],
   },
