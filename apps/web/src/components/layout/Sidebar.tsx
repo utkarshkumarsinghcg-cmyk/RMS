@@ -54,9 +54,12 @@ export function Sidebar({
         {/* Brand Header */}
         <div className="h-16 flex items-center justify-between px-6 border-b border-slate-100">
           <Link href="/dashboard" className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-brand-600 flex items-center justify-center text-white shadow-sm font-bold text-base">
-              R
-            </div>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/logo.svg"
+              alt="RMS Logo"
+              className="w-8 h-8 rounded-lg shadow-sm border border-slate-200"
+            />
             <div className="flex flex-col">
               <span className="font-bold text-slate-900 leading-tight text-sm">RMS Restaurant</span>
               <span className="text-[11px] text-slate-500 font-medium">Dine-in · Fast Casual · QSR</span>

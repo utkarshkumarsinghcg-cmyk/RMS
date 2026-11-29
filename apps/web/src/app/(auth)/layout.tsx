@@ -9,11 +9,17 @@ export default function AuthLayout({
   return (
     <div className="min-h-screen bg-slate-50 flex flex-col justify-center py-12 sm:px-6 lg:px-8">
       <div className="sm:mx-auto sm:w-full sm:max-w-md text-center">
-        <Link href="/login" className="inline-flex items-center gap-2 mb-2">
-          <div className="w-10 h-10 rounded-xl bg-brand-600 flex items-center justify-center text-white shadow-md font-bold text-lg">
-            R
+        <Link href="/login" className="inline-flex items-center gap-3 mb-2">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/logo.svg"
+            alt="RMS Logo"
+            className="w-12 h-12 rounded-2xl shadow-md border border-slate-200"
+          />
+          <div className="text-left">
+            <span className="font-extrabold text-xl text-slate-900 tracking-tight block leading-tight">RMS Restaurant</span>
+            <span className="text-[11px] font-bold text-sky-600 tracking-wider uppercase">Enterprise Suite</span>
           </div>
-          <span className="font-extrabold text-xl text-slate-900 tracking-tight">RMS Portal</span>
         </Link>
         <p className="text-xs text-slate-500 font-medium">Multi-tenant Restaurant, Hotel, and Café Management</p>
       </div>

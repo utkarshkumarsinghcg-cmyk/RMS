@@ -10,6 +10,7 @@ import {
   ScrollView,
   ActivityIndicator,
   Modal,
+  Image,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuth } from '../../src/context/AuthContext';
@@ -76,7 +77,11 @@ export default function LoginScreen() {
           {/* Brand Header */}
           <View style={styles.header}>
             <View style={styles.badge}>
-              <Text style={styles.badgeText}>RMS</Text>
+              <Image
+                source={require('../../assets/icon.png')}
+                style={styles.badgeImage}
+                resizeMode="contain"
+              />
             </View>
             <Text style={styles.title}>Staff Sign In</Text>
             <Text style={styles.subtitle}>
@@ -294,18 +299,25 @@ const styles = StyleSheet.create({
     marginBottom: 28,
   },
   badge: {
-    width: 64,
-    height: 64,
-    borderRadius: 16,
-    backgroundColor: '#0284c7',
+    width: 72,
+    height: 72,
+    borderRadius: 20,
+    backgroundColor: '#0F172A',
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 16,
-    shadowColor: '#0284c7',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.25,
-    shadowRadius: 8,
-    elevation: 6,
+    shadowColor: '#38BDF8',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.3,
+    shadowRadius: 10,
+    elevation: 8,
+    overflow: 'hidden',
+    borderWidth: 1.5,
+    borderColor: 'rgba(56, 189, 248, 0.4)',
+  },
+  badgeImage: {
+    width: '100%',
+    height: '100%',
   },
   badgeText: {
     color: '#ffffff',
