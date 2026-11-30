@@ -190,24 +190,21 @@ export default function MobileHomeScreen() {
               {(user?.name || 'W').charAt(0).toUpperCase()}
             </Text>
           </View>
-          <View>
-            <View style={styles.nameRow}>
-              <Text style={styles.userName}>{user?.name || 'Staff On Duty'}</Text>
-              <View style={[styles.roleBadge, styles.roleBadgeWaiter]}>
-                <Text style={[styles.roleBadgeText, styles.roleBadgeTextWaiter]}>
-                  🍽️ WAITER / FLOOR
-                </Text>
-              </View>
+          <View style={styles.profileTextCol}>
+            <Text style={styles.userName} numberOfLines={1}>
+              {user?.name || 'Sara Connor'}
+            </Text>
+            <View style={styles.waiterRoleRow}>
+              <View style={styles.onlineDot} />
+              <Text style={styles.userRoleSubtitle}>Floor Waiter On Duty</Text>
             </View>
-            <Text style={styles.userEmail}>{user?.email || 'waiter@rms.com'}</Text>
           </View>
         </View>
 
         <TouchableOpacity
           style={styles.logoutBtn}
           onPress={handleLogoutConfirm}
-          hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
-          activeOpacity={0.7}
+          activeOpacity={0.8}
         >
           <Text style={styles.logoutBtnIcon}>🚪</Text>
           <Text style={styles.logoutBtnText}>Sign Out</Text>
@@ -533,17 +530,24 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
+    flex: 1,
+    minWidth: 0,
+    marginRight: 8,
+  },
+  profileTextCol: {
+    flex: 1,
+    minWidth: 0,
   },
   avatar: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
     alignItems: 'center',
     justifyContent: 'center',
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
+    shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.1,
-    shadowRadius: 4,
+    shadowRadius: 3,
     elevation: 2,
   },
   avatarOwner: {
@@ -558,60 +562,42 @@ const styles = StyleSheet.create({
   },
   avatarText: {
     color: '#FFFFFF',
-    fontSize: 17,
+    fontSize: 16,
     fontWeight: '800',
-  },
-  nameRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
   },
   userName: {
-    fontSize: 15,
-    fontWeight: '700',
+    fontSize: 14,
+    fontWeight: '800',
     color: '#0F172A',
   },
-  roleBadge: {
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: 12,
+  waiterRoleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    marginTop: 2,
   },
-  roleBadgeOwner: {
-    backgroundColor: '#FEF3C7',
-    borderWidth: 1,
-    borderColor: '#FCD34D',
+  onlineDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: '#10B981',
   },
-  roleBadgeWaiter: {
-    backgroundColor: '#ECFDF5',
-    borderWidth: 1,
-    borderColor: '#A7F3D0',
-  },
-  roleBadgeText: {
-    fontSize: 10,
-    fontWeight: '800',
-    letterSpacing: 0.5,
-  },
-  roleBadgeTextOwner: {
-    color: '#B45309',
-  },
-  roleBadgeTextWaiter: {
+  userRoleSubtitle: {
+    fontSize: 11,
+    fontWeight: '700',
     color: '#059669',
-  },
-  userEmail: {
-    fontSize: 12,
-    color: '#64748B',
-    marginTop: 1,
   },
   logoutBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    paddingHorizontal: 12,
-    paddingVertical: 7,
+    paddingHorizontal: 11,
+    paddingVertical: 6,
     borderRadius: 8,
     backgroundColor: '#FEE2E2',
     borderWidth: 1.5,
-    borderColor: '#FCA5A5',
+    borderColor: '#F87171',
+    flexShrink: 0,
     shadowColor: '#EF4444',
     shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.15,
@@ -619,13 +605,13 @@ const styles = StyleSheet.create({
     elevation: 2,
   },
   logoutBtnIcon: {
-    fontSize: 14,
+    fontSize: 13,
   },
   logoutBtnText: {
-    fontSize: 12,
+    fontSize: 11,
     fontWeight: '800',
     color: '#DC2626',
-    letterSpacing: 0.3,
+    letterSpacing: 0.2,
   },
   branchBar: {
     flexDirection: 'row',

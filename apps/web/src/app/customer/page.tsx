@@ -393,35 +393,26 @@ function CustomerTableContent() {
             </div>
           </div>
 
-          <div className="flex items-center gap-1.5">
-            {/* Language Toggle */}
-            <button
-              onClick={() =>
-                setLanguage((l) => (l === 'EN' ? 'HI' : l === 'HI' ? 'GU' : 'EN'))
-              }
-              className="px-2 py-1 rounded-md text-[11px] font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition-colors border border-slate-200"
-            >
-              🌐 {language}
-            </button>
-
-            {/* Quick Service Button */}
+          <div className="flex items-center gap-2">
+            {/* Quick Service / Call Waiter Button */}
             <button
               onClick={() => setActiveTab('service')}
-              className="p-2 rounded-xl bg-indigo-50 text-indigo-700 hover:bg-indigo-100 transition-colors relative"
+              className="px-2.5 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 transition-all flex items-center gap-1.5 text-xs font-bold border border-indigo-200 shadow-2xs relative"
               title="Call Waiter"
             >
-              <Bell className="w-4 h-4" />
-              <span className="absolute -top-1 -right-1 w-2.5 h-2.5 bg-rose-500 rounded-full ring-2 ring-white" />
+              <Bell className="w-3.5 h-3.5 text-indigo-600" />
+              <span>Call Staff</span>
+              <span className="w-1.5 h-1.5 bg-rose-500 rounded-full animate-pulse" />
             </button>
 
             {/* Leave Table / Sign Out Button */}
             <button
               onClick={() => setShowExitModal(true)}
-              className="px-2 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 transition-all flex items-center gap-1 text-[11px] font-bold shadow-2xs"
+              className="px-2.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 transition-all flex items-center gap-1.5 text-xs font-bold shadow-2xs"
               title="Leave Table / Sign Out"
             >
               <LogOut className="w-3.5 h-3.5 text-rose-600" />
-              <span className="hidden sm:inline">Sign Out</span>
+              <span>Exit Table</span>
             </button>
           </div>
         </div>

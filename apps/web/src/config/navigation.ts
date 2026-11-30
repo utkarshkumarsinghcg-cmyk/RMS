@@ -31,13 +31,20 @@ export interface NavSection {
 
 export const navigationConfig: NavSection[] = [
   {
-    title: 'POS & Floor Operations',
+    title: 'Owner & Manager Portal',
     items: [
       {
-        title: 'Overview',
+        title: 'Executive Overview',
         href: '/dashboard',
         icon: LayoutDashboard,
         module: 'common',
+      },
+      {
+        title: 'Table Floor & Grid',
+        href: '/tables',
+        icon: SquareSlash,
+        module: 'restaurant',
+        requiredPermission: Permissions.TABLE_VIEW,
       },
       {
         title: 'QSR Counter POS',
@@ -48,26 +55,18 @@ export const navigationConfig: NavSection[] = [
         badge: 'Fast',
       },
       {
-        title: 'Orders / Takeaway',
+        title: 'Live Kitchen Display (KDS)',
+        href: '/kitchen',
+        icon: ChefHat,
+        module: 'restaurant',
+        badge: 'No Login',
+      },
+      {
+        title: 'Orders & Takeaways',
         href: '/orders',
         icon: UtensilsCrossed,
         module: 'restaurant',
         requiredPermission: Permissions.ORDERS_VIEW,
-      },
-      {
-        title: 'Table Floor (Dine-in)',
-        href: '/tables',
-        icon: SquareSlash,
-        module: 'restaurant',
-        requiredPermission: Permissions.TABLE_VIEW,
-      },
-      {
-        title: 'Kitchen Display (KDS)',
-        href: '/kitchen',
-        icon: ChefHat,
-        module: 'restaurant',
-        requiredPermission: Permissions.KITCHEN_VIEW,
-        badge: 'Live',
       },
       {
         title: 'Menu Catalog',
@@ -81,7 +80,7 @@ export const navigationConfig: NavSection[] = [
         href: '/customer',
         icon: QrCode,
         module: 'restaurant',
-        badge: 'Guest PWA',
+        badge: 'Guest App',
       },
     ],
   },
@@ -108,7 +107,7 @@ export const navigationConfig: NavSection[] = [
     title: 'Administration',
     items: [
       {
-        title: 'Staff & Roles',
+        title: 'Staff & Shift Management',
         href: '/staff',
         icon: Users,
         module: 'admin',

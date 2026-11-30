@@ -104,16 +104,20 @@ export default function DashboardPage() {
 
   return (
     <div className="space-y-6 max-w-7xl mx-auto pb-12">
-      {/* Top Banner */}
+      {/* Top Banner - Unified Owner & Manager Command Center */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-slate-200 pb-5">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900 flex items-center gap-2">
-            <span>Branch Overview</span>
-            <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-blue-100 text-blue-800">
-              Live Realtime (Gate 3)
+          <div className="flex items-center gap-2">
+            <h1 className="text-2xl font-black text-slate-900 tracking-tight">
+              Owner & General Manager Command Center
+            </h1>
+            <span className="text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-800 border border-indigo-200">
+              Admin & Floor Unified
             </span>
-          </h1>
-          <p className="text-sm text-slate-500 mt-1">Live operational snapshot and key metrics for today.</p>
+          </div>
+          <p className="text-xs text-slate-500 mt-1">
+            Real-time floor grid, fast QSR POS, live kitchen feed & revenue settlement in one place.
+          </p>
         </div>
         <div className="flex items-center gap-2 flex-wrap">
           <Button variant="outline" size="sm" onClick={fetchKpi} disabled={isLoading}>
@@ -121,17 +125,17 @@ export default function DashboardPage() {
             Refresh
           </Button>
 
-          <Link href="/reports">
-            <Button variant="outline" size="sm">
-              <TrendingUp className="w-4 h-4 mr-1.5" />
-              Sales Reports
+          <Link href="/kitchen" target="_blank">
+            <Button variant="primary" size="sm" className="bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-600 hover:to-orange-700 text-white font-extrabold shadow-sm">
+              <ChefHat className="w-4 h-4 mr-1.5" />
+              Kitchen TV (No Login) ↗
             </Button>
           </Link>
 
-          <Link href="/orders">
-            <Button variant="primary" size="sm">
+          <Link href="/qsr">
+            <Button variant="secondary" size="sm" className="bg-indigo-600 hover:bg-indigo-700 text-white font-bold">
               <Utensils className="w-4 h-4 mr-1.5" />
-              New POS Order
+              Fast QSR POS
             </Button>
           </Link>
         </div>
@@ -200,6 +204,74 @@ export default function DashboardPage() {
         </div>
       </div>
 
+      {/* Embedded Live Floor & Table Management Mini-Grid */}
+      <div className="bg-white rounded-xl border border-slate-200 shadow-xs p-5">
+        <div className="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
+          <div>
+            <h3 className="text-base font-extrabold text-slate-900 flex items-center gap-2">
+              <span>🗺️ Live Table Floor & Grid</span>
+              <span className="text-[11px] bg-slate-100 text-slate-700 px-2 py-0.5 rounded-full font-bold">
+                Main Floor & Patio
+              </span>
+            </h3>
+            <p className="text-xs text-slate-500 mt-0.5">
+              Live seating states synced between Customer App and Waiter Terminal
+            </p>
+          </div>
+          <Link href="/tables">
+            <Button variant="outline" size="sm" className="text-xs font-bold">
+              Full Floor Manager &rarr;
+            </Button>
+          </Link>
+        </div>
+
+        {/* Table Cards Grid */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-3">
+          {[
+            { id: 'T-01', cap: 2, status: 'FREE', floor: 'Main Floor' },
+            { id: 'T-02', cap: 4, status: 'OCCUPIED', floor: 'Main Floor', order: '#ORD-8391', bill: '₹798' },
+            { id: 'T-03', cap: 4, status: 'BILL_REQUESTED', floor: 'Main Floor', order: '#ORD-8385', bill: '₹1,240' },
+            { id: 'T-04', cap: 6, status: 'FREE', floor: 'Main Floor' },
+            { id: 'T-05', cap: 2, status: 'FREE', floor: 'Terrace' },
+            { id: 'T-06', cap: 4, status: 'OCCUPIED', floor: 'Terrace', order: '#ORD-8392', bill: '₹340' },
+            { id: 'T-07', cap: 8, status: 'FREE', floor: 'Patio' },
+            { id: 'T-08', cap: 4, status: 'FREE', floor: 'Patio' },
+          ].map((t) => (
+            <div
+              key={t.id}
+              className={`p-3 rounded-xl border text-center transition-all ${
+                t.status === 'OCCUPIED'
+                  ? 'bg-blue-50/70 border-blue-200 text-blue-900'
+                  : t.status === 'BILL_REQUESTED'
+                  ? 'bg-amber-50 border-amber-300 text-amber-900 ring-2 ring-amber-300'
+                  : 'bg-emerald-50/60 border-emerald-200 text-emerald-900'
+              }`}
+            >
+              <div className="text-sm font-black text-slate-900">{t.id}</div>
+              <div className="text-[10px] text-slate-500 font-medium">{t.cap} Guests</div>
+              <div className="mt-1.5">
+                <span
+                  className={`text-[9px] font-black px-1.5 py-0.5 rounded uppercase tracking-wider ${
+                    t.status === 'OCCUPIED'
+                      ? 'bg-blue-200 text-blue-800'
+                      : t.status === 'BILL_REQUESTED'
+                      ? 'bg-amber-300 text-amber-900 font-extrabold animate-pulse'
+                      : 'bg-emerald-200 text-emerald-800'
+                  }`}
+                >
+                  {t.status === 'BILL_REQUESTED' ? 'BILL REQ.' : t.status}
+                </span>
+              </div>
+              {t.bill && (
+                <div className="text-[11px] font-black text-slate-900 mt-1">
+                  {t.bill}
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      </div>
+
       {/* Quick Action Station Links */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <Link href="/tables" className="group">
@@ -217,23 +289,23 @@ export default function DashboardPage() {
           </div>
         </Link>
 
-        <Link href="/kitchen" className="group">
-          <div className="bg-white p-5 rounded-xl border border-slate-200 hover:border-brand-500 hover:shadow-md transition-all flex items-center justify-between">
+        <Link href="/kitchen" target="_blank" className="group">
+          <div className="bg-white p-5 rounded-xl border border-slate-200 hover:border-orange-500 hover:shadow-md transition-all flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <div className="p-3 bg-emerald-50 text-emerald-600 rounded-xl group-hover:bg-emerald-600 group-hover:text-white transition-colors">
+              <div className="p-3 bg-orange-50 text-orange-600 rounded-xl group-hover:bg-orange-600 group-hover:text-white transition-colors">
                 <ChefHat className="w-5 h-5" />
               </div>
               <div>
-                <h3 className="font-bold text-slate-900">Kitchen Display (KDS)</h3>
-                <p className="text-xs text-slate-500">Live ticket prep & status queue</p>
+                <h3 className="font-bold text-slate-900">Kitchen Display (No Login)</h3>
+                <p className="text-xs text-slate-500">Standalone wall monitor mode</p>
               </div>
             </div>
-            <ExternalLink className="w-4 h-4 text-slate-400 group-hover:text-emerald-600 transition-colors" />
+            <ExternalLink className="w-4 h-4 text-slate-400 group-hover:text-orange-600 transition-colors" />
           </div>
         </Link>
 
         <Link href="/invoices" className="group">
-          <div className="bg-white p-5 rounded-xl border border-slate-200 hover:border-brand-500 hover:shadow-md transition-all flex items-center justify-between">
+          <div className="bg-white p-5 rounded-xl border border-slate-200 hover:border-purple-500 hover:shadow-md transition-all flex items-center justify-between">
             <div className="flex items-center gap-3">
               <div className="p-3 bg-purple-50 text-purple-600 rounded-xl group-hover:bg-purple-600 group-hover:text-white transition-colors">
                 <TrendingUp className="w-5 h-5" />

@@ -106,11 +106,11 @@ export function TopBar({
             JD
           </div>
           <div className="hidden sm:flex flex-col text-left">
-            <span className="text-xs font-semibold text-slate-800 leading-tight">John Doe</span>
+            <span className="text-xs font-bold text-slate-800 leading-tight">Utkarsh Singh</span>
             <div className="flex items-center gap-1">
               <ShieldCheck className="w-3 h-3 text-emerald-600" />
-              <span className="text-[11px] text-slate-500 font-medium capitalize">
-                {SystemRoles.OWNER}
+              <span className="text-[11px] text-slate-500 font-bold">
+                Owner & General Manager
               </span>
             </div>
           </div>
