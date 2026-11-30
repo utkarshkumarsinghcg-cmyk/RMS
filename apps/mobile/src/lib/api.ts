@@ -297,4 +297,27 @@ export const MobileApi = {
       body: JSON.stringify(payload || {}),
     });
   },
+
+  async checkInAttendance(payload: {
+    staffId?: string;
+    staffName: string;
+    staffEmail: string;
+    staffRole: string;
+    photoUrl: string;
+    location: {
+      address: string;
+      latitude: number;
+      longitude: number;
+    };
+    punchInTime: string;
+  }): Promise<any> {
+    return request<any>('/api/v1/staff/attendance/check-in', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  async getAttendanceList(): Promise<any[]> {
+    return request<any[]>('/api/v1/staff/attendance', { method: 'GET' });
+  },
 };

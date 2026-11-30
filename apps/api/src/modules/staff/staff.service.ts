@@ -1,6 +1,7 @@
 import { MembershipModel } from '../../models/Membership.model';
 import { UserModel } from '../../models/User.model';
 import { BranchModel } from '../../models/Branch.model';
+import { Attendance } from '../../models/Attendance.model';
 import { AuthScope } from '@rms/types';
 import { SystemRole } from '@rms/constants';
 import { AppError } from '../../utils/errors';
@@ -197,5 +198,33 @@ export class StaffService {
     });
 
     return { message: 'Staff member suspended successfully' };
+  }
+
+  public static async checkIn(data: any, scope?: AuthScope) {
+    const record = await Attendance.create({
+      staffId: scope?.userId || data.staffId || 'staff-1',
+      staffName: data.staffName || 'Sara Connor',
+      staffEmail: data.staffEmail || 'waiter@rms.com',
+      staffRole: data.staffRole || 'waiter',
+      branchId: scope?.activeBranchId || data.branchId || 'main-branch',
+      branchName: data.branchName || 'Downtown Bistro',
+      photoUrl: data.photoUrl || '',
+      location: data.location || {
+        address: '42 Gourmet Way, Floor 1 (Downtown Bistro)',
+        latitude: 19.076,
+        longitude: 72.8777,
+      },
+      punchInTime: new Date(),
+      status: 'ON_DUTY',
+      notes: data.notes,
+    });
+    return record;
+  }
+
+  public static async listAttendance(_scope?: AuthScope) {
+    const records = await Attendance.find()
+      .sort({ punchInTime: -1 })
+      .limit(50);
+    return records;
   }
 }

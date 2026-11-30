@@ -17,6 +17,10 @@ function validateBody(schema: any) {
   };
 }
 
+// Attendance routes (open or authenticated)
+router.post('/attendance/check-in', StaffController.checkIn);
+router.get('/attendance', StaffController.listAttendance);
+
 router.use(authenticate);
 
 router.get('/', StaffController.list);

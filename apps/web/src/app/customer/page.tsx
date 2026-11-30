@@ -232,6 +232,28 @@ function CustomerTableContent() {
   const [guestCount, setGuestCount] = useState(2);
   const [showQrModal, setShowQrModal] = useState(false);
 
+  // Customer Phone Verification State (Required before ordering)
+  const [customerPhone, setCustomerPhone] = useState<string>('');
+  const [customerName, setCustomerName] = useState<string>('');
+  const [isPhoneVerified, setIsPhoneVerified] = useState<boolean>(false);
+  const [phoneError, setPhoneError] = useState<string>('');
+
+  const handleVerifyPhone = (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleanPhone = customerPhone.replace(/\D/g, '');
+    if (cleanPhone.length < 10) {
+      setPhoneError('Please enter a valid 10-digit mobile number.');
+      return;
+    }
+    setPhoneError('');
+    setIsPhoneVerified(true);
+    toast({
+      type: 'success',
+      title: `Welcome to Table ${selectedTable}!`,
+      message: 'Mobile verified. Digital menu & live ordering unlocked.',
+    });
+  };
+
   // Filter items
   const filteredItems = mockMenuItems.filter((item) => {
     const matchesCategory =
@@ -317,6 +339,111 @@ function CustomerTableContent() {
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 pb-24 font-sans max-w-md mx-auto shadow-2xl relative border-x border-slate-200">
+      {/* Customer Mobile Verification Modal (Required Before Using App) */}
+      {!isPhoneVerified && (
+        <div className="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl max-w-sm w-full p-6 space-y-4 shadow-2xl border border-slate-100 animate-in zoom-in-95">
+            {/* Header */}
+            <div className="text-center space-y-1.5">
+              <div className="w-14 h-14 rounded-2xl bg-gradient-to-tr from-amber-500 via-rose-500 to-indigo-600 flex items-center justify-center text-white text-2xl mx-auto shadow-md">
+                🍽️
+              </div>
+              <h2 className="text-lg font-black text-slate-900 tracking-tight">
+                Welcome to Table {selectedTable}
+              </h2>
+              <p className="text-xs text-slate-500">
+                The Grand RMS Bistro · 42 Gourmet Way
+              </p>
+            </div>
+
+            <div className="bg-indigo-50/70 rounded-2xl p-3 border border-indigo-100 text-center">
+              <span className="text-[11px] font-bold text-indigo-900 block">
+                📱 Guest Mobile Verification
+              </span>
+              <span className="text-[10px] text-indigo-700">
+                Please enter your phone number to access digital ordering & track orders.
+              </span>
+            </div>
+
+            {/* Form */}
+            <form onSubmit={handleVerifyPhone} className="space-y-3">
+              <div>
+                <label className="block text-[11px] font-extrabold text-slate-700 uppercase tracking-wider mb-1">
+                  Mobile Number <span className="text-rose-500">*</span>
+                </label>
+                <div className="flex items-center rounded-xl border border-slate-300 bg-white focus-within:border-indigo-600 focus-within:ring-2 focus-within:ring-indigo-100 transition-all overflow-hidden">
+                  <span className="px-3 py-2.5 bg-slate-100 border-r border-slate-200 text-xs font-black text-slate-700 select-none">
+                    🇮🇳 +91
+                  </span>
+                  <input
+                    type="tel"
+                    maxLength={10}
+                    value={customerPhone}
+                    onChange={(e) => {
+                      setCustomerPhone(e.target.value.replace(/\D/g, ''));
+                      if (phoneError) setPhoneError('');
+                    }}
+                    placeholder="98765 43210"
+                    autoFocus
+                    className="w-full px-3 py-2 text-sm font-bold text-slate-900 placeholder:text-slate-400 focus:outline-none"
+                  />
+                </div>
+                {phoneError ? (
+                  <p className="text-[10px] text-rose-600 font-bold mt-1">{phoneError}</p>
+                ) : null}
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-extrabold text-slate-700 uppercase tracking-wider mb-1">
+                  Your Name (Optional)
+                </label>
+                <input
+                  type="text"
+                  value={customerName}
+                  onChange={(e) => setCustomerName(e.target.value)}
+                  placeholder="e.g. Rahul Sharma"
+                  className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100 transition-all"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-extrabold text-slate-700 uppercase tracking-wider mb-1">
+                  Number of Guests
+                </label>
+                <div className="grid grid-cols-4 gap-2">
+                  {[1, 2, 3, 4].map((num) => (
+                    <button
+                      key={num}
+                      type="button"
+                      onClick={() => setGuestCount(num)}
+                      className={`py-1.5 rounded-xl text-xs font-bold transition-all ${
+                        guestCount === num
+                          ? 'bg-slate-900 text-white shadow-xs'
+                          : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                      }`}
+                    >
+                      {num === 4 ? '4+' : `${num}`}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                disabled={customerPhone.length < 10}
+                className="w-full py-3 rounded-xl bg-gradient-to-r from-amber-500 via-orange-600 to-indigo-600 text-white font-black text-xs uppercase tracking-wider shadow-lg shadow-orange-950/20 hover:brightness-110 active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed transition-all mt-1"
+              >
+                Confirm & Start Dining ➔
+              </button>
+            </form>
+
+            <p className="text-[10px] text-center text-slate-400">
+              🔒 100% spam-free. Used only for your table's live digital bill & food ready alerts.
+            </p>
+          </div>
+        </div>
+      )}
+
       {/* Top Floating App Bar */}
       <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200 px-4 py-3 shadow-2xs">
         <div className="flex items-center justify-between">
@@ -332,6 +459,11 @@ function CustomerTableContent() {
                 <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
                 <span className="text-slate-800 font-bold">Table {selectedTable}</span>
                 <span>• Main Floor</span>
+                {customerPhone ? (
+                  <span className="text-[10px] font-bold px-1.5 py-0.2 bg-emerald-100 text-emerald-800 rounded">
+                    +91 {customerPhone.slice(0, 5)}...
+                  </span>
+                ) : null}
               </div>
             </div>
           </div>

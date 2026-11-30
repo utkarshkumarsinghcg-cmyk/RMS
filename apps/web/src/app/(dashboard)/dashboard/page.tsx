@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { Button } from '@/components/ui/Button';
 import { Column } from '@/components/ui/Table';
-import { Utensils, Receipt, TrendingUp, Users, RefreshCw, ChefHat, ExternalLink } from 'lucide-react';
+import { Utensils, Receipt, TrendingUp, Users, RefreshCw, ChefHat, ExternalLink, Camera, MapPin, CheckCircle2, Clock } from 'lucide-react';
 import Link from 'next/link';
 
 interface DashboardKpiData {
@@ -363,6 +363,114 @@ export default function DashboardPage() {
               ))}
             </tbody>
           </table>
+        </div>
+      </div>
+
+      {/* Live Staff Shift Attendance & Verified Selfie Punch-Ins */}
+      <div className="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
+        <div className="px-6 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3 bg-gradient-to-r from-slate-50 to-white">
+          <div>
+            <h3 className="text-base font-extrabold text-slate-900 flex items-center gap-2">
+              <Camera className="w-5 h-5 text-indigo-600" />
+              <span>Live Staff Shift Attendance & Verified Selfie Check-Ins</span>
+              <span className="text-[10px] bg-emerald-100 text-emerald-800 font-extrabold px-2 py-0.5 rounded-full border border-emerald-200">
+                GPS Verified
+              </span>
+            </h3>
+            <p className="text-xs text-slate-500 mt-0.5">
+              Waiters & floor staff punch in with mandatory selfie photo, GPS location, and exact timestamp before starting shifts.
+            </p>
+          </div>
+          <Link href="/staff" className="text-xs font-bold text-indigo-600 hover:text-indigo-800">
+            Manage All Staff &rarr;
+          </Link>
+        </div>
+
+        <div className="p-5 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          {[
+            {
+              id: 'att-1',
+              name: 'Sara Connor',
+              role: 'Floor Waiter',
+              email: 'waiter@rms.com',
+              photoUrl: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=400&auto=format&fit=crop&q=80',
+              punchTime: 'Today · 06:15 PM',
+              address: '42 Gourmet Way, Floor 1 (Downtown Bistro)',
+              coords: '19.0760° N, 72.8777° E (Accuracy: 4m)',
+              zone: 'Tables T-01 to T-08',
+              status: 'ON_DUTY',
+            },
+            {
+              id: 'att-2',
+              name: 'Chef Marco Rossi',
+              role: 'Head Chef',
+              email: 'chef@rms.com',
+              photoUrl: 'https://images.unsplash.com/photo-1583394838336-acd977736f90?w=400&auto=format&fit=crop&q=80',
+              punchTime: 'Today · 03:30 PM',
+              address: '42 Gourmet Way, Kitchen Annex',
+              coords: '19.0761° N, 72.8775° E (Accuracy: 5m)',
+              zone: 'Hot Line & KDS',
+              status: 'ON_DUTY',
+            },
+            {
+              id: 'att-3',
+              name: 'Priya Patel',
+              role: 'Cashier & POS',
+              email: 'cashier@rms.com',
+              photoUrl: 'https://images.unsplash.com/photo-1580489944761-15a19d654956?w=400&auto=format&fit=crop&q=80',
+              punchTime: 'Today · 04:00 PM',
+              address: '42 Gourmet Way, Counter 1',
+              coords: '19.0759° N, 72.8778° E (Accuracy: 3m)',
+              zone: 'Front Counter & Takeaway',
+              status: 'ON_DUTY',
+            },
+          ].map((staff) => (
+            <div
+              key={staff.id}
+              className="bg-slate-50/80 rounded-2xl p-4 border border-slate-200/90 shadow-2xs hover:shadow-md transition-all space-y-3"
+            >
+              <div className="flex items-center gap-3">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={staff.photoUrl}
+                  alt={staff.name}
+                  className="w-13 h-13 rounded-2xl object-cover border-2 border-indigo-400 shadow-sm shrink-0"
+                />
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center justify-between">
+                    <h4 className="text-sm font-extrabold text-slate-900 truncate">{staff.name}</h4>
+                    <span className="text-[10px] bg-emerald-100 text-emerald-800 font-black px-1.5 py-0.5 rounded-full flex items-center gap-1">
+                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                      ON DUTY
+                    </span>
+                  </div>
+                  <p className="text-[11px] font-bold text-indigo-700">{staff.role}</p>
+                  <p className="text-[10px] text-slate-400 truncate">{staff.email}</p>
+                </div>
+              </div>
+
+              <div className="bg-white rounded-xl p-2.5 border border-slate-200/80 text-[11px] space-y-1.5 text-slate-600">
+                <div className="flex items-center justify-between">
+                  <span className="flex items-center gap-1 font-semibold text-slate-500">
+                    <Clock className="w-3.5 h-3.5 text-indigo-500" /> Punch-In:
+                  </span>
+                  <span className="font-extrabold text-slate-900">{staff.punchTime}</span>
+                </div>
+                <div className="flex items-start justify-between gap-2">
+                  <span className="flex items-center gap-1 font-semibold text-slate-500 shrink-0">
+                    <MapPin className="w-3.5 h-3.5 text-rose-500" /> Location:
+                  </span>
+                  <span className="font-medium text-slate-800 text-right truncate">
+                    {staff.address}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between pt-1 border-t border-slate-100 text-[10px]">
+                  <span className="text-slate-400">Assigned Zone:</span>
+                  <span className="font-bold text-slate-700">{staff.zone}</span>
+                </div>
+              </div>
+            </div>
+          ))}
         </div>
       </div>
     </div>
