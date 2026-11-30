@@ -244,3 +244,52 @@ To solve every operational pain point and technical hurdle, we engineered an end
 > 4. *Bank-grade integer paise financial accounting.*
 > 
 > *Thank you very much. We are now open for any questions or a deeper look into the code and architecture!"*
+
+
+---
+
+# PART 5: COMPLETE TECH STACK BREAKDOWN & ARCHITECTURAL JUSTIFICATIONS
+
+### 1. Monorepo & Build Architecture
+- **pnpm Workspaces (`pnpm@11.6.0`)**:
+  - *Why*: Eliminates "phantom dependencies" and saves gigabytes of disk space via content-addressable hard links. Guarantees deterministic package resolution across all apps and shared libraries.
+- **TypeScript 5.8+**:
+  - *Why*: End-to-end static type safety. Shared models, enums (`TableStatus`, `KotStatus`), and interfaces are written once in packages and enforced across both backend and frontend, preventing runtime bugs.
+- **Shared Internal Packages (`@rms/constants`, `@rms/types`, `@rms/validators`)**:
+  - *Why*: Eliminates code duplication. Integer paise calculation rules, table states, and Zod schemas live in one single source of truth consumed by Web, Mobile, and API.
+
+### 2. Backend & Real-Time Server (`apps/api`)
+- **Node.js & Express (`^4.21.2`)**:
+  - *Why*: Event-driven, non-blocking asynchronous I/O ideal for high-concurrency order processing and instant floor events.
+- **Socket.io (`^4.8.1`)**:
+  - *Why*: Provides sub-second, bi-directional WebSockets with fallback polling. When a customer orders or calls staff, all kitchen screens and waiter devices update in milliseconds without manual refreshing.
+- **Mongoose / MongoDB (`^8.12.0`)**:
+  - *Why*: Flexible schema design accommodating customizable menu items, varied modifier groups, multi-station tickets, and multi-tenant restaurant profiles.
+- **Zod (`^3.24.2`)**:
+  - *Why*: Robust runtime data validation. Intercepts malformed API requests and validates incoming KOTs before database insertion.
+- **JWT (`jsonwebtoken`) & bcryptjs**:
+  - *Why*: Stateless, secure session handling. `bcryptjs` ensures salted password hashing, while JWT scopes enforce strict role-based access control (Waiter vs Chef vs Manager).
+- **Helmet & Express Rate Limit**:
+  - *Why*: Hardens API security headers and shields public endpoints from brute-force DDoS or spam attacks.
+
+### 3. Web Applications (`apps/web` - Customer Portal, KDS, Manager Dashboard)
+- **Next.js 15 (App Router)**:
+  - *Why*: High-performance hybrid rendering. Server Components deliver ultra-fast initial page loads for customers scanning table QR codes, while Client Components power interactive KDS and Manager dashboards.
+- **React 19**:
+  - *Why*: Modern React primitives, concurrent rendering, and reactive state management.
+- **Tailwind CSS (`^3.4.17`)**:
+  - *Why*: Utility-first CSS compiling to a tiny static stylesheet with zero runtime overhead. Enables rapid responsive UI layout design across mobile, tablet, and widescreen TV displays.
+- **Lucide React (`^0.477.0`)**:
+  - *Why*: Featherweight, tree-shakeable SVG icons that render sharply on retina screens and TVs, replacing bloated font icon bundles and inconsistent emojis.
+
+### 4. Waiter Mobile Application (`apps/mobile`)
+- **React Native 0.88 & Expo SDK 58**:
+  - *Why*: Build once, run natively on Android/iOS devices while simultaneously compiling to web (`react-native-web`) for instant browser execution on staff handheld terminals.
+- **Expo Router (`^58.0.33`)**:
+  - *Why*: Modern file-based routing with native transitions, deep-linking, and protected route groups (`(auth)` vs `(app)`).
+- **Expo ImagePicker & Camera (`^58.0.10`)**:
+  - *Why*: Native device hardware access allowing waiters to capture high-resolution selfie proof during shift check-in.
+- **Expo SecureStore (`^58.0.3`)**:
+  - *Why*: Hardware-backed encrypted keychain storage for auth tokens on Android/iOS, with fallback to web storage.
+- **TanStack React Query (`^5.108.4`)**:
+  - *Why*: Intelligent server-state caching, automatic background refetching, and optimistic UI updates for floor orders.
