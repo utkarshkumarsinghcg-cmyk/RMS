@@ -366,112 +366,184 @@ export default function DashboardPage() {
         </div>
       </div>
 
-      {/* Live Staff Shift Attendance & Verified Selfie Punch-Ins */}
-      <div className="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
-        <div className="px-6 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3 bg-gradient-to-r from-slate-50 to-white">
+      {/* ==================================================== */}
+      {/* RESTAURANT STAFF SHIFT ATTENDANCE DASHBOARD           */}
+      {/* ==================================================== */}
+      <section className="bg-white rounded-[22px] border border-slate-200/90 shadow-xs overflow-hidden">
+        {/* Section Header */}
+        <div className="px-6 py-5 border-b border-slate-200/80 flex flex-wrap items-center justify-between gap-3 bg-gradient-to-r from-slate-50 via-white to-indigo-50/30">
           <div>
-            <h3 className="text-base font-extrabold text-slate-900 flex items-center gap-2">
-              <Camera className="w-5 h-5 text-indigo-600" />
-              <span>Live Staff Shift Attendance & Verified Selfie Check-Ins</span>
-              <span className="text-[10px] bg-emerald-100 text-emerald-800 font-extrabold px-2 py-0.5 rounded-full border border-emerald-200">
+            <div className="flex items-center gap-2.5">
+              <div className="w-8 h-8 rounded-xl bg-indigo-50 border border-indigo-200/80 flex items-center justify-center text-indigo-600">
+                <Camera className="w-4 h-4" />
+              </div>
+              <h2 className="text-lg font-black text-slate-900 tracking-tight">
+                Live Staff Shift Attendance & Verified Selfie Check-Ins
+              </h2>
+              <span className="text-[11px] bg-emerald-50 text-emerald-700 font-extrabold px-2.5 py-0.5 rounded-full border border-emerald-200/80 flex items-center gap-1.5">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
                 GPS Verified
               </span>
-            </h3>
-            <p className="text-xs text-slate-500 mt-0.5">
+            </div>
+            <p className="text-xs text-slate-500 mt-1">
               Waiters & floor staff punch in with mandatory selfie photo, GPS location, and exact timestamp before starting shifts.
             </p>
           </div>
-          <Link href="/staff" className="text-xs font-bold text-indigo-600 hover:text-indigo-800">
-            Manage All Staff &rarr;
-          </Link>
+
+          <div className="flex items-center gap-2">
+            <Link href="/staff">
+              <Button variant="outline" size="sm" className="text-xs font-bold border-slate-200 hover:border-indigo-300 hover:bg-indigo-50/50 text-slate-700">
+                Manage All Staff &rarr;
+              </Button>
+            </Link>
+          </div>
         </div>
 
-        <div className="p-5 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {[
-            {
-              id: 'att-1',
-              name: 'Sara Connor',
-              role: 'Floor Waiter',
-              email: 'waiter@rms.com',
-              photoUrl: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=400&auto=format&fit=crop&q=80',
-              punchTime: 'Today · 06:15 PM',
-              address: '42 Gourmet Way, Floor 1 (Downtown Bistro)',
-              coords: '19.0760° N, 72.8777° E (Accuracy: 4m)',
-              zone: 'Tables T-01 to T-08',
-              status: 'ON_DUTY',
-            },
-            {
-              id: 'att-2',
-              name: 'Chef Marco Rossi',
-              role: 'Head Chef',
-              email: 'chef@rms.com',
-              photoUrl: 'https://images.unsplash.com/photo-1577219491135-ce391730fb2c?w=400&auto=format&fit=crop&q=80',
-              punchTime: 'Today · 03:30 PM',
-              address: '42 Gourmet Way, Kitchen Annex',
-              coords: '19.0761° N, 72.8775° E (Accuracy: 5m)',
-              zone: 'Hot Line & KDS',
-              status: 'ON_DUTY',
-            },
-            {
-              id: 'att-3',
-              name: 'Priya Patel',
-              role: 'Cashier & POS',
-              email: 'cashier@rms.com',
-              photoUrl: 'https://images.unsplash.com/photo-1580489944761-15a19d654956?w=400&auto=format&fit=crop&q=80',
-              punchTime: 'Today · 04:00 PM',
-              address: '42 Gourmet Way, Counter 1',
-              coords: '19.0759° N, 72.8778° E (Accuracy: 3m)',
-              zone: 'Front Counter & Takeaway',
-              status: 'ON_DUTY',
-            },
-          ].map((staff) => (
-            <div
-              key={staff.id}
-              className="bg-slate-50/80 rounded-2xl p-4 border border-slate-200/90 shadow-2xs hover:shadow-md transition-all space-y-3"
-            >
-              <div className="flex items-center gap-3">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={staff.photoUrl}
-                  alt={staff.name}
-                  className="w-13 h-13 rounded-2xl object-cover border-2 border-indigo-400 shadow-sm shrink-0"
-                />
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center justify-between">
-                    <h4 className="text-sm font-extrabold text-slate-900 truncate">{staff.name}</h4>
-                    <span className="text-[10px] bg-emerald-100 text-emerald-800 font-black px-1.5 py-0.5 rounded-full flex items-center gap-1">
-                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                      ON DUTY
+        {/* 3-Column Responsive Employee Grid */}
+        <div className="p-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+            {[
+              {
+                id: 'emp-1',
+                name: 'Sara Connor',
+                role: 'Restaurant Floor Staff',
+                email: 'waiter@rms.com',
+                photoUrl: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=800&auto=format&fit=crop&q=80',
+                punchTime: 'Today · 06:15 PM',
+                address: '42 Gourmet Way, Floor 1 (Downtown Bistro)',
+                coords: '19.0760° N, 72.8777° E (Accuracy: 4m)',
+                zone: 'Tables T-01 to T-08',
+                status: 'ON DUTY',
+              },
+              {
+                id: 'emp-2',
+                name: 'Chef Marco Rossi',
+                role: 'Head Chef',
+                email: 'chef@rms.com',
+                photoUrl: 'https://images.unsplash.com/photo-1577219491135-ce391730fb2c?w=800&auto=format&fit=crop&q=80',
+                punchTime: 'Today · 03:30 PM',
+                address: '42 Gourmet Way, Kitchen Annex',
+                coords: '19.0761° N, 72.8775° E (Accuracy: 5m)',
+                zone: 'Hot Line & KDS',
+                status: 'ON DUTY',
+              },
+              {
+                id: 'emp-3',
+                name: 'Priya Patel',
+                role: 'Front Counter Staff',
+                email: 'cashier@rms.com',
+                photoUrl: 'https://images.unsplash.com/photo-1580489944761-15a19d654956?w=800&auto=format&fit=crop&q=80',
+                punchTime: 'Today · 04:00 PM',
+                address: '42 Gourmet Way, Counter 1',
+                coords: '19.0759° N, 72.8778° E (Accuracy: 3m)',
+                zone: 'Front Counter & Takeaway',
+                status: 'ON DUTY',
+              },
+            ].map((employee) => (
+              <div
+                key={employee.id}
+                className="group bg-[#F8FAFC] rounded-[18px] border border-[#E2E8F0] p-4 shadow-sm hover:shadow-xl hover:-translate-y-1.5 transition-all duration-300 flex flex-col justify-between"
+              >
+                {/* Employee Profile Image Container (400-450px Height) */}
+                <div className="relative w-full h-[410px] sm:h-[430px] rounded-[16px] overflow-hidden border border-slate-200/90 bg-slate-100 shadow-2xs">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={employee.photoUrl}
+                    alt={employee.name}
+                    className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-500 ease-out"
+                    loading="lazy"
+                  />
+
+                  {/* Top Overlay Badges */}
+                  <div className="absolute top-3 inset-x-3 flex items-center justify-between pointer-events-none">
+                    <span className="px-2.5 py-1 rounded-full bg-white/90 backdrop-blur-md text-[11px] font-extrabold text-slate-800 border border-white/60 shadow-xs">
+                      {employee.name}
+                    </span>
+
+                    <span className="px-2.5 py-1 rounded-full bg-emerald-500/90 backdrop-blur-md text-white font-black text-[10px] tracking-wider shadow-xs flex items-center gap-1.5">
+                      <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
+                      {employee.status}
                     </span>
                   </div>
-                  <p className="text-[11px] font-bold text-indigo-700">{staff.role}</p>
-                  <p className="text-[10px] text-slate-400 truncate">{staff.email}</p>
-                </div>
-              </div>
 
-              <div className="bg-white rounded-xl p-2.5 border border-slate-200/80 text-[11px] space-y-1.5 text-slate-600">
-                <div className="flex items-center justify-between">
-                  <span className="flex items-center gap-1 font-semibold text-slate-500">
-                    <Clock className="w-3.5 h-3.5 text-indigo-500" /> Punch-In:
-                  </span>
-                  <span className="font-extrabold text-slate-900">{staff.punchTime}</span>
+                  {/* Bottom Role Overlay Pill */}
+                  <div className="absolute bottom-3 left-3 pointer-events-none">
+                    <span className="px-2.5 py-1 rounded-xl bg-slate-900/80 backdrop-blur-md text-white text-[11px] font-bold border border-white/20 shadow-xs">
+                      {employee.role}
+                    </span>
+                  </div>
                 </div>
-                <div className="flex items-start justify-between gap-2">
-                  <span className="flex items-center gap-1 font-semibold text-slate-500 shrink-0">
-                    <MapPin className="w-3.5 h-3.5 text-rose-500" /> Location:
-                  </span>
-                  <span className="font-medium text-slate-800 text-right truncate">
-                    {staff.address}
-                  </span>
-                </div>
-                <div className="flex items-center justify-between pt-1 border-t border-slate-100 text-[10px]">
-                  <span className="text-slate-400">Assigned Zone:</span>
-                  <span className="font-bold text-slate-700">{staff.zone}</span>
+
+                {/* Employee Information Section */}
+                <div className="bg-white rounded-[16px] p-3.5 mt-3.5 border border-[#E2E8F0] shadow-2xs space-y-2 text-xs">
+                  {/* Punch-In Row */}
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-1.5 text-slate-500 font-semibold shrink-0">
+                      <Clock className="w-3.5 h-3.5 text-indigo-500" />
+                      <span>Punch-In:</span>
+                    </div>
+                    <span className="font-extrabold text-slate-900 text-right truncate">
+                      {employee.punchTime}
+                    </span>
+                  </div>
+
+                  {/* Location Row */}
+                  <div className="flex items-start justify-between gap-2 pt-1 border-t border-slate-100">
+                    <div className="flex items-center gap-1.5 text-slate-500 font-semibold shrink-0 mt-0.5">
+                      <MapPin className="w-3.5 h-3.5 text-rose-500" />
+                      <span>Location:</span>
+                    </div>
+                    <span className="font-semibold text-slate-800 text-right leading-tight min-w-0 flex-1 break-words">
+                      {employee.address}
+                    </span>
+                  </div>
+
+                  {/* Assigned Zone Row */}
+                  <div className="flex items-center justify-between gap-2 pt-1 border-t border-slate-100 text-[11px]">
+                    <span className="text-slate-500 font-semibold shrink-0">
+                      Assigned Zone:
+                    </span>
+                    <span className="font-extrabold text-indigo-700 bg-indigo-50/80 px-2 py-0.5 rounded-md border border-indigo-100/80 text-right truncate">
+                      {employee.zone}
+                    </span>
+                  </div>
                 </div>
               </div>
-            </div>
-          ))}
+            ))}
+          </div>
         </div>
+      </section>
+
+      {/* ==================================================== */}
+      {/* FLOATING AI ASSISTANT BUTTON (FIXED BOTTOM-RIGHT)    */}
+      {/* ==================================================== */}
+      <div className="fixed bottom-6 right-6 z-50 animate-in fade-in slide-in-from-bottom-4 duration-500">
+        <button
+          type="button"
+          className="group flex items-center gap-3 pl-3 pr-4 py-2.5 rounded-full bg-gradient-to-r from-amber-500 via-orange-500 to-purple-600 text-white shadow-xl shadow-purple-950/25 hover:shadow-2xl hover:scale-105 active:scale-95 transition-all duration-300 border border-white/20 select-none cursor-pointer"
+          title="Open Manager AI Sidekick"
+        >
+          {/* AI Circular Icon */}
+          <div className="w-8 h-8 rounded-full bg-white/20 backdrop-blur-md flex items-center justify-center font-black text-xs text-white border border-white/40 shadow-inner group-hover:rotate-12 transition-transform">
+            AI
+          </div>
+
+          {/* AI Label & Subtitle */}
+          <div className="text-left leading-tight">
+            <span className="font-black text-xs tracking-tight block text-white drop-shadow-xs">
+              Manager AI Sidekick
+            </span>
+            <span className="text-[10px] text-white/90 font-medium block">
+              Restaurant & QSR Operations
+            </span>
+          </div>
+
+          {/* Green Online Status Indicator */}
+          <div className="relative flex items-center justify-center ml-1">
+            <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 border-2 border-white shadow-xs" />
+            <span className="absolute w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping opacity-75" />
+          </div>
+        </button>
       </div>
     </div>
   );
