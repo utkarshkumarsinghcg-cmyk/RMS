@@ -258,6 +258,16 @@ export default function MobileHomeScreen() {
   }, [fetchShiftData, activeBranch?.id]);
 
   const handleLogoutConfirm = () => {
+    if (Platform.OS === 'web') {
+      const confirmed = typeof window !== 'undefined' ? window.confirm('Are you sure you want to log out of RMS Mobile?') : true;
+      if (confirmed) {
+        logout().then(() => {
+          router.replace('/(auth)/login');
+        });
+      }
+      return;
+    }
+
     Alert.alert('Sign Out', 'Are you sure you want to log out of RMS Mobile?', [
       { text: 'Cancel', style: 'cancel' },
       {
@@ -265,6 +275,7 @@ export default function MobileHomeScreen() {
         style: 'destructive',
         onPress: async () => {
           await logout();
+          router.replace('/(auth)/login');
         },
       },
     ]);

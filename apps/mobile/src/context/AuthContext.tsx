@@ -157,7 +157,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setIsLoading(true);
     try {
       await MobileApi.logout();
+    } catch {
+      // Ignore network errors on sign out
     } finally {
+      await Storage.clearAuth();
       setUser(null);
       setScope(null);
       setBusiness(null);
