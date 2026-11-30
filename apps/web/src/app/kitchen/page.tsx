@@ -18,7 +18,6 @@ import {
   Sparkles,
   ClipboardList,
   AlertCircle,
-  Layers,
 } from 'lucide-react';
 import { KotStatus } from '@rms/constants';
 
@@ -298,26 +297,26 @@ function KitchenKdsContent() {
   const totalCount = tickets.length;
 
   return (
-    <div className="min-h-screen bg-[#0B1120] text-[#F8FAFC] flex flex-col font-sans select-none antialiased">
+    <div className="min-h-screen bg-[#F8FAFC] text-slate-900 flex flex-col font-sans select-none antialiased">
       {/* ==================================================== */}
-      {/* 1. TOP HEADER (COMMERCIAL KITCHEN OPERATIONS)        */}
+      {/* 1. TOP WHITE HEADER (COMMERCIAL KITCHEN OPERATIONS)  */}
       {/* ==================================================== */}
-      <header className="bg-[#111827] border-b border-[#2D3B52] px-4 py-3 sm:px-6 flex items-center justify-between gap-4 sticky top-0 z-30 shadow-md">
+      <header className="bg-white border-b border-slate-200/90 px-4 py-3 sm:px-6 flex items-center justify-between gap-4 sticky top-0 z-30 shadow-xs">
         <div className="flex items-center gap-3 min-w-0">
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-[#6366F1] to-[#818CF8] flex items-center justify-center text-white shadow-lg shadow-indigo-950/40 shrink-0">
+          <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-600 via-indigo-500 to-purple-600 flex items-center justify-center text-white shadow-md shadow-indigo-500/20 shrink-0">
             <ChefHat className="w-5 h-5" />
           </div>
           <div className="min-w-0">
             <div className="flex items-center gap-2.5">
-              <h1 className="text-sm sm:text-base font-black tracking-wider text-[#F8FAFC] uppercase truncate">
+              <h1 className="text-sm sm:text-base font-black tracking-wider text-slate-900 uppercase truncate">
                 Kitchen Display System
               </h1>
-              <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-[#10B981]/15 text-[#10B981] border border-[#10B981]/30 text-[10px] font-black tracking-widest shrink-0">
-                <span className="w-1.5 h-1.5 rounded-full bg-[#10B981] animate-pulse" />
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-black tracking-widest shrink-0">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
                 LIVE
               </span>
             </div>
-            <p className="text-[11px] text-[#94A3B8] font-medium truncate">
+            <p className="text-[11px] text-slate-500 font-medium truncate">
               Commercial Kitchen Production Feed · Live KOT Screen
             </p>
           </div>
@@ -326,8 +325,8 @@ function KitchenKdsContent() {
         {/* Live Digital Clock & Header Controls */}
         <div className="flex items-center gap-2 sm:gap-3 shrink-0">
           {/* Digital Clock */}
-          <div className="bg-[#0B1120] px-3.5 py-1.5 rounded-xl border border-[#2D3B52] flex items-center gap-2 text-[#F8FAFC] font-mono font-bold text-xs sm:text-sm tracking-wider shadow-inner">
-            <Clock className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#F59E0B]" />
+          <div className="bg-slate-50 px-3.5 py-1.5 rounded-xl border border-slate-200 flex items-center gap-2 text-slate-800 font-mono font-bold text-xs sm:text-sm tracking-wider shadow-2xs">
+            <Clock className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-amber-600" />
             <span>{currentTime || '12:00:00 PM'}</span>
           </div>
 
@@ -336,8 +335,8 @@ function KitchenKdsContent() {
             onClick={() => setSoundEnabled(!soundEnabled)}
             className={`p-2 rounded-xl border transition-all ${
               soundEnabled
-                ? 'bg-[#1E293B] border-[#2D3B52] text-[#F59E0B] hover:bg-[#253349]'
-                : 'bg-[#1E293B]/50 border-[#2D3B52]/50 text-[#64748B] hover:text-[#94A3B8]'
+                ? 'bg-amber-50 border-amber-200 text-amber-700 hover:bg-amber-100'
+                : 'bg-white border-slate-200 text-slate-400 hover:text-slate-600'
             }`}
             title={soundEnabled ? 'Kitchen Sound Alerts ON' : 'Muted'}
           >
@@ -347,7 +346,7 @@ function KitchenKdsContent() {
           {/* Fullscreen Button */}
           <button
             onClick={toggleFullscreen}
-            className="p-2 rounded-xl bg-[#1E293B] hover:bg-[#253349] text-[#94A3B8] hover:text-[#F8FAFC] border border-[#2D3B52] transition-colors"
+            className="p-2 rounded-xl bg-white hover:bg-slate-100 text-slate-600 hover:text-slate-900 border border-slate-200 transition-colors shadow-2xs"
             title="Toggle TV Fullscreen"
           >
             {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
@@ -356,17 +355,17 @@ function KitchenKdsContent() {
       </header>
 
       {/* ==================================================== */}
-      {/* 2. ORDER FILTER & STATION NAVIGATION TOOLBAR          */}
+      {/* 2. WHITE FILTER & STATION NAVIGATION TOOLBAR         */}
       {/* ==================================================== */}
-      <div className="bg-[#111827]/95 border-b border-[#2D3B52] px-4 py-2.5 sm:px-6 flex flex-wrap items-center justify-between gap-3 shadow-xs">
+      <div className="bg-white/90 border-b border-slate-200 px-4 py-2.5 sm:px-6 flex flex-wrap items-center justify-between gap-3 shadow-2xs backdrop-blur-sm">
         {/* Order Status Filters */}
         <div className="flex items-center gap-2 text-xs font-bold overflow-x-auto no-scrollbar py-0.5">
           <button
             onClick={() => setStatusFilter('active')}
             className={`flex items-center gap-2 px-3.5 py-1.5 rounded-full transition-all text-xs font-extrabold whitespace-nowrap ${
               statusFilter === 'active'
-                ? 'bg-[#6366F1] text-white shadow-lg shadow-indigo-500/25 border border-indigo-400/40'
-                : 'bg-[#1E293B]/70 text-[#94A3B8] border border-[#2D3B52] hover:bg-[#1E293B] hover:text-[#F8FAFC]'
+                ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/20 border border-indigo-600'
+                : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 hover:text-slate-900'
             }`}
           >
             <ClipboardList className="w-3.5 h-3.5" />
@@ -377,11 +376,11 @@ function KitchenKdsContent() {
             onClick={() => setStatusFilter('preparing')}
             className={`flex items-center gap-2 px-3.5 py-1.5 rounded-full transition-all text-xs font-extrabold whitespace-nowrap ${
               statusFilter === 'preparing'
-                ? 'bg-[#6366F1] text-white shadow-lg shadow-indigo-500/25 border border-indigo-400/40'
-                : 'bg-[#1E293B]/70 text-[#94A3B8] border border-[#2D3B52] hover:bg-[#1E293B] hover:text-[#F8FAFC]'
+                ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/20 border border-indigo-600'
+                : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 hover:text-slate-900'
             }`}
           >
-            <Flame className="w-3.5 h-3.5 text-[#F59E0B]" />
+            <Flame className="w-3.5 h-3.5 text-amber-500" />
             <span>In Preparation ({cookingCount})</span>
           </button>
 
@@ -389,11 +388,11 @@ function KitchenKdsContent() {
             onClick={() => setStatusFilter('ready')}
             className={`flex items-center gap-2 px-3.5 py-1.5 rounded-full transition-all text-xs font-extrabold whitespace-nowrap ${
               statusFilter === 'ready'
-                ? 'bg-[#6366F1] text-white shadow-lg shadow-indigo-500/25 border border-indigo-400/40'
-                : 'bg-[#1E293B]/70 text-[#94A3B8] border border-[#2D3B52] hover:bg-[#1E293B] hover:text-[#F8FAFC]'
+                ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/20 border border-indigo-600'
+                : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 hover:text-slate-900'
             }`}
           >
-            <CheckCircle2 className="w-3.5 h-3.5 text-[#10B981]" />
+            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />
             <span>Ready to Serve ({readyCount})</span>
           </button>
 
@@ -401,8 +400,8 @@ function KitchenKdsContent() {
             onClick={() => setStatusFilter('all')}
             className={`flex items-center gap-2 px-3.5 py-1.5 rounded-full transition-all text-xs font-extrabold whitespace-nowrap ${
               statusFilter === 'all'
-                ? 'bg-[#6366F1] text-white shadow-lg shadow-indigo-500/25 border border-indigo-400/40'
-                : 'bg-[#1E293B]/70 text-[#94A3B8] border border-[#2D3B52] hover:bg-[#1E293B] hover:text-[#F8FAFC]'
+                ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/20 border border-indigo-600'
+                : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 hover:text-slate-900'
             }`}
           >
             <RotateCcw className="w-3.5 h-3.5" />
@@ -412,7 +411,7 @@ function KitchenKdsContent() {
 
         {/* Kitchen Station Selector */}
         <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
-          <span className="text-[#94A3B8] font-bold text-[11px] uppercase tracking-wider mr-1 hidden md:inline">
+          <span className="text-slate-400 font-bold text-[11px] uppercase tracking-wider mr-1 hidden md:inline">
             Station:
           </span>
           {stations.map((st) => {
@@ -424,8 +423,8 @@ function KitchenKdsContent() {
                 onClick={() => setSelectedStation(st.id)}
                 className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap ${
                   isSelected
-                    ? 'bg-[#6366F1] text-white shadow-sm border border-indigo-400/40'
-                    : 'bg-[#1E293B] text-[#94A3B8] border border-[#2D3B52] hover:bg-[#253349] hover:text-[#F8FAFC]'
+                    ? 'bg-indigo-600 text-white shadow-xs border border-indigo-600'
+                    : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 hover:text-slate-900 shadow-2xs'
                 }`}
               >
                 <Icon className="w-3.5 h-3.5" />
@@ -437,16 +436,16 @@ function KitchenKdsContent() {
       </div>
 
       {/* ==================================================== */}
-      {/* 3. ORDER CARDS GRID                                  */}
+      {/* 3. ORDER CARDS GRID (WHITE & LIGHT PALETTE)          */}
       {/* ==================================================== */}
       <main className="flex-1 p-4 sm:p-6 overflow-y-auto">
         {filteredTickets.length === 0 ? (
-          <div className="h-96 flex flex-col items-center justify-center text-[#94A3B8] space-y-3">
-            <div className="w-16 h-16 rounded-2xl bg-[#151F32] border border-[#2D3B52] flex items-center justify-center text-[#6366F1]">
+          <div className="h-96 flex flex-col items-center justify-center text-slate-400 space-y-3">
+            <div className="w-16 h-16 rounded-2xl bg-white border border-slate-200 flex items-center justify-center text-indigo-600 shadow-xs">
               <ChefHat className="w-8 h-8" />
             </div>
-            <p className="text-base font-extrabold text-[#F8FAFC]">All Kitchen Tickets Cleared!</p>
-            <p className="text-xs text-[#94A3B8]">New customer & waiter orders will chime instantly.</p>
+            <p className="text-base font-extrabold text-slate-800">All Kitchen Tickets Cleared!</p>
+            <p className="text-xs text-slate-500">New customer & waiter orders will chime instantly.</p>
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5 items-start">
@@ -457,47 +456,47 @@ function KitchenKdsContent() {
               const isReady = ticket.status === KotStatus.READY;
               const isServed = ticket.status === KotStatus.SERVED;
 
-              // Visual Border & Glow States
+              // Visual Border & State Styling for White Theme
               const borderClass = isReady
-                ? 'border-[#10B981] shadow-[0_0_20px_rgba(16,185,129,0.16)]'
+                ? 'border-2 border-emerald-500 shadow-[0_4px_20px_rgba(16,185,129,0.12)]'
                 : isUrgent
-                ? 'border-[#F43F5E] shadow-[0_0_20px_rgba(244,63,94,0.18)]'
+                ? 'border-2 border-rose-500 shadow-[0_4px_20px_rgba(244,63,94,0.14)] ring-1 ring-rose-200'
                 : isWarning
-                ? 'border-[#F59E0B]/80 shadow-[0_0_15px_rgba(245,158,11,0.12)]'
-                : 'border-[#2D3B52] shadow-md shadow-black/20';
+                ? 'border-2 border-amber-400 shadow-[0_4px_20px_rgba(245,158,11,0.12)] ring-1 ring-amber-200'
+                : 'border border-slate-200/90 shadow-sm hover:shadow-md';
 
               // Timer Badge Styling
               const timerBadgeClass = isReady
-                ? 'bg-[#10B981]/20 text-[#10B981] border border-[#10B981]/40'
+                ? 'bg-emerald-50 text-emerald-800 border border-emerald-200 font-extrabold'
                 : isUrgent
-                ? 'bg-[#F43F5E]/20 text-[#F43F5E] border border-[#F43F5E]/40 font-black'
+                ? 'bg-rose-50 text-rose-800 border border-rose-200 font-black animate-pulse'
                 : isWarning
-                ? 'bg-[#F59E0B]/20 text-[#F59E0B] border border-[#F59E0B]/40'
-                : 'bg-[#1E293B] text-[#94A3B8] border border-[#2D3B52]';
+                ? 'bg-amber-50 text-amber-900 border border-amber-300 font-black'
+                : 'bg-slate-100 text-slate-700 border border-slate-200';
 
               return (
                 <div
                   key={ticket.id}
-                  className={`bg-[#151F32] rounded-[16px] border ${borderClass} flex flex-col justify-between overflow-hidden transition-all duration-200 min-w-0`}
+                  className={`bg-white rounded-[18px] ${borderClass} flex flex-col justify-between overflow-hidden transition-all duration-200 min-w-0`}
                 >
                   {/* Order Header */}
-                  <div className="bg-[#1E293B]/90 p-4 border-b border-[#2D3B52] flex items-start justify-between gap-3">
+                  <div className="bg-slate-50/90 p-4 border-b border-slate-200/80 flex items-start justify-between gap-3">
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <span className="text-base font-black text-[#F8FAFC] tracking-wide truncate">
+                        <span className="text-base font-black text-slate-900 tracking-wide truncate">
                           {ticket.tableNumber}
                         </span>
                         <span
                           className={`text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-md border ${
                             ticket.orderType === 'Takeaway'
-                              ? 'bg-purple-950/70 text-purple-300 border-purple-800'
-                              : 'bg-[#0B1120] text-[#94A3B8] border-[#2D3B52]'
+                              ? 'bg-purple-50 text-purple-700 border-purple-200'
+                              : 'bg-white text-slate-700 border-slate-200 shadow-2xs'
                           }`}
                         >
                           {ticket.orderType}
                         </span>
                       </div>
-                      <div className="text-xs text-[#94A3B8] font-mono font-medium mt-1 truncate">
+                      <div className="text-xs text-slate-500 font-mono font-medium mt-1 truncate">
                         #{ticket.ticketNumber} · {ticket.station}
                       </div>
                     </div>
@@ -512,23 +511,23 @@ function KitchenKdsContent() {
                   </div>
 
                   {/* Food Items List */}
-                  <div className="p-3.5 space-y-2.5 flex-1">
+                  <div className="p-3.5 space-y-2 flex-1">
                     {ticket.items.map((it, idx) => (
                       <div
                         key={idx}
                         onClick={() => toggleItemDone(ticket.id, idx)}
                         className={`rounded-xl border p-3 transition-all cursor-pointer flex items-start gap-3 select-none ${
                           it.done
-                            ? 'bg-[#0B1120]/60 border-[#1E293B] opacity-50'
-                            : 'bg-[#1E293B]/70 border-[#2D3B52]/80 hover:bg-[#1E293B] hover:border-[#384863]'
+                            ? 'bg-slate-100/60 border-slate-200 text-slate-400 line-through opacity-60'
+                            : 'bg-slate-50/70 border-slate-200/90 hover:bg-slate-100/80 hover:border-slate-300'
                         }`}
                       >
                         {/* Custom Modern Checkbox */}
                         <div
-                          className={`w-5 h-5 rounded-md border flex items-center justify-center shrink-0 mt-0.5 transition-colors ${
+                          className={`w-5 h-5 rounded-md border-2 flex items-center justify-center shrink-0 mt-0.5 transition-colors ${
                             it.done
-                              ? 'bg-[#10B981] border-[#10B981] text-white shadow-xs'
-                              : 'border-[#475569] bg-[#0B1120]'
+                              ? 'bg-emerald-600 border-emerald-600 text-white shadow-xs'
+                              : 'border-slate-300 bg-white'
                           }`}
                         >
                           {it.done && <Check className="w-3.5 h-3.5 stroke-[3]" />}
@@ -539,11 +538,11 @@ function KitchenKdsContent() {
                             <span
                               className={`text-sm font-extrabold leading-snug break-words ${
                                 it.done
-                                  ? 'text-[#64748B] line-through'
-                                  : 'text-[#F8FAFC]'
+                                  ? 'text-slate-400 line-through'
+                                  : 'text-slate-900'
                               }`}
                             >
-                              <span className="text-[#F59E0B] font-black mr-1.5">
+                              <span className="text-amber-600 font-black mr-1.5">
                                 {it.quantity}x
                               </span>
                               {it.name}
@@ -558,8 +557,8 @@ function KitchenKdsContent() {
                                   key={mIdx}
                                   className={`text-[10px] font-bold px-2 py-0.5 rounded-md border ${
                                     it.done
-                                      ? 'bg-[#0B1120]/40 text-[#64748B] border-[#1E293B]'
-                                      : 'bg-[#0B1120]/80 text-[#94A3B8] border-[#2D3B52]'
+                                      ? 'bg-slate-100 text-slate-400 border-slate-200'
+                                      : 'bg-white text-slate-700 border-slate-200 shadow-2xs'
                                   }`}
                                 >
                                   {mod}
@@ -570,8 +569,8 @@ function KitchenKdsContent() {
 
                           {/* Special Chef Preparation Notes */}
                           {it.notes && (
-                            <p className="text-[11px] font-medium text-amber-300/90 italic flex items-center gap-1 mt-1.5">
-                              <AlertCircle className="w-3 h-3 text-[#F59E0B] shrink-0" />
+                            <p className="text-[11px] font-medium text-rose-600 italic flex items-center gap-1 mt-1.5">
+                              <AlertCircle className="w-3 h-3 text-rose-500 shrink-0" />
                               <span className="break-words">Note: {it.notes}</span>
                             </p>
                           )}
@@ -581,11 +580,11 @@ function KitchenKdsContent() {
                   </div>
 
                   {/* Order Action Buttons Footer */}
-                  <div className="p-3 bg-[#0B1120]/80 border-t border-[#2D3B52]">
+                  <div className="p-3 bg-slate-50/80 border-t border-slate-200/80">
                     {ticket.status === KotStatus.NEW || ticket.status === KotStatus.ACCEPTED ? (
                       <button
                         onClick={() => advanceStatus(ticket.id, KotStatus.PREPARING)}
-                        className="w-full min-h-[48px] py-3 rounded-xl bg-[#F59E0B] hover:bg-[#D97706] text-[#0B1120] font-black text-xs tracking-wider uppercase shadow-lg shadow-amber-950/40 flex items-center justify-center gap-2 active:scale-[0.98] transition-all cursor-pointer"
+                        className="w-full min-h-[48px] py-3 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white font-black text-xs tracking-wider uppercase shadow-md shadow-orange-900/15 flex items-center justify-center gap-2 active:scale-[0.98] transition-all cursor-pointer"
                       >
                         <Flame className="w-4 h-4 fill-current" />
                         <span>START COOKING</span>
@@ -593,7 +592,7 @@ function KitchenKdsContent() {
                     ) : ticket.status === KotStatus.PREPARING ? (
                       <button
                         onClick={() => advanceStatus(ticket.id, KotStatus.READY)}
-                        className="w-full min-h-[48px] py-3 rounded-xl bg-[#10B981] hover:bg-[#059669] text-white font-black text-xs tracking-wider uppercase shadow-lg shadow-emerald-950/40 flex items-center justify-center gap-2 active:scale-[0.98] transition-all cursor-pointer"
+                        className="w-full min-h-[48px] py-3 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-black text-xs tracking-wider uppercase shadow-md shadow-emerald-900/15 flex items-center justify-center gap-2 active:scale-[0.98] transition-all cursor-pointer"
                       >
                         <CheckCircle2 className="w-4 h-4" />
                         <span>MARK READY TO SERVE</span>
@@ -601,15 +600,15 @@ function KitchenKdsContent() {
                     ) : ticket.status === KotStatus.READY ? (
                       <button
                         onClick={() => advanceStatus(ticket.id, KotStatus.SERVED)}
-                        className="w-full min-h-[48px] py-3 rounded-xl bg-[#1E293B] hover:bg-[#253349] text-[#94A3B8] hover:text-[#F8FAFC] font-extrabold text-xs tracking-wider uppercase border border-[#2D3B52] flex items-center justify-center gap-2 active:scale-[0.98] transition-all cursor-pointer"
+                        className="w-full min-h-[48px] py-3 rounded-xl bg-white hover:bg-slate-100 text-slate-700 font-extrabold text-xs tracking-wider uppercase border border-slate-300 flex items-center justify-center gap-2 active:scale-[0.98] transition-all cursor-pointer shadow-2xs"
                       >
-                        <CheckCircle2 className="w-4 h-4 text-[#10B981]" />
+                        <CheckCircle2 className="w-4 h-4 text-emerald-600" />
                         <span>SERVED / PICKED UP</span>
                       </button>
                     ) : (
                       <button
                         onClick={() => advanceStatus(ticket.id, KotStatus.READY)}
-                        className="w-full min-h-[44px] py-2.5 rounded-xl bg-[#151F32] hover:bg-[#1E293B] text-[#94A3B8] hover:text-[#F8FAFC] font-extrabold text-xs tracking-wider uppercase border border-[#2D3B52] flex items-center justify-center gap-1.5 transition-all cursor-pointer"
+                        className="w-full min-h-[44px] py-2.5 rounded-xl bg-white hover:bg-slate-100 text-slate-600 hover:text-slate-900 font-extrabold text-xs tracking-wider uppercase border border-slate-200 flex items-center justify-center gap-1.5 transition-all cursor-pointer shadow-2xs"
                       >
                         <RotateCcw className="w-3.5 h-3.5" />
                         <span>Recall to Ready</span>
