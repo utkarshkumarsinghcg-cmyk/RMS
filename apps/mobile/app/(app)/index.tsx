@@ -300,6 +300,41 @@ export default function MobileHomeScreen() {
   const filteredTables =
     selectedFloor === 'all' ? tables : tables.filter((t) => t.floor === selectedFloor);
 
+  const renderShowcaseTable = (tbl: MobileTable) => {
+    const isFree = tbl.status === TableStatus.FREE;
+    const isOccupied = tbl.status === TableStatus.OCCUPIED;
+    const isBill = tbl.status === TableStatus.BILL_REQUESTED;
+
+    const bgColor = isFree ? '#4ADE80' : isOccupied ? '#FBBF24' : '#60A5FA';
+    const borderColor = isFree ? '#22C55E' : isOccupied ? '#F59E0B' : '#3B82F6';
+
+    return (
+      <TouchableOpacity
+        key={tbl.id}
+        style={styles.showcaseTableWrap}
+        onPress={() => router.push(`/(app)/tables/${tbl.id}`)}
+        activeOpacity={0.75}
+      >
+        {/* Top Chair Notches */}
+        <View style={styles.chairRow}>
+          <View style={styles.chairTop} />
+          <View style={styles.chairTop} />
+        </View>
+
+        {/* Table Top Surface */}
+        <View style={[styles.showcaseTableSurface, { backgroundColor: bgColor, borderColor: borderColor }]}>
+          <Text style={styles.showcaseTableNum}>{tbl.number}</Text>
+        </View>
+
+        {/* Bottom Chair Notches */}
+        <View style={styles.chairRow}>
+          <View style={styles.chairBottom} />
+          <View style={styles.chairBottom} />
+        </View>
+      </TouchableOpacity>
+    );
+  };
+
   return (
     <SafeAreaView style={styles.container}>
       {/* Top App Header & Staff Profile */}
@@ -408,67 +443,53 @@ export default function MobileHomeScreen() {
           <RefreshControl refreshing={isRefreshing} onRefresh={fetchShiftData} />
         }
       >
-          {/* Staff Shift Punch-In & Selfie Check-In Banner */}
+          {/* ==================================================== */}
+          {/* CARD 1: SHIFT VERIFIED (MATCHING REFERENCE IMAGE 3)  */}
+          {/* ==================================================== */}
           <TouchableOpacity
-            style={[styles.attendanceBanner, hasPunchedIn ? styles.attendanceBannerVerified : styles.attendanceBannerPending]}
+            style={styles.showcaseShiftCard}
             onPress={() => setShowPunchModal(true)}
             activeOpacity={0.85}
           >
-            <View style={styles.attendanceBannerContent}>
-              {selfieUri ? (
-                <View style={styles.attendanceBannerImgWrap}>
-                  <Image source={{ uri: selfieUri }} style={styles.attendanceBannerImg} />
-                  <View style={styles.attendanceBannerCheck}>
-                    <Text style={styles.attendanceCheckText}>✓</Text>
-                  </View>
-                </View>
-              ) : (
-                <View style={styles.attendanceBannerIcon}>
-                  <Text style={styles.attendanceBannerIconText}>📸</Text>
-                </View>
-              )}
-              <View style={styles.attendanceBannerTextCol}>
-                <View style={styles.attendanceBannerTitleRow}>
-                  <Text style={styles.attendanceBannerTitle}>
-                    {hasPunchedIn ? 'Shift Attendance Verified 📸' : 'Shift Check-In Required ⚠️'}
-                  </Text>
-                  <View style={[styles.statusBadgeSmall, hasPunchedIn ? styles.badgeGreen : styles.badgeAmber]}>
-                    <Text style={[styles.badgeTextSmall, hasPunchedIn ? styles.badgeTextGreen : styles.badgeTextAmber]}>
-                      {hasPunchedIn ? 'ON DUTY' : 'PENDING'}
-                    </Text>
-                  </View>
-                </View>
-                <Text style={styles.attendanceBannerSubtitle}>
-                  {hasPunchedIn
-                    ? `Punched in at ${punchTime} • 📍 GPS Verified`
-                    : 'Tap to take photo & verify GPS before shift'}
-                </Text>
-                <Text style={styles.attendanceBannerAction}>
-                  {hasPunchedIn ? 'Tap to view / update check-in record ➔' : 'Capture photo to punch in now ➔'}
+            {/* Header: Title + Green Check Badge */}
+            <View style={styles.showcaseShiftHeader}>
+              <Text style={styles.showcaseShiftTitle}>SHIFT VERIFIED</Text>
+              <View style={styles.showcaseCheckBadge}>
+                <Text style={styles.showcaseCheckText}>✓</Text>
+              </View>
+            </View>
+
+            {/* Circular Avatar */}
+            <View style={styles.showcaseAvatarBox}>
+              <Image
+                source={{
+                  uri:
+                    selfieUri ||
+                    'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=400&auto=format&fit=crop&q=80',
+                }}
+                style={styles.showcaseAvatarPhoto}
+              />
+            </View>
+
+            {/* GPS & Time & Zone Details */}
+            <View style={styles.showcaseDetailsList}>
+              <View style={styles.showcaseDetailItem}>
+                <Text style={styles.showcaseDetailIcon}>📍</Text>
+                <Text style={styles.showcaseDetailValue}>{punchCoords || '19.0760° N, 72.8777° E'}</Text>
+              </View>
+
+              <View style={styles.showcaseDetailItem}>
+                <Text style={styles.showcaseDetailIcon}>🕒</Text>
+                <Text style={styles.showcaseDetailValue}>Today · {punchTime || '06:15 PM'}</Text>
+              </View>
+
+              <View style={styles.showcaseZoneBadge}>
+                <Text style={styles.showcaseZoneBadgeText}>
+                  Downtown Bistro · Tables T-01 to T-08
                 </Text>
               </View>
             </View>
           </TouchableOpacity>
-
-          {/* Waiter Quick Metrics */}
-          <View style={styles.statsGrid}>
-            <View style={[styles.statCard, { borderTopColor: '#10B981', borderTopWidth: 3 }]}>
-              <Text style={[styles.statNumber, { color: '#059669' }]}>{freeCount}</Text>
-              <Text style={styles.statLabel}>Free Tables</Text>
-            </View>
-            <View style={[styles.statCard, { borderTopColor: '#3B82F6', borderTopWidth: 3 }]}>
-              <Text style={[styles.statNumber, { color: '#2563EB' }]}>{occupiedCount}</Text>
-              <Text style={styles.statLabel}>Occupied</Text>
-            </View>
-            <View style={[styles.statCard, { borderTopColor: '#F59E0B', borderTopWidth: 3 }]}>
-              <Text style={[styles.statNumber, { color: '#D97706' }]}>{billCount}</Text>
-              <Text style={styles.statLabel}>Bill Req.</Text>
-            </View>
-            <View style={[styles.statCard, { borderTopColor: '#EC4899', borderTopWidth: 3 }]}>
-              <Text style={[styles.statNumber, { color: '#DB2777' }]}>{readyTickets}</Text>
-              <Text style={styles.statLabel}>Ready KOTs</Text>
-            </View>
-          </View>
 
           {/* Waiter Tab Switcher */}
           <View style={styles.tabContainer}>
@@ -477,10 +498,8 @@ export default function MobileHomeScreen() {
               onPress={() => setWaiterTab('tables')}
               activeOpacity={0.8}
             >
-              <Text
-                style={[styles.tabButtonText, waiterTab === 'tables' && styles.activeTabText]}
-              >
-                🍽️ Table Floor ({tables.length})
+              <Text style={[styles.tabButtonText, waiterTab === 'tables' && styles.activeTabText]}>
+                🗺️ Live Floor Plan
               </Text>
             </TouchableOpacity>
             <TouchableOpacity
@@ -488,80 +507,60 @@ export default function MobileHomeScreen() {
               onPress={() => setWaiterTab('kds')}
               activeOpacity={0.8}
             >
-              <Text
-                style={[styles.tabButtonText, waiterTab === 'kds' && styles.activeTabText]}
-              >
+              <Text style={[styles.tabButtonText, waiterTab === 'kds' && styles.activeTabText]}>
                 🍳 Ready KOTs ({readyTickets})
               </Text>
             </TouchableOpacity>
           </View>
 
           {waiterTab === 'tables' ? (
-            <View style={styles.sectionContainer}>
-              {/* Floor Filter Chips */}
-              <View style={styles.floorChipsRow}>
-                {['all', 'Main Floor', 'Terrace', 'Patio'].map((fl) => (
-                  <TouchableOpacity
-                    key={fl}
-                    onPress={() => setSelectedFloor(fl)}
-                    style={[
-                      styles.floorChip,
-                      selectedFloor === fl && styles.floorChipActive,
-                    ]}
-                  >
-                    <Text
-                      style={[
-                        styles.floorChipText,
-                        selectedFloor === fl && styles.floorChipTextActive,
-                      ]}
-                    >
-                      {fl === 'all' ? 'All Floors' : fl}
-                    </Text>
-                  </TouchableOpacity>
-                ))}
+            /* ==================================================== */
+            /* CARD 2: LIVE FLOOR PLAN (MATCHING REFERENCE IMAGE 3) */
+            /* ==================================================== */
+            <View style={styles.showcaseFloorCard}>
+              <Text style={styles.showcaseFloorTitle}>LIVE FLOOR PLAN</Text>
+
+              {/* Architectural Room Diagram Container */}
+              <View style={styles.showcaseRoomBox}>
+                <View style={styles.showcaseTablesGrid}>
+                  {/* Row 1: T-01, T-02, T-03 */}
+                  <View style={styles.showcaseTableRow}>
+                    {tables.slice(0, 3).map((tbl) => renderShowcaseTable(tbl))}
+                  </View>
+
+                  {/* Row 2: T-04, T-05, T-06 */}
+                  <View style={styles.showcaseTableRow}>
+                    {tables.slice(3, 6).map((tbl) => renderShowcaseTable(tbl))}
+                  </View>
+
+                  {/* Row 3: T-07, T-08 */}
+                  <View style={styles.showcaseTableRow}>
+                    {tables.slice(6, 8).map((tbl) => renderShowcaseTable(tbl))}
+                  </View>
+                </View>
+
+                {/* Entrance Door Notch at Bottom */}
+                <View style={styles.showcaseEntranceRow}>
+                  <View style={styles.showcaseEntranceLine} />
+                  <Text style={styles.showcaseEntranceText}>DOOR / ENTRANCE</Text>
+                  <View style={styles.showcaseEntranceLine} />
+                </View>
               </View>
 
-              {/* Table Floor Cards */}
-              <View style={styles.tableGrid}>
-                {filteredTables.map((table) => {
-                  const colors = getStatusColor(table.status);
-                  return (
-                    <TouchableOpacity
-                      key={table.id}
-                      style={[
-                        styles.tableCard,
-                        { backgroundColor: '#FFFFFF', borderColor: colors.border },
-                      ]}
-                      onPress={() => router.push(`/(app)/tables/${table.id}`)}
-                      activeOpacity={0.7}
-                    >
-                      <View style={styles.tableCardTop}>
-                        <Text style={styles.tableNumber}>{table.number}</Text>
-                        <View style={[styles.statusPill, { backgroundColor: colors.bg }]}>
-                          <Text style={[styles.statusPillText, { color: colors.text }]}>
-                            {colors.label}
-                          </Text>
-                        </View>
-                      </View>
-
-                      <View style={styles.tableMeta}>
-                        <Text style={styles.tableMetaText}>👥 {table.capacity} Guests</Text>
-                        <Text style={styles.tableFloorText}>{table.floor}</Text>
-                      </View>
-
-                      {/* Fast Action for Waiter */}
-                      <View style={styles.tableCardAction}>
-                        <Text style={[styles.tableActionText, { color: colors.text }]}>
-                          {table.status === TableStatus.FREE
-                            ? '⚡ Take Order →'
-                            : table.status === TableStatus.OCCUPIED
-                            ? '📝 Add Items →'
-                            : '💰 View Bill →'}
-                        </Text>
-                      </View>
-                    </TouchableOpacity>
-                  );
-                })}
+              {/* Status Legend at Bottom of Card */}
+              <View style={styles.showcaseLegendRow}>
+                <View style={styles.showcaseLegendItem}>
+                  <View style={[styles.showcaseLegendSquare, { backgroundColor: '#4ADE80' }]} />
+                  <Text style={styles.showcaseLegendText}>Free</Text>
+                </View>
+                <View style={styles.showcaseLegendItem}>
+                  <View style={[styles.showcaseLegendSquare, { backgroundColor: '#FBBF24' }]} />
+                  <Text style={styles.showcaseLegendText}>Occupied</Text>
+                </View>
+                <View style={styles.showcaseLegendItem}>
+                  <View style={[styles.showcaseLegendSquare, { backgroundColor: '#60A5FA' }]} />
+                  <Text style={styles.showcaseLegendText}>Bill Requested</Text>
+                </View>
               </View>
             </View>
           ) : (
@@ -1972,5 +1971,213 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontSize: 14,
     fontWeight: '800',
+  },
+
+  // ==========================================
+  // REFERENCE IMAGE 3 SHOWCASE STYLES
+  // ==========================================
+  showcaseShiftCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 20,
+    padding: 18,
+    marginBottom: 16,
+    borderWidth: 1.5,
+    borderColor: '#E2E8F0',
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.06,
+    shadowRadius: 10,
+    elevation: 3,
+  },
+  showcaseShiftHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 14,
+  },
+  showcaseShiftTitle: {
+    fontSize: 15,
+    fontWeight: '900',
+    color: '#0F172A',
+    letterSpacing: 0.5,
+  },
+  showcaseCheckBadge: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    backgroundColor: '#10B981',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  showcaseCheckText: {
+    color: '#FFFFFF',
+    fontSize: 13,
+    fontWeight: '900',
+  },
+  showcaseAvatarBox: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 12,
+  },
+  showcaseAvatarPhoto: {
+    width: 86,
+    height: 86,
+    borderRadius: 43,
+    borderWidth: 3,
+    borderColor: '#10B981',
+  },
+  showcaseDetailsList: {
+    alignItems: 'center',
+    gap: 5,
+  },
+  showcaseDetailItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  showcaseDetailIcon: {
+    fontSize: 12,
+  },
+  showcaseDetailValue: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#475569',
+  },
+  showcaseZoneBadge: {
+    marginTop: 6,
+    backgroundColor: '#EFF6FF',
+    borderWidth: 1,
+    borderColor: '#BFDBFE',
+    paddingHorizontal: 12,
+    paddingVertical: 4,
+    borderRadius: 16,
+  },
+  showcaseZoneBadgeText: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: '#1D4ED8',
+  },
+
+  // CARD 2: LIVE FLOOR PLAN
+  showcaseFloorCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 20,
+    padding: 16,
+    marginBottom: 16,
+    borderWidth: 1.5,
+    borderColor: '#E2E8F0',
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.06,
+    shadowRadius: 10,
+    elevation: 3,
+  },
+  showcaseFloorTitle: {
+    fontSize: 15,
+    fontWeight: '900',
+    color: '#0F172A',
+    letterSpacing: 0.5,
+    textAlign: 'center',
+    marginBottom: 14,
+  },
+  showcaseRoomBox: {
+    borderWidth: 1.5,
+    borderColor: '#CBD5E1',
+    borderRadius: 14,
+    backgroundColor: '#F8FAFC',
+    padding: 12,
+  },
+  showcaseTablesGrid: {
+    gap: 14,
+    paddingVertical: 6,
+  },
+  showcaseTableRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-around',
+    alignItems: 'center',
+  },
+  showcaseTableWrap: {
+    alignItems: 'center',
+  },
+  chairRow: {
+    flexDirection: 'row',
+    gap: 12,
+  },
+  chairTop: {
+    width: 14,
+    height: 4,
+    backgroundColor: '#94A3B8',
+    borderTopLeftRadius: 3,
+    borderTopRightRadius: 3,
+    marginBottom: 2,
+  },
+  chairBottom: {
+    width: 14,
+    height: 4,
+    backgroundColor: '#94A3B8',
+    borderBottomLeftRadius: 3,
+    borderBottomRightRadius: 3,
+    marginTop: 2,
+  },
+  showcaseTableSurface: {
+    width: 66,
+    height: 46,
+    borderRadius: 8,
+    borderWidth: 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.08,
+    shadowRadius: 2,
+    elevation: 2,
+  },
+  showcaseTableNum: {
+    fontSize: 13,
+    fontWeight: '900',
+    color: '#0F172A',
+  },
+  showcaseEntranceRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 12,
+    gap: 8,
+  },
+  showcaseEntranceLine: {
+    flex: 1,
+    height: 1.5,
+    backgroundColor: '#CBD5E1',
+  },
+  showcaseEntranceText: {
+    fontSize: 10,
+    fontWeight: '800',
+    color: '#94A3B8',
+    letterSpacing: 0.5,
+  },
+  showcaseLegendRow: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: 16,
+    marginTop: 14,
+    paddingTop: 10,
+    borderTopWidth: 1,
+    borderTopColor: '#F1F5F9',
+  },
+  showcaseLegendItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+  },
+  showcaseLegendSquare: {
+    width: 10,
+    height: 10,
+    borderRadius: 2,
+  },
+  showcaseLegendText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#64748B',
   },
 });

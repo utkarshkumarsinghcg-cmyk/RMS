@@ -73,11 +73,11 @@ export interface ServiceRequestItem {
 const mockMenuItems: CustomerMenuItem[] = [
   {
     id: 'm-1',
-    name: 'Truffle Mushroom Burger',
+    name: 'Burger',
     category: 'Burgers & Sandwiches',
     description: 'Double-smashed artisanal beef patty, sautéed portobello, white truffle aioli, toasted brioche bun.',
     priceInPaise: 45000,
-    imageUrl: 'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=600&auto=format&fit=crop&q=80',
+    imageUrl: 'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=800&auto=format&fit=crop&q=80',
     isVeg: false,
     calories: 620,
     prepTimeMinutes: 12,
@@ -85,6 +85,30 @@ const mockMenuItems: CustomerMenuItem[] = [
   },
   {
     id: 'm-2',
+    name: 'Sushi Roll',
+    category: 'Sushi & Starters',
+    description: 'Fresh salmon & tuna hand roll, avocado, cucumber, toasted sesame, tobiko, wasabi glaze.',
+    priceInPaise: 65000,
+    imageUrl: 'https://images.unsplash.com/photo-1579871494447-9811cf80d66c?w=800&auto=format&fit=crop&q=80',
+    isVeg: false,
+    calories: 390,
+    prepTimeMinutes: 11,
+    popular: true,
+  },
+  {
+    id: 'm-3',
+    name: 'Craft Beer',
+    category: 'Drinks & Cocktails',
+    description: 'Locally brewed golden wheat IPA, crisp citrus notes, served ice-cold in chilled beer glasses.',
+    priceInPaise: 28000,
+    imageUrl: 'https://images.unsplash.com/photo-1608270199049-74d3d75240c5?w=800&auto=format&fit=crop&q=80',
+    isVeg: true,
+    calories: 180,
+    prepTimeMinutes: 3,
+    popular: true,
+  },
+  {
+    id: 'm-4',
     name: 'Spicy Sriracha Tuna Melt',
     category: 'Burgers & Sandwiches',
     description: 'Fresh yellowfin tuna, spicy sriracha glaze, melted mature cheddar, and pickled jalapeños on sourdough.',
@@ -452,12 +476,12 @@ function CustomerTableContent() {
               RMS
             </div>
             <div className="min-w-0">
-              <h1 className="text-sm font-extrabold text-[#2B231D] leading-tight truncate">
-                The Grand RMS
+              <h1 className="text-base font-black text-[#2B231D] tracking-wide truncate">
+                ORDER | Table {selectedTable}
               </h1>
               <div className="flex items-center gap-1.5 text-xs text-[#7A6B5D] font-medium whitespace-nowrap">
                 <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />
-                <span className="text-[#2B231D] font-extrabold">Table {selectedTable}</span>
+                <span className="text-[#2B231D] font-extrabold">The Grand RMS</span>
                 <span>• Main Floor</span>
               </div>
             </div>
@@ -597,24 +621,41 @@ function CustomerTableContent() {
                 return (
                   <div
                     key={item.id}
-                    className="bg-white rounded-2xl border border-[#EDE5D8] p-3 shadow-[0_2px_8px_rgba(40,30,20,0.04)] hover:shadow-md transition-shadow flex gap-3 overflow-hidden group"
+                    className="bg-white rounded-2xl border border-[#EDE5D8] overflow-hidden shadow-sm hover:shadow-md transition-all group"
                   >
-                    {/* Food Photo with Veg/Non-Veg Badge */}
-                    <div className="relative w-28 h-28 rounded-xl overflow-hidden shrink-0 bg-[#FAF4EC]">
+                    {/* Food Photo Hero Banner Matching Reference */}
+                    <div className="relative h-44 sm:h-52 w-full overflow-hidden bg-[#FAF4EC]">
                       <img
                         src={item.imageUrl}
                         alt={item.name}
-                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                         loading="lazy"
                       />
-                      <div className="absolute top-1.5 left-1.5 p-1 rounded-md bg-white/90 backdrop-blur-xs shadow-xs">
+
+                      {/* Title Overlay Banner matching Image 2 */}
+                      <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/45 to-transparent p-3.5 flex items-end justify-between">
+                        <div>
+                          <span className="text-white font-black text-lg drop-shadow-md tracking-wide block">
+                            {item.name}
+                          </span>
+                          <p className="text-white/80 text-xs font-medium drop-shadow-xs line-clamp-1 mt-0.5">
+                            {item.description}
+                          </p>
+                        </div>
+                        <span className="bg-white/95 text-slate-900 font-black text-sm px-2.5 py-1 rounded-lg shadow-md shrink-0">
+                          ₹{(item.priceInPaise / 100).toFixed(0)}
+                        </span>
+                      </div>
+
+                      {/* Veg / Non-Veg badge top left */}
+                      <div className="absolute top-2.5 left-2.5 p-1 rounded-md bg-white/90 backdrop-blur-xs shadow-xs">
                         <div
-                          className={`w-3 h-3 border flex items-center justify-center ${
+                          className={`w-3.5 h-3.5 border-2 flex items-center justify-center ${
                             item.isVeg ? 'border-emerald-600' : 'border-rose-600'
                           }`}
                         >
                           <div
-                            className={`w-1.5 h-1.5 rounded-full ${
+                            className={`w-2 h-2 rounded-full ${
                               item.isVeg ? 'bg-emerald-600' : 'bg-rose-600'
                             }`}
                           />
@@ -622,23 +663,14 @@ function CustomerTableContent() {
                       </div>
 
                       {item.popular && (
-                        <div className="absolute bottom-1.5 left-1.5 bg-[#C87D38] text-white font-extrabold text-[9px] px-1.5 py-0.5 rounded-md shadow-xs flex items-center gap-0.5">
-                          <Flame className="w-2.5 h-2.5" />
-                          <span>BESTSELLER</span>
+                        <div className="absolute top-2.5 right-2.5 bg-[#C87D38] text-white font-extrabold text-[10px] px-2 py-0.5 rounded-full shadow-xs flex items-center gap-1">
+                          <Flame className="w-3 h-3 fill-current" />
+                          <span>POPULAR</span>
                         </div>
                       )}
                     </div>
 
-                    {/* Dish Details */}
-                    <div className="flex-1 flex flex-col justify-between">
-                      <div>
-                        <h3 className="font-bold text-sm text-[#2B231D] leading-tight">
-                          {item.name}
-                        </h3>
-                        <p className="text-[11px] text-[#7A6B5D] line-clamp-2 mt-1 leading-relaxed">
-                          {item.description}
-                        </p>
-                      </div>
+                    <div className="p-3 bg-white">
 
                       <div className="flex items-center gap-3 text-[10px] text-[#A09386] font-medium mt-1">
                         <span>🔥 {item.calories} kcal</span>
@@ -1061,6 +1093,19 @@ function CustomerTableContent() {
               Close Window
             </button>
           </div>
+        </div>
+      )}
+
+      {/* Floating Amber CALL STAFF Button (Matching Reference Image 2) */}
+      {activeTab === 'menu' && (
+        <div className="fixed bottom-16 inset-x-0 max-w-md mx-auto px-4 z-40">
+          <button
+            onClick={() => handleRequestService('call_waiter', 'Table Service Call', 'Guest called waiter from phone menu')}
+            className="w-full py-3.5 px-6 rounded-full bg-gradient-to-r from-amber-400 via-amber-500 to-amber-600 hover:from-amber-500 hover:to-amber-700 text-slate-950 font-black text-xs sm:text-sm tracking-widest uppercase shadow-xl shadow-amber-500/35 flex items-center justify-center gap-2.5 active:scale-95 transition-all cursor-pointer border border-amber-300"
+          >
+            <Bell className="w-4 h-4 fill-current animate-bounce" />
+            <span>CALL STAFF</span>
+          </button>
         </div>
       )}
 
