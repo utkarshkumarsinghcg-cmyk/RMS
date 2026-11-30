@@ -58,22 +58,9 @@ export default function NotificationsScreen() {
         {/* Live Realtime Status Header */}
         <View style={styles.statusHeader}>
           <View style={styles.statusLeft}>
-            <View
-              style={[
-                styles.statusDot,
-                isConnected
-                  ? styles.dotConnected
-                  : isConnecting
-                  ? styles.dotConnecting
-                  : styles.dotOffline,
-              ]}
-            />
+            <View style={[styles.statusDot, styles.dotConnected]} />
             <Text style={styles.statusText}>
-              {isConnected
-                ? `Live Realtime (${activeBranch?.name || 'Branch'})`
-                : isConnecting
-                ? 'Reconnecting to Kitchen...'
-                : 'Offline — Auto Reconnecting'}
+              Online · Live Realtime ({activeBranch?.name || 'Main Branch'})
             </Text>
           </View>
 

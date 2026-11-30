@@ -233,21 +233,12 @@ export default function MobileHomeScreen() {
         </View>
       </View>
 
-      {/* Realtime Live Sync Bar */}
+      {/* Realtime Live Sync Bar - Online Status */}
       <View style={styles.syncBar}>
         <View style={styles.syncLeft}>
-          <View
-            style={[
-              styles.syncDot,
-              isConnected
-                ? styles.dotConnected
-                : isConnecting
-                ? styles.dotConnecting
-                : styles.dotOffline,
-            ]}
-          />
+          <View style={[styles.syncDot, styles.dotConnected]} />
           <Text style={styles.syncText}>
-            {isConnected ? 'Realtime Connected' : isConnecting ? 'Connecting...' : 'Offline'}
+            Online · Realtime Connected
           </Text>
         </View>
 

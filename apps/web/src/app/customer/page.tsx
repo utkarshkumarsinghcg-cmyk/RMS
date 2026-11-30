@@ -231,19 +231,6 @@ function CustomerTableContent() {
   const [splitMode, setSplitMode] = useState<'equal' | 'by_item'>('equal');
   const [guestCount, setGuestCount] = useState(2);
   const [showQrModal, setShowQrModal] = useState(false);
-  const [showExitModal, setShowExitModal] = useState(false);
-  const [isExited, setIsExited] = useState(false);
-
-  const handleExitSession = () => {
-    setShowExitModal(false);
-    setIsExited(true);
-    setCart({});
-    toast({
-      type: 'info',
-      title: 'Session Ended',
-      message: `You have signed out and left Table ${selectedTable}. Thank you for visiting!`,
-    });
-  };
 
   // Filter items
   const filteredItems = mockMenuItems.filter((item) => {
@@ -328,50 +315,6 @@ function CustomerTableContent() {
     }, 5000);
   };
 
-  if (isExited) {
-    return (
-      <div className="min-h-screen bg-slate-100 flex flex-col items-center justify-center p-6 text-center max-w-md mx-auto shadow-2xl border-x border-slate-200">
-        <div className="w-16 h-16 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center text-3xl mb-4 shadow-xs">
-          👋
-        </div>
-        <h1 className="text-xl font-black text-slate-900 mb-1">
-          Thank You for Dining With Us!
-        </h1>
-        <p className="text-xs text-slate-500 mb-4 max-w-xs">
-          You have successfully signed out and left Table {selectedTable} at The Grand RMS Bistro.
-        </p>
-
-        {/* Location & Summary Card */}
-        <div className="w-full bg-white rounded-2xl p-4 border border-slate-200 shadow-sm text-left text-xs space-y-2.5 mb-6">
-          <div className="flex items-center gap-2 text-slate-800 font-bold border-b border-slate-100 pb-2">
-            <MapPin className="w-4 h-4 text-rose-500" />
-            <span>The Grand RMS Bistro (Downtown)</span>
-          </div>
-          <div className="flex justify-between text-slate-600">
-            <span>Branch Address:</span>
-            <span className="font-semibold text-slate-900">42 Gourmet Way, Floor 1</span>
-          </div>
-          <div className="flex justify-between text-slate-600">
-            <span>Previous Table:</span>
-            <span className="font-semibold text-slate-900">Table {selectedTable} (Main Floor)</span>
-          </div>
-          <div className="flex justify-between text-slate-600">
-            <span>Session Status:</span>
-            <span className="font-bold text-emerald-600">Signed Out / Completed</span>
-          </div>
-        </div>
-
-        <button
-          onClick={() => setIsExited(false)}
-          className="w-full py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-extrabold text-sm shadow-md active:scale-95 transition-all flex items-center justify-center gap-2"
-        >
-          <span>Start New Order at Table {selectedTable}</span>
-          <ArrowRight className="w-4 h-4" />
-        </button>
-      </div>
-    );
-  }
-
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 pb-24 font-sans max-w-md mx-auto shadow-2xl relative border-x border-slate-200">
       {/* Top Floating App Bar */}
@@ -397,22 +340,12 @@ function CustomerTableContent() {
             {/* Quick Service / Call Waiter Button */}
             <button
               onClick={() => setActiveTab('service')}
-              className="px-2.5 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 transition-all flex items-center gap-1.5 text-xs font-bold border border-indigo-200 shadow-2xs relative"
+              className="px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 transition-all flex items-center gap-1.5 text-xs font-bold border border-indigo-200 shadow-2xs relative active:scale-95"
               title="Call Waiter"
             >
               <Bell className="w-3.5 h-3.5 text-indigo-600" />
               <span>Call Staff</span>
-              <span className="w-1.5 h-1.5 bg-rose-500 rounded-full animate-pulse" />
-            </button>
-
-            {/* Leave Table / Sign Out Button */}
-            <button
-              onClick={() => setShowExitModal(true)}
-              className="px-2.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 transition-all flex items-center gap-1.5 text-xs font-bold shadow-2xs"
-              title="Leave Table / Sign Out"
-            >
-              <LogOut className="w-3.5 h-3.5 text-rose-600" />
-              <span>Exit Table</span>
+              <span className="w-2 h-2 bg-rose-500 rounded-full animate-ping" />
             </button>
           </div>
         </div>
@@ -1004,58 +937,6 @@ function CustomerTableContent() {
         </div>
       )}
 
-      {/* Leave Table / Exit Session Modal */}
-      {showExitModal && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-sm w-full p-5 space-y-4 shadow-2xl border border-slate-200 animate-in zoom-in-95">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center text-lg">
-                🚪
-              </div>
-              <div>
-                <h3 className="font-extrabold text-base text-slate-900">Leave Table {selectedTable}?</h3>
-                <p className="text-xs text-slate-500">Sign out and end your dining session</p>
-              </div>
-            </div>
-
-            <div className="bg-slate-50 rounded-xl p-3 border border-slate-200 text-xs space-y-1.5 text-slate-600">
-              <div className="flex justify-between">
-                <span className="font-medium">Restaurant:</span>
-                <span className="font-bold text-slate-900">The Grand RMS Bistro</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="font-medium">Location:</span>
-                <span className="font-semibold text-slate-800">42 Gourmet Way, Floor 1</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="font-medium">Current Table:</span>
-                <span className="font-bold text-slate-900">Table {selectedTable} (Main Floor)</span>
-              </div>
-            </div>
-
-            <p className="text-xs text-slate-500">
-              Are you sure you want to sign out and leave this table? Any active orders will remain with the kitchen.
-            </p>
-
-            <div className="flex gap-2.5 pt-1">
-              <button
-                onClick={() => setShowExitModal(false)}
-                className="flex-1 py-2.5 rounded-xl border border-slate-300 font-bold text-xs text-slate-700 hover:bg-slate-50 active:scale-95 transition-all"
-              >
-                Stay at Table
-              </button>
-              <button
-                onClick={handleExitSession}
-                className="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-extrabold text-xs shadow-md active:scale-95 transition-all flex items-center justify-center gap-1.5"
-              >
-                <LogOut className="w-3.5 h-3.5" />
-                <span>Leave & Sign Out</span>
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
       {/* Bottom Thumb Navigation Bar */}
       <nav className="fixed bottom-0 inset-x-0 max-w-md mx-auto bg-white/95 backdrop-blur-md border-t border-slate-200 px-3 py-2 z-40 flex items-center justify-around shadow-lg">
         <button
@@ -1112,12 +993,12 @@ export default function CustomerTablePage() {
 }
 
 // ========================================================
-// INTERACTIVE MINI-GAME COMPONENT: "BURGER STACK MASTER"
+// INTERACTIVE MINI-GAME: "CHEF CATCH ARCADE" (100% RESPONSIVE)
 // ========================================================
 interface FallingFood {
   id: number;
-  x: number;
-  y: number;
+  xPercent: number; // 10% to 90%
+  yPercent: number; // 0% to 100%
   emoji: string;
   points: number;
   isBomb?: boolean;
@@ -1127,18 +1008,17 @@ interface FallingFood {
 function InteractiveMiniGame({ onDiscountWon }: { onDiscountWon: (coupon: string) => void }) {
   const [isPlaying, setIsPlaying] = useState(false);
   const [score, setScore] = useState(0);
-  const [highScore, setHighScore] = useState(120);
+  const [highScore, setHighScore] = useState(100);
   const [lives, setLives] = useState(3);
-  const [plateX, setPlateX] = useState(150); // plate center horizontal position
+  const [combo, setCombo] = useState(1);
+  const [streak, setStreak] = useState(0);
+  const [platePercent, setPlatePercent] = useState(50); // 10% to 90%
   const [items, setItems] = useState<FallingFood[]>([]);
   const [hasWonCoupon, setHasWonCoupon] = useState(false);
 
-  const containerWidth = 340;
-  const containerHeight = 360;
-
-  // Refs to decouple mutable game state from render cycles and avoid setState collisions
-  const plateXRef = useRef(plateX);
-  plateXRef.current = plateX;
+  // Refs for animation loop
+  const platePercentRef = useRef(platePercent);
+  platePercentRef.current = platePercent;
 
   const scoreRef = useRef(score);
   scoreRef.current = score;
@@ -1149,114 +1029,134 @@ function InteractiveMiniGame({ onDiscountWon }: { onDiscountWon: (coupon: string
   const highScoreRef = useRef(highScore);
   highScoreRef.current = highScore;
 
+  const streakRef = useRef(streak);
+  streakRef.current = streak;
+
   const hasWonCouponRef = useRef(hasWonCoupon);
   hasWonCouponRef.current = hasWonCoupon;
 
   const onDiscountWonRef = useRef(onDiscountWon);
   onDiscountWonRef.current = onDiscountWon;
 
-  // Touch / Button Move Handler
+  // Move plate by percentage
   const movePlate = (dir: 'left' | 'right') => {
-    setPlateX((prev) => {
-      const step = 35;
-      if (dir === 'left') return Math.max(40, prev - step);
-      return Math.min(containerWidth - 40, prev + step);
+    setPlatePercent((prev) => {
+      const step = 14;
+      if (dir === 'left') return Math.max(12, prev - step);
+      return Math.min(88, prev + step);
     });
   };
 
-  // Start / Reset Game
+  // Drag / Touch move handler on canvas
+  const handleTouchCanvas = (clientX: number, rect: DOMRect) => {
+    const rawX = clientX - rect.left;
+    const pct = Math.max(12, Math.min(88, Math.round((rawX / rect.width) * 100)));
+    setPlatePercent(pct);
+  };
+
   const startGame = () => {
     setIsPlaying(true);
     setScore(0);
     setLives(3);
+    setCombo(1);
+    setStreak(0);
     setItems([]);
-    setPlateX(containerWidth / 2);
+    setPlatePercent(50);
     scoreRef.current = 0;
     livesRef.current = 3;
+    streakRef.current = 0;
   };
 
-  // Game Loop
   useEffect(() => {
     if (!isPlaying) return;
 
-    // Spawn falling ingredients
+    // Spawn falling foods every 900ms
     const spawnTimer = setInterval(() => {
-      const ingredientTypes = [
-        { emoji: '🍔', points: 30, name: 'Bun' },
-        { emoji: '🥩', points: 25, name: 'Sizzling Patty' },
-        { emoji: '🧀', points: 20, name: 'Cheddar Cheese' },
-        { emoji: '🍅', points: 15, name: 'Tomato' },
-        { emoji: '🥬', points: 15, name: 'Crisp Lettuce' },
-        { emoji: '🥑', points: 25, name: 'Avocado' },
-        { emoji: '💣', points: -30, isBomb: true, name: 'Bomb' },
+      const ingredients = [
+        { emoji: '🍞', points: 10, name: 'Toasted Bun' },
+        { emoji: '🥩', points: 20, name: 'Smash Patty' },
+        { emoji: '🧀', points: 15, name: 'Cheddar Melt' },
+        { emoji: '🍅', points: 10, name: 'Tomato' },
+        { emoji: '🥬', points: 10, name: 'Lettuce' },
+        { emoji: '⭐', points: 35, name: 'Chef Gold Star' },
+        { emoji: '💣', points: 0, isBomb: true, name: 'Smoke Bomb' },
       ];
 
-      const chosen = ingredientTypes[Math.floor(Math.random() * ingredientTypes.length)];
-      const randomX = Math.floor(Math.random() * (containerWidth - 50)) + 25;
+      const chosen = ingredients[Math.floor(Math.random() * ingredients.length)];
+      const randomX = Math.floor(Math.random() * 76) + 12; // 12% to 88%
 
       const newItem: FallingFood = {
         id: Date.now() + Math.random(),
-        x: randomX,
-        y: 0,
+        xPercent: randomX,
+        yPercent: 0,
         ...chosen,
       };
 
       setItems((prev) => [...prev, newItem]);
-    }, 850);
+    }, 900);
 
-    // Frame update loop
+    // Frame timer (smooth 30fps update)
     const frameTimer = setInterval(() => {
       setItems((prev) => {
         const nextItems: FallingFood[] = [];
-        let scoreDelta = 0;
-        let bombHits = 0;
+        let scoreAdd = 0;
+        let bombCatch = false;
 
         for (const it of prev) {
-          const nextY = it.y + 7;
+          const nextY = it.yPercent + 2.8;
 
-          // Check Catch by Spatula/Plate at bottom
-          if (nextY >= containerHeight - 50 && nextY <= containerHeight - 20) {
-            const distance = Math.abs(it.x - plateXRef.current);
-            if (distance < 38) {
+          // Check Catch at plate level (80% to 92% vertical)
+          if (nextY >= 80 && nextY <= 92) {
+            const distance = Math.abs(it.xPercent - platePercentRef.current);
+            if (distance < 14) {
               if (it.isBomb) {
-                bombHits += 1;
+                bombCatch = true;
               } else {
-                scoreDelta += it.points;
+                const currentStreak = streakRef.current + 1;
+                streakRef.current = currentStreak;
+                const multiplier = currentStreak >= 5 ? 2 : currentStreak >= 3 ? 1.5 : 1;
+                scoreAdd += Math.round(it.points * multiplier);
               }
-              continue; // Caught, don't keep falling
+              continue; // Caught, remove from canvas
             }
           }
 
-          // Fell off screen
-          if (nextY > containerHeight) {
+          // Off screen
+          if (nextY > 100) {
             continue;
           }
 
-          nextItems.push({ ...it, y: nextY });
+          nextItems.push({ ...it, yPercent: nextY });
         }
 
-        // Apply state updates asynchronously outside the updater to prevent React render-phase update errors
-        if (bombHits > 0) {
-          const nextLives = Math.max(0, livesRef.current - bombHits);
-          livesRef.current = nextLives;
+        // Apply state updates asynchronously outside the updater
+        if (bombCatch) {
+          streakRef.current = 0;
+          const nextL = Math.max(0, livesRef.current - 1);
+          livesRef.current = nextL;
           setTimeout(() => {
-            setLives(nextLives);
-            if (nextLives <= 0) {
+            setStreak(0);
+            setCombo(1);
+            setLives(nextL);
+            if (nextL <= 0) {
               setIsPlaying(false);
             }
           }, 0);
-        }
-
-        if (scoreDelta > 0) {
-          const newScore = scoreRef.current + scoreDelta;
-          scoreRef.current = newScore;
+        } else if (scoreAdd > 0) {
+          const newS = scoreRef.current + scoreAdd;
+          scoreRef.current = newS;
           setTimeout(() => {
-            setScore(newScore);
-            if (newScore > highScoreRef.current) {
-              highScoreRef.current = newScore;
-              setHighScore(newScore);
+            setScore(newS);
+            const currentStreak = streakRef.current;
+            setStreak(currentStreak);
+            setCombo(currentStreak >= 5 ? 2 : currentStreak >= 3 ? 1.5 : 1);
+
+            if (newS > highScoreRef.current) {
+              highScoreRef.current = newS;
+              setHighScore(newS);
             }
-            if (newScore >= 150 && !hasWonCouponRef.current) {
+
+            if (newS >= 100 && !hasWonCouponRef.current) {
               hasWonCouponRef.current = true;
               setHasWonCoupon(true);
               if (onDiscountWonRef.current) {
@@ -1268,7 +1168,7 @@ function InteractiveMiniGame({ onDiscountWon }: { onDiscountWon: (coupon: string
 
         return nextItems;
       });
-    }, 50);
+    }, 45);
 
     return () => {
       clearInterval(spawnTimer);
@@ -1277,41 +1177,59 @@ function InteractiveMiniGame({ onDiscountWon }: { onDiscountWon: (coupon: string
   }, [isPlaying]);
 
   return (
-    <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
+    <div className="w-full bg-white rounded-2xl border border-slate-200 p-3 sm:p-4 shadow-sm space-y-3 overflow-hidden">
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-base font-extrabold text-slate-900 flex items-center gap-1.5">
-            <span>🍔 Burger Stack Master</span>
+          <h2 className="text-sm sm:text-base font-extrabold text-slate-900 flex items-center gap-1.5">
+            <span>🍔 Chef Catch Arcade</span>
             <span className="text-[10px] bg-purple-100 text-purple-800 px-2 py-0.5 rounded-full font-bold">
-              Waiting Arcade
+              Waiting Mini-Game
             </span>
           </h2>
           <p className="text-xs text-slate-500 mt-0.5">
-            Catch fresh ingredients while Chef prepares your table order!
+            Catch falling ingredients to stack your burger & win a dessert coupon!
           </p>
         </div>
       </div>
 
       {/* Score and Stats Banner */}
-      <div className="flex items-center justify-between bg-slate-900 text-white rounded-xl px-4 py-2.5 text-xs font-bold shadow-xs">
+      <div className="flex items-center justify-between bg-slate-900 text-white rounded-xl px-3.5 py-2.5 text-xs font-bold shadow-xs">
         <div>
-          <span className="text-slate-400 block text-[10px]">CURRENT SCORE</span>
-          <span className="text-amber-400 text-lg font-black">{score}</span>
+          <span className="text-slate-400 block text-[9px] uppercase tracking-wider">SCORE</span>
+          <div className="flex items-baseline gap-1">
+            <span className="text-amber-400 text-lg font-black">{score}</span>
+            {combo > 1 && (
+              <span className="text-[10px] text-orange-400 font-extrabold">
+                ({combo}x Combo! 🔥)
+              </span>
+            )}
+          </div>
         </div>
+
         <div className="text-center">
-          <span className="text-slate-400 block text-[10px]">CHEF REWARD AT</span>
-          <span className="text-purple-300 font-extrabold">150 PTS (10% OFF)</span>
+          <span className="text-slate-400 block text-[9px] uppercase tracking-wider">REWARD AT</span>
+          <span className="text-purple-300 font-extrabold text-xs">100 PTS (10% OFF)</span>
         </div>
+
         <div className="text-right">
-          <span className="text-slate-400 block text-[10px]">LIVES</span>
-          <span className="text-rose-400 text-base">{'❤️'.repeat(lives)}</span>
+          <span className="text-slate-400 block text-[9px] uppercase tracking-wider">LIVES</span>
+          <span className="text-rose-400 text-sm tracking-wider">{'❤️'.repeat(lives)}</span>
         </div>
       </div>
 
-      {/* Canvas / Game Playing Box */}
+      {/* Responsive Canvas Box (Zero CSS Overflow) */}
       <div
-        className="relative bg-gradient-to-b from-indigo-50/50 via-slate-50 to-amber-50/40 rounded-2xl border-2 border-slate-300 overflow-hidden mx-auto shadow-inner"
-        style={{ width: containerWidth, height: containerHeight }}
+        className="w-full relative h-72 sm:h-80 bg-gradient-to-b from-slate-900 via-indigo-950 to-slate-950 rounded-2xl border-2 border-slate-800 overflow-hidden shadow-inner touch-none cursor-pointer"
+        onMouseMove={(e) => {
+          if (!isPlaying) return;
+          const rect = e.currentTarget.getBoundingClientRect();
+          handleTouchCanvas(e.clientX, rect);
+        }}
+        onTouchMove={(e) => {
+          if (!isPlaying || !e.touches[0]) return;
+          const rect = e.currentTarget.getBoundingClientRect();
+          handleTouchCanvas(e.touches[0].clientX, rect);
+        }}
       >
         {isPlaying ? (
           <>
@@ -1319,46 +1237,49 @@ function InteractiveMiniGame({ onDiscountWon }: { onDiscountWon: (coupon: string
             {items.map((it) => (
               <div
                 key={it.id}
-                className="absolute text-2xl select-none pointer-events-none transform -translate-x-1/2"
-                style={{ left: it.x, top: it.y }}
+                className="absolute text-2xl select-none pointer-events-none transform -translate-x-1/2 -translate-y-1/2 transition-transform duration-75"
+                style={{
+                  left: `${it.xPercent}%`,
+                  top: `${it.yPercent}%`,
+                }}
               >
                 {it.emoji}
               </div>
             ))}
 
-            {/* Player Chef Spatula / Plate */}
+            {/* Player Chef Plate at Bottom */}
             <div
-              className="absolute bottom-4 flex flex-col items-center select-none pointer-events-none transform -translate-x-1/2 transition-all duration-75"
-              style={{ left: plateX }}
+              className="absolute bottom-3 flex flex-col items-center select-none pointer-events-none transform -translate-x-1/2 transition-all duration-75"
+              style={{ left: `${platePercent}%` }}
             >
-              <div className="text-xs font-extrabold bg-indigo-600 text-white px-2 py-0.5 rounded-md shadow-xs mb-1">
-                YOU
+              <div className="text-[9px] font-black bg-amber-400 text-slate-950 px-1.5 py-0.2 rounded-sm shadow-xs mb-0.5 uppercase tracking-wider">
+                CHEF
               </div>
-              <div className="w-20 h-4 bg-slate-800 rounded-full border-2 border-amber-400 shadow-md flex items-center justify-center">
-                <div className="w-10 h-1 bg-white/40 rounded" />
+              <div className="w-16 h-3.5 bg-slate-200 rounded-full border-2 border-amber-400 shadow-lg flex items-center justify-center">
+                <div className="w-8 h-1 bg-slate-400 rounded-full" />
               </div>
             </div>
           </>
         ) : (
-          /* Game Start / Game Over Overlay */
-          <div className="absolute inset-0 bg-slate-950/80 backdrop-blur-xs flex flex-col items-center justify-center text-center p-6 text-white space-y-3">
-            <span className="text-5xl">👨‍🍳</span>
-            <h3 className="font-black text-lg">
+          /* Game Start / Over Overlay */
+          <div className="absolute inset-0 bg-slate-950/85 backdrop-blur-xs flex flex-col items-center justify-center text-center p-5 text-white space-y-2.5">
+            <span className="text-4xl animate-bounce">👨‍🍳</span>
+            <h3 className="font-black text-base text-white">
               {score > 0 ? (lives <= 0 ? 'Game Over!' : 'Paused') : 'Burger Catch Arcade'}
             </h3>
-            <p className="text-xs text-slate-300 leading-relaxed">
-              Use the buttons below to catch buns, patties, and cheese. Dodge bombs! Reach 150 points to unlock a free dessert coupon!
+            <p className="text-[11px] text-slate-300 max-w-xs leading-relaxed">
+              Dodge bombs and catch buns, patties, and cheese. Reach <strong className="text-amber-400">100 points</strong> to unlock 10% OFF dessert!
             </p>
 
             {hasWonCoupon && (
-              <div className="p-2.5 rounded-xl bg-purple-900/80 border border-purple-400 text-purple-200 text-xs font-bold">
+              <div className="p-2 rounded-xl bg-purple-900/90 border border-purple-400 text-purple-200 text-xs font-bold animate-pulse">
                 🎉 Reward Unlocked: Use code <span className="text-amber-300 font-black">DESSERT10</span>
               </div>
             )}
 
             <button
               onClick={startGame}
-              className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 font-black text-sm shadow-lg hover:brightness-110 active:scale-95 transition-all"
+              className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-amber-400 via-orange-500 to-amber-500 text-slate-950 font-black text-xs shadow-lg hover:brightness-110 active:scale-95 transition-all uppercase tracking-wider"
             >
               {score > 0 ? 'Play Again ↻' : 'Start Playing 🎮'}
             </button>
@@ -1366,12 +1287,12 @@ function InteractiveMiniGame({ onDiscountWon }: { onDiscountWon: (coupon: string
         )}
       </div>
 
-      {/* Touch Control Buttons */}
-      <div className="grid grid-cols-2 gap-3 pt-1">
+      {/* Left / Right Move Touch Buttons */}
+      <div className="grid grid-cols-2 gap-2.5 pt-1">
         <button
           onClick={() => movePlate('left')}
           disabled={!isPlaying}
-          className="py-3 bg-slate-100 hover:bg-slate-200 active:bg-indigo-100 active:text-indigo-700 disabled:opacity-40 text-slate-800 font-extrabold text-sm rounded-xl border border-slate-300 flex items-center justify-center gap-2 select-none shadow-2xs"
+          className="py-2.5 bg-slate-100 hover:bg-slate-200 active:bg-indigo-100 active:text-indigo-700 disabled:opacity-40 text-slate-800 font-black text-xs rounded-xl border border-slate-300 flex items-center justify-center gap-1.5 select-none shadow-2xs"
         >
           <span>◀</span>
           <span>MOVE LEFT</span>
@@ -1379,7 +1300,7 @@ function InteractiveMiniGame({ onDiscountWon }: { onDiscountWon: (coupon: string
         <button
           onClick={() => movePlate('right')}
           disabled={!isPlaying}
-          className="py-3 bg-slate-100 hover:bg-slate-200 active:bg-indigo-100 active:text-indigo-700 disabled:opacity-40 text-slate-800 font-extrabold text-sm rounded-xl border border-slate-300 flex items-center justify-center gap-2 select-none shadow-2xs"
+          className="py-2.5 bg-slate-100 hover:bg-slate-200 active:bg-indigo-100 active:text-indigo-700 disabled:opacity-40 text-slate-800 font-black text-xs rounded-xl border border-slate-300 flex items-center justify-center gap-1.5 select-none shadow-2xs"
         >
           <span>MOVE RIGHT</span>
           <span>▶</span>
