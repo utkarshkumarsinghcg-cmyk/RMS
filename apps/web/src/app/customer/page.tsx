@@ -338,29 +338,29 @@ function CustomerTableContent() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 pb-24 font-sans max-w-md mx-auto shadow-2xl relative border-x border-slate-200">
+    <div className="min-h-screen bg-[#FAF7F2] text-[#2B231D] pb-24 font-sans max-w-md mx-auto shadow-2xl relative border-x border-[#EAE3D6]">
       {/* Customer Mobile Verification Modal (Required Before Using App) */}
       {!isPhoneVerified && (
-        <div className="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-sm w-full p-6 space-y-4 shadow-2xl border border-slate-100 animate-in zoom-in-95">
+        <div className="fixed inset-0 z-50 bg-[#1E1915]/85 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl max-w-sm w-full p-6 space-y-4 shadow-2xl border border-[#EDE5D8] animate-in zoom-in-95">
             {/* Header */}
             <div className="text-center space-y-1.5">
-              <div className="w-14 h-14 rounded-2xl bg-gradient-to-tr from-amber-500 via-rose-500 to-indigo-600 flex items-center justify-center text-white text-2xl mx-auto shadow-md">
+              <div className="w-14 h-14 rounded-2xl bg-gradient-to-tr from-[#9A602B] via-[#C87D38] to-[#E3A867] flex items-center justify-center text-white text-2xl mx-auto shadow-md">
                 🍽️
               </div>
-              <h2 className="text-lg font-black text-slate-900 tracking-tight">
+              <h2 className="text-lg font-black text-[#2B231D] tracking-tight">
                 Welcome to Table {selectedTable}
               </h2>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-[#7A6B5D]">
                 The Grand RMS Bistro · 42 Gourmet Way
               </p>
             </div>
 
-            <div className="bg-indigo-50/70 rounded-2xl p-3 border border-indigo-100 text-center">
-              <span className="text-[11px] font-bold text-indigo-900 block">
+            <div className="bg-[#FAF4EC] rounded-2xl p-3 border border-[#EFE3D3] text-center">
+              <span className="text-[11px] font-bold text-[#6D421A] block">
                 📱 Guest Mobile Verification
               </span>
-              <span className="text-[10px] text-indigo-700">
+              <span className="text-[10px] text-[#8C5D30]">
                 Please enter your phone number to access digital ordering & track orders.
               </span>
             </div>
@@ -368,11 +368,11 @@ function CustomerTableContent() {
             {/* Form */}
             <form onSubmit={handleVerifyPhone} className="space-y-3">
               <div>
-                <label className="block text-[11px] font-extrabold text-slate-700 uppercase tracking-wider mb-1">
+                <label className="block text-[11px] font-extrabold text-[#5C4D3E] uppercase tracking-wider mb-1">
                   Mobile Number <span className="text-rose-500">*</span>
                 </label>
-                <div className="flex items-center rounded-xl border border-slate-300 bg-white focus-within:border-indigo-600 focus-within:ring-2 focus-within:ring-indigo-100 transition-all overflow-hidden">
-                  <span className="px-3 py-2.5 bg-slate-100 border-r border-slate-200 text-xs font-black text-slate-700 select-none">
+                <div className="flex items-center rounded-xl border border-[#E5DAC8] bg-white focus-within:border-[#C87D38] focus-within:ring-2 focus-within:ring-[#F5EAE0] transition-all overflow-hidden">
+                  <span className="px-3 py-2.5 bg-[#FAF4EC] border-r border-[#E5DAC8] text-xs font-black text-[#5C4D3E] select-none">
                     🇮🇳 +91
                   </span>
                   <input
@@ -385,7 +385,7 @@ function CustomerTableContent() {
                     }}
                     placeholder="98765 43210"
                     autoFocus
-                    className="w-full px-3 py-2 text-sm font-bold text-slate-900 placeholder:text-slate-400 focus:outline-none"
+                    className="w-full px-3 py-2 text-sm font-bold text-[#2B231D] placeholder:text-[#A09386] focus:outline-none"
                   />
                 </div>
                 {phoneError ? (
@@ -394,7 +394,7 @@ function CustomerTableContent() {
               </div>
 
               <div>
-                <label className="block text-[11px] font-extrabold text-slate-700 uppercase tracking-wider mb-1">
+                <label className="block text-[11px] font-extrabold text-[#5C4D3E] uppercase tracking-wider mb-1">
                   Your Name (Optional)
                 </label>
                 <input
@@ -402,12 +402,12 @@ function CustomerTableContent() {
                   value={customerName}
                   onChange={(e) => setCustomerName(e.target.value)}
                   placeholder="e.g. Rahul Sharma"
-                  className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100 transition-all"
+                  className="w-full px-3 py-2 rounded-xl border border-[#E5DAC8] text-xs font-semibold text-[#2B231D] placeholder:text-[#A09386] focus:outline-none focus:border-[#C87D38] focus:ring-2 focus:ring-[#F5EAE0] transition-all"
                 />
               </div>
 
               <div>
-                <label className="block text-[11px] font-extrabold text-slate-700 uppercase tracking-wider mb-1">
+                <label className="block text-[11px] font-extrabold text-[#5C4D3E] uppercase tracking-wider mb-1">
                   Number of Guests
                 </label>
                 <div className="grid grid-cols-4 gap-2">
@@ -418,8 +418,8 @@ function CustomerTableContent() {
                       onClick={() => setGuestCount(num)}
                       className={`py-1.5 rounded-xl text-xs font-bold transition-all ${
                         guestCount === num
-                          ? 'bg-slate-900 text-white shadow-xs'
-                          : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                          ? 'bg-[#2B231D] text-white shadow-xs'
+                          : 'bg-[#FAF4EC] text-[#5C4D3E] hover:bg-[#F2E8DC]'
                       }`}
                     >
                       {num === 4 ? '4+' : `${num}`}
@@ -431,13 +431,13 @@ function CustomerTableContent() {
               <button
                 type="submit"
                 disabled={customerPhone.length < 10}
-                className="w-full py-3 rounded-xl bg-gradient-to-r from-amber-500 via-orange-600 to-indigo-600 text-white font-black text-xs uppercase tracking-wider shadow-lg shadow-orange-950/20 hover:brightness-110 active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed transition-all mt-1"
+                className="w-full py-3 rounded-xl bg-gradient-to-r from-[#9A602B] via-[#C87D38] to-[#2B231D] text-white font-black text-xs uppercase tracking-wider shadow-lg shadow-orange-950/20 hover:brightness-110 active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed transition-all mt-1"
               >
                 Confirm & Start Dining ➔
               </button>
             </form>
 
-            <p className="text-[10px] text-center text-slate-400">
+            <p className="text-[10px] text-center text-[#8C7E72]">
               🔒 100% spam-free. Used only for your table's live digital bill & food ready alerts.
             </p>
           </div>
@@ -445,37 +445,32 @@ function CustomerTableContent() {
       )}
 
       {/* Top Floating App Bar */}
-      <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200 px-4 py-3 shadow-2xs">
+      <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-[#EAE3D6] px-4 py-3 shadow-[0_2px_8px_rgba(40,30,20,0.03)]">
         <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-amber-500 via-rose-500 to-indigo-600 flex items-center justify-center text-white font-black text-sm shadow-xs">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-[#9A602B] via-[#C87D38] to-[#E3A867] flex items-center justify-center text-white font-black text-sm shadow-xs shrink-0">
               RMS
             </div>
-            <div>
-              <h1 className="text-sm font-extrabold text-slate-900 leading-tight">
+            <div className="min-w-0">
+              <h1 className="text-sm font-extrabold text-[#2B231D] leading-tight truncate">
                 The Grand RMS
               </h1>
-              <div className="flex items-center gap-1.5 text-xs text-slate-500 font-medium">
-                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                <span className="text-slate-800 font-bold">Table {selectedTable}</span>
+              <div className="flex items-center gap-1.5 text-xs text-[#7A6B5D] font-medium whitespace-nowrap">
+                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />
+                <span className="text-[#2B231D] font-extrabold">Table {selectedTable}</span>
                 <span>• Main Floor</span>
-                {customerPhone ? (
-                  <span className="text-[10px] font-bold px-1.5 py-0.2 bg-emerald-100 text-emerald-800 rounded">
-                    +91 {customerPhone.slice(0, 5)}...
-                  </span>
-                ) : null}
               </div>
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 shrink-0">
             {/* Quick Service / Call Waiter Button */}
             <button
               onClick={() => setActiveTab('service')}
-              className="px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 transition-all flex items-center gap-1.5 text-xs font-bold border border-indigo-200 shadow-2xs relative active:scale-95"
-              title="Call Waiter"
+              className="px-3 py-1.5 rounded-xl bg-[#FAF4EC] hover:bg-[#F2E8DC] text-[#7A4B1A] transition-all flex items-center gap-1.5 text-xs font-bold border border-[#E5DAC8] shadow-2xs relative active:scale-95"
+              title="Call Staff"
             >
-              <Bell className="w-3.5 h-3.5 text-indigo-600" />
+              <Bell className="w-3.5 h-3.5 text-[#C87D38]" />
               <span>Call Staff</span>
               <span className="w-2 h-2 bg-rose-500 rounded-full animate-ping" />
             </button>
@@ -483,28 +478,28 @@ function CustomerTableContent() {
         </div>
 
         {/* Operating Restaurant Physical Location & Zone Banner */}
-        <div className="mt-2 py-1.5 px-2.5 bg-slate-100/90 rounded-lg flex items-center justify-between text-[11px] border border-slate-200/90 shadow-2xs">
-          <div className="flex items-center gap-1.5 text-slate-700 min-w-0">
-            <MapPin className="w-3.5 h-3.5 text-rose-500 shrink-0" />
+        <div className="mt-2 py-1.5 px-2.5 bg-[#F5EFEB]/90 rounded-lg flex items-center justify-between text-[11px] border border-[#E8DFD3] shadow-2xs">
+          <div className="flex items-center gap-1.5 text-[#5C4D3E] min-w-0">
+            <MapPin className="w-3.5 h-3.5 text-[#C87D38] shrink-0" />
             <span className="truncate">
               <strong>Downtown Bistro</strong> • 42 Gourmet Way, Floor 1
             </span>
           </div>
-          <span className="shrink-0 px-2 py-0.5 bg-emerald-100 text-emerald-800 rounded-full font-extrabold text-[10px]">
+          <span className="shrink-0 px-2 py-0.5 bg-[#EFE8DD] text-[#6A4418] rounded-full font-extrabold text-[10px]">
             Zone: Main Floor
           </span>
         </div>
 
         {/* Live Order Tracker Banner & Game Invitation */}
         {activeOrdersCount > 0 && (
-          <div className="mt-2.5 p-2 rounded-xl bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-200/80 flex items-center justify-between text-xs animate-in fade-in">
+          <div className="mt-2.5 p-2 rounded-xl bg-gradient-to-r from-[#FFFBF4] to-[#FDF4E7] border border-[#EFE3CE] flex items-center justify-between text-xs animate-in fade-in">
             <div className="flex items-center gap-2">
               <span className="text-lg">🍳</span>
               <div>
-                <span className="font-bold text-amber-950 block leading-tight">
+                <span className="font-bold text-[#3D2817] block leading-tight">
                   Order In Kitchen (ETA ~{orderTimer} mins)
                 </span>
-                <span className="text-[10px] text-amber-700 font-medium">
+                <span className="text-[10px] text-[#8C5D30] font-medium">
                   Chef is cooking your fresh dishes!
                 </span>
               </div>
@@ -512,7 +507,7 @@ function CustomerTableContent() {
 
             <button
               onClick={() => setActiveTab('game')}
-              className="px-2.5 py-1.5 rounded-lg bg-gradient-to-r from-indigo-600 to-purple-600 text-white font-bold text-[11px] shadow-xs flex items-center gap-1 hover:brightness-110 active:scale-95 transition-all"
+              className="px-2.5 py-1.5 rounded-lg bg-gradient-to-r from-[#9A602B] to-[#C87D38] text-white font-bold text-[11px] shadow-xs flex items-center gap-1 hover:brightness-110 active:scale-95 transition-all"
             >
               <Gamepad2 className="w-3.5 h-3.5" />
               <span>Play Game!</span>
@@ -531,13 +526,13 @@ function CustomerTableContent() {
             {/* Search and Veg/Non-Veg Filter */}
             <div className="space-y-2">
               <div className="relative">
-                <Search className="w-4 h-4 absolute left-3 top-3 text-slate-400" />
+                <Search className="w-4 h-4 absolute left-3 top-3 text-[#A09386]" />
                 <input
                   type="text"
                   placeholder="Search burgers, pasta, sushi, drinks..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full text-xs pl-9 pr-4 py-2.5 bg-white border border-slate-200 rounded-xl focus:outline-none focus:border-indigo-500 shadow-2xs"
+                  className="w-full text-xs pl-9 pr-4 py-2.5 bg-white border border-[#E5DAC8] rounded-xl text-[#2B231D] placeholder:text-[#A09386] focus:outline-none focus:border-[#C87D38] shadow-2xs"
                 />
               </div>
 
@@ -547,8 +542,8 @@ function CustomerTableContent() {
                   onClick={() => setDietFilter('all')}
                   className={`px-3 py-1 rounded-full font-bold transition-all ${
                     dietFilter === 'all'
-                      ? 'bg-slate-900 text-white shadow-2xs'
-                      : 'bg-white border border-slate-200 text-slate-600'
+                      ? 'bg-[#2B231D] text-[#FAF7F2] shadow-2xs'
+                      : 'bg-white border border-[#E5DAC8] text-[#6E5F50]'
                   }`}
                 >
                   All Items
@@ -557,8 +552,8 @@ function CustomerTableContent() {
                   onClick={() => setDietFilter('veg')}
                   className={`px-3 py-1 rounded-full font-bold flex items-center gap-1 transition-all ${
                     dietFilter === 'veg'
-                      ? 'bg-emerald-600 text-white shadow-2xs'
-                      : 'bg-white border border-slate-200 text-emerald-700'
+                      ? 'bg-emerald-700 text-white shadow-2xs'
+                      : 'bg-white border border-[#E5DAC8] text-emerald-800'
                   }`}
                 >
                   <span className="w-2 h-2 rounded-full bg-emerald-500 inline-block" />
@@ -568,8 +563,8 @@ function CustomerTableContent() {
                   onClick={() => setDietFilter('non_veg')}
                   className={`px-3 py-1 rounded-full font-bold flex items-center gap-1 transition-all ${
                     dietFilter === 'non_veg'
-                      ? 'bg-rose-600 text-white shadow-2xs'
-                      : 'bg-white border border-slate-200 text-rose-700'
+                      ? 'bg-rose-700 text-white shadow-2xs'
+                      : 'bg-white border border-[#E5DAC8] text-rose-800'
                   }`}
                 >
                   <span className="w-2 h-2 rounded-full bg-rose-500 inline-block" />
@@ -585,8 +580,8 @@ function CustomerTableContent() {
                     onClick={() => setSelectedCategory(cat)}
                     className={`whitespace-nowrap px-3 py-1.5 rounded-xl text-xs font-semibold transition-all ${
                       selectedCategory === cat
-                        ? 'bg-indigo-600 text-white shadow-xs'
-                        : 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-50'
+                        ? 'bg-[#2B231D] text-[#FAF7F2] shadow-xs font-bold'
+                        : 'bg-white text-[#6E5F50] border border-[#E5DAC8] hover:bg-[#FAF4EC]'
                     }`}
                   >
                     {cat}
@@ -602,10 +597,10 @@ function CustomerTableContent() {
                 return (
                   <div
                     key={item.id}
-                    className="bg-white rounded-2xl border border-slate-200/80 p-3 shadow-2xs hover:shadow-md transition-shadow flex gap-3 overflow-hidden group"
+                    className="bg-white rounded-2xl border border-[#EDE5D8] p-3 shadow-[0_2px_8px_rgba(40,30,20,0.04)] hover:shadow-md transition-shadow flex gap-3 overflow-hidden group"
                   >
                     {/* Food Photo with Veg/Non-Veg Badge */}
-                    <div className="relative w-28 h-28 rounded-xl overflow-hidden shrink-0 bg-slate-100">
+                    <div className="relative w-28 h-28 rounded-xl overflow-hidden shrink-0 bg-[#FAF4EC]">
                       <img
                         src={item.imageUrl}
                         alt={item.name}
@@ -627,7 +622,7 @@ function CustomerTableContent() {
                       </div>
 
                       {item.popular && (
-                        <div className="absolute bottom-1.5 left-1.5 bg-amber-500 text-white font-extrabold text-[9px] px-1.5 py-0.5 rounded-md shadow-xs flex items-center gap-0.5">
+                        <div className="absolute bottom-1.5 left-1.5 bg-[#C87D38] text-white font-extrabold text-[9px] px-1.5 py-0.5 rounded-md shadow-xs flex items-center gap-0.5">
                           <Flame className="w-2.5 h-2.5" />
                           <span>BESTSELLER</span>
                         </div>
@@ -637,35 +632,35 @@ function CustomerTableContent() {
                     {/* Dish Details */}
                     <div className="flex-1 flex flex-col justify-between">
                       <div>
-                        <h3 className="font-bold text-sm text-slate-900 leading-tight">
+                        <h3 className="font-bold text-sm text-[#2B231D] leading-tight">
                           {item.name}
                         </h3>
-                        <p className="text-[11px] text-slate-500 line-clamp-2 mt-1 leading-relaxed">
+                        <p className="text-[11px] text-[#7A6B5D] line-clamp-2 mt-1 leading-relaxed">
                           {item.description}
                         </p>
                       </div>
 
-                      <div className="flex items-center gap-3 text-[10px] text-slate-400 font-medium mt-1">
+                      <div className="flex items-center gap-3 text-[10px] text-[#A09386] font-medium mt-1">
                         <span>🔥 {item.calories} kcal</span>
                         <span>⏱️ {item.prepTimeMinutes} mins</span>
                       </div>
 
                       {/* Price and Cart Quantity Control */}
-                      <div className="flex items-center justify-between mt-2 pt-1 border-t border-slate-100">
-                        <span className="font-extrabold text-sm text-slate-900">
+                      <div className="flex items-center justify-between mt-2 pt-1 border-t border-[#F2ECE2]">
+                        <span className="font-extrabold text-sm text-[#2B231D]">
                           ₹{(item.priceInPaise / 100).toFixed(2)}
                         </span>
 
                         {qty === 0 ? (
                           <button
                             onClick={() => updateCart(item.id, 1)}
-                            className="px-3.5 py-1 rounded-lg bg-indigo-50 border border-indigo-200 text-indigo-700 hover:bg-indigo-600 hover:text-white font-bold text-xs transition-all flex items-center gap-1 shadow-2xs"
+                            className="px-3.5 py-1 rounded-lg bg-[#FAF4EC] border border-[#E5DAC8] text-[#7A4B1A] hover:bg-[#C87D38] hover:text-white font-bold text-xs transition-all flex items-center gap-1 shadow-2xs"
                           >
                             <Plus className="w-3.5 h-3.5" />
                             <span>ADD</span>
                           </button>
                         ) : (
-                          <div className="flex items-center gap-2 bg-indigo-600 text-white rounded-lg px-2 py-0.5 shadow-xs">
+                          <div className="flex items-center gap-2 bg-[#2B231D] text-[#FAF7F2] rounded-lg px-2 py-0.5 shadow-xs">
                             <button
                               onClick={() => updateCart(item.id, -1)}
                               className="p-1 hover:bg-white/20 rounded active:scale-90"
@@ -1009,14 +1004,14 @@ function CustomerTableContent() {
       {/* Floating Cart Review Bar */}
       {totalCartCount > 0 && activeTab === 'menu' && (
         <div className="fixed bottom-20 inset-x-0 max-w-md mx-auto px-4 z-40 animate-in slide-in-from-bottom-3">
-          <div className="bg-slate-900 text-white rounded-2xl p-3.5 shadow-2xl flex items-center justify-between border border-slate-800">
+          <div className="bg-[#1F1A16] text-[#FAF7F2] rounded-2xl p-3.5 shadow-2xl flex items-center justify-between border border-[#3A322B]">
             <div>
-              <span className="text-xs text-slate-400 block font-medium">
+              <span className="text-xs text-[#A09386] block font-medium">
                 {totalCartCount} {totalCartCount === 1 ? 'item' : 'items'} added
               </span>
-              <span className="font-extrabold text-sm text-amber-300">
+              <span className="font-extrabold text-sm text-[#F7D08A]">
                 ₹{(cartGrandTotalPaise / 100).toFixed(2)}{' '}
-                <span className="text-[10px] text-slate-400 font-normal">incl. 5% GST</span>
+                <span className="text-[10px] text-[#A09386] font-normal">incl. 5% GST</span>
               </span>
             </div>
 
@@ -1031,7 +1026,7 @@ function CustomerTableContent() {
                 setCart({});
                 setActiveTab('bill');
               }}
-              className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-extrabold text-xs flex items-center gap-1.5 shadow-xs transition-colors"
+              className="px-4 py-2 rounded-xl bg-gradient-to-r from-[#C87D38] to-[#9A602B] hover:brightness-110 text-white font-extrabold text-xs flex items-center gap-1.5 shadow-xs transition-colors"
             >
               <span>Send Order</span>
               <ArrowRight className="w-4 h-4" />
@@ -1042,12 +1037,12 @@ function CustomerTableContent() {
 
       {/* UPI QR Payment Modal */}
       {showQrModal && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in">
-          <div className="bg-white rounded-2xl p-5 max-w-xs w-full text-center space-y-3 shadow-2xl">
-            <h3 className="font-black text-slate-900 text-base">Instant UPI Checkout</h3>
-            <p className="text-xs text-slate-500">Scan with GPay, PhonePe, or Paytm</p>
+        <div className="fixed inset-0 z-50 bg-[#1F1A16]/80 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in">
+          <div className="bg-white rounded-3xl p-5 max-w-xs w-full text-center space-y-3 shadow-2xl border border-[#EDE5D8]">
+            <h3 className="font-black text-[#2B231D] text-base">Instant UPI Checkout</h3>
+            <p className="text-xs text-[#7A6B5D]">Scan with GPay, PhonePe, or Paytm</p>
 
-            <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl inline-block mx-auto">
+            <div className="p-3 bg-[#FAF4EC] border border-[#E5DAC8] rounded-2xl inline-block mx-auto">
               <img
                 src="https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=upi://pay?pa=rmsrestaurant@okaxis&pn=TheGrandRMS&am=530.25&cu=INR"
                 alt="UPI QR Code"
@@ -1055,13 +1050,13 @@ function CustomerTableContent() {
               />
             </div>
 
-            <div className="text-xs font-bold text-slate-700">
-              Amount to Pay: <span className="text-indigo-600 font-extrabold text-sm">₹530.25</span>
+            <div className="text-xs font-bold text-[#5C4D3E]">
+              Amount to Pay: <span className="text-[#C87D38] font-black text-sm">₹530.25</span>
             </div>
 
             <button
               onClick={() => setShowQrModal(false)}
-              className="w-full py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs rounded-xl transition-colors"
+              className="w-full py-2 bg-[#FAF4EC] hover:bg-[#F2E8DC] text-[#5C4D3E] font-bold text-xs rounded-xl transition-colors border border-[#E5DAC8]"
             >
               Close Window
             </button>
@@ -1070,11 +1065,11 @@ function CustomerTableContent() {
       )}
 
       {/* Bottom Thumb Navigation Bar */}
-      <nav className="fixed bottom-0 inset-x-0 max-w-md mx-auto bg-white/95 backdrop-blur-md border-t border-slate-200 px-3 py-2 z-40 flex items-center justify-around shadow-lg">
+      <nav className="fixed bottom-0 inset-x-0 max-w-md mx-auto bg-white/95 backdrop-blur-md border-t border-[#EAE3D6] px-3 py-2 z-40 flex items-center justify-around shadow-lg">
         <button
           onClick={() => setActiveTab('menu')}
           className={`flex flex-col items-center gap-1 py-1 px-3 rounded-xl transition-colors ${
-            activeTab === 'menu' ? 'text-indigo-600 font-extrabold' : 'text-slate-400 font-medium'
+            activeTab === 'menu' ? 'text-[#C87D38] font-black' : 'text-[#8C7E72] font-medium hover:text-[#5C4D3E]'
           }`}
         >
           <Utensils className="w-5 h-5" />
@@ -1084,18 +1079,18 @@ function CustomerTableContent() {
         <button
           onClick={() => setActiveTab('game')}
           className={`flex flex-col items-center gap-1 py-1 px-3 rounded-xl transition-colors relative ${
-            activeTab === 'game' ? 'text-purple-600 font-extrabold' : 'text-slate-400 font-medium'
+            activeTab === 'game' ? 'text-[#9A602B] font-black' : 'text-[#8C7E72] font-medium hover:text-[#5C4D3E]'
           }`}
         >
           <Gamepad2 className="w-5 h-5" />
           <span className="text-[10px]">Game</span>
-          <span className="absolute 1 top-0 right-2 w-2 h-2 rounded-full bg-amber-400 animate-ping" />
+          <span className="absolute top-0 right-2 w-2 h-2 rounded-full bg-[#C87D38] animate-ping" />
         </button>
 
         <button
           onClick={() => setActiveTab('bill')}
           className={`flex flex-col items-center gap-1 py-1 px-3 rounded-xl transition-colors ${
-            activeTab === 'bill' ? 'text-indigo-600 font-extrabold' : 'text-slate-400 font-medium'
+            activeTab === 'bill' ? 'text-[#C87D38] font-black' : 'text-[#8C7E72] font-medium hover:text-[#5C4D3E]'
           }`}
         >
           <Receipt className="w-5 h-5" />
@@ -1105,7 +1100,7 @@ function CustomerTableContent() {
         <button
           onClick={() => setActiveTab('service')}
           className={`flex flex-col items-center gap-1 py-1 px-3 rounded-xl transition-colors ${
-            activeTab === 'service' ? 'text-indigo-600 font-extrabold' : 'text-slate-400 font-medium'
+            activeTab === 'service' ? 'text-[#C87D38] font-black' : 'text-[#8C7E72] font-medium hover:text-[#5C4D3E]'
           }`}
         >
           <Bell className="w-5 h-5" />

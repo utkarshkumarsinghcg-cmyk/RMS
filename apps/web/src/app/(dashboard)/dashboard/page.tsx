@@ -128,7 +128,7 @@ export default function DashboardPage() {
           <Link href="/kitchen" target="_blank">
             <Button variant="primary" size="sm" className="bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-600 hover:to-orange-700 text-white font-extrabold shadow-sm">
               <ChefHat className="w-4 h-4 mr-1.5" />
-              Kitchen TV (No Login) ↗
+              Live Kitchen Screen (KDS) ↗
             </Button>
           </Link>
 
@@ -296,8 +296,8 @@ export default function DashboardPage() {
                 <ChefHat className="w-5 h-5" />
               </div>
               <div>
-                <h3 className="font-bold text-slate-900">Kitchen Display (No Login)</h3>
-                <p className="text-xs text-slate-500">Standalone wall monitor mode</p>
+                <h3 className="font-bold text-slate-900">Kitchen Display System</h3>
+                <p className="text-xs text-slate-500">Live order prep & station dispatch</p>
               </div>
             </div>
             <ExternalLink className="w-4 h-4 text-slate-400 group-hover:text-orange-600 transition-colors" />
@@ -405,7 +405,7 @@ export default function DashboardPage() {
               name: 'Chef Marco Rossi',
               role: 'Head Chef',
               email: 'chef@rms.com',
-              photoUrl: 'https://images.unsplash.com/photo-1583394838336-acd977736f90?w=400&auto=format&fit=crop&q=80',
+              photoUrl: 'https://images.unsplash.com/photo-1577219491135-ce391730fb2c?w=400&auto=format&fit=crop&q=80',
               punchTime: 'Today · 03:30 PM',
               address: '42 Gourmet Way, Kitchen Annex',
               coords: '19.0761° N, 72.8775° E (Accuracy: 5m)',

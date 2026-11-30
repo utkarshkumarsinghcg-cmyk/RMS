@@ -59,7 +59,6 @@ export const navigationConfig: NavSection[] = [
         href: '/kitchen',
         icon: ChefHat,
         module: 'restaurant',
-        badge: 'No Login',
       },
       {
         title: 'Orders & Takeaways',
@@ -74,13 +73,6 @@ export const navigationConfig: NavSection[] = [
         icon: Layers,
         module: 'restaurant',
         requiredPermission: Permissions.MENU_VIEW,
-      },
-      {
-        title: 'Customer Table QR',
-        href: '/customer',
-        icon: QrCode,
-        module: 'restaurant',
-        badge: 'Guest App',
       },
     ],
   },

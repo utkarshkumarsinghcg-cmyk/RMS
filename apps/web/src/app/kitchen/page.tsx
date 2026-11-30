@@ -310,7 +310,7 @@ function KitchenKdsContent() {
               </span>
             </div>
             <p className="text-xs text-slate-400 font-medium">
-              Commercial Order Feed · Zero Login Wall Display
+              Commercial Kitchen Production Feed · Live KOT Screen
             </p>
           </div>
         </div>
@@ -343,15 +343,6 @@ function KitchenKdsContent() {
           >
             {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
           </button>
-
-          {/* Link to Manager Portal */}
-          <Link
-            href="/dashboard"
-            className="hidden md:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 text-xs font-bold transition-colors"
-          >
-            <span>Manager Portal</span>
-            <ExternalLink className="w-3.5 h-3.5 text-slate-400" />
-          </Link>
         </div>
       </header>
 
