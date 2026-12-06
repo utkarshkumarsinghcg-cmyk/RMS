@@ -1,361 +1,268 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
-import { Table, Column } from '@/components/ui/Table';
 import { Modal } from '@/components/ui/Modal';
+import { Table, Column } from '@/components/ui/Table';
+import { ErrorState } from '@/components/ui/ErrorState';
 import { useToast } from '@/components/ui/Toast';
+import { apiFetch, formatPaise } from '@/lib/api';
+import { useAuth } from '@/context/AuthContext';
+import { InvoiceStatus, PaymentMethod } from '@rms/constants';
 import {
-  Receipt,
   Search,
-  Filter,
+  CheckCircle2,
+  Clock,
   CreditCard,
   Banknote,
-  QrCode,
-  CheckCircle2,
-  AlertCircle,
-  Clock,
-  Printer,
+  Smartphone,
   RotateCcw,
-  ShieldAlert,
-  ArrowRight,
-  Plus,
+  RefreshCw,
+  FileText,
 } from 'lucide-react';
-import { InvoiceStatus, PaymentMethod } from '@rms/constants';
-
-interface InvoiceLine {
-  name: string;
-  quantity: number;
-  priceInPaise: number;
-  modifiers?: string[];
-  lineTotalInPaise: number;
-}
 
 interface PaymentRecord {
   id: string;
   method: PaymentMethod;
-  amountInPaise: number;
+  amount: number;
+  status: string;
   reference?: string;
   createdAt: string;
 }
 
-interface InvoiceDetail {
+interface InvoiceRecord {
   id: string;
+  orderId: string;
   invoiceNumber: string;
-  orderNumber: string;
-  tableName: string;
   customerName?: string;
   customerPhone?: string;
-  items: InvoiceLine[];
-  subtotalInPaise: number;
-  taxInPaise: number;
-  serviceChargeInPaise: number;
-  discountInPaise: number;
-  grandTotalInPaise: number;
-  paidAmountInPaise: number;
+  items: {
+    nameSnapshot: string;
+    quantity: number;
+    lineTotal: number;
+  }[];
+  subtotal: number;
+  taxTotal: number;
+  serviceCharge: number;
+  discountTotal: number;
+  grandTotal: number;
+  paidAmount: number;
   status: InvoiceStatus;
   issuedAt: string;
   settledAt?: string;
-  payments: PaymentRecord[];
+  payments?: PaymentRecord[];
+  refunds?: { id: string; paymentId: string; amount: number; reason: string; createdAt: string }[];
 }
 
-const mockInvoices: InvoiceDetail[] = [
-  {
-    id: 'inv-1',
-    invoiceNumber: 'INV-MUM-202611-001',
-    orderNumber: 'ORD-MUM-839101',
-    tableName: 'Table T-02',
-    customerName: 'Aarav Sharma',
-    customerPhone: '+91 98765 43210',
-    items: [
-      {
-        name: 'Paneer Butter Masala',
-        quantity: 2,
-        priceInPaise: 38000,
-        modifiers: ['Medium Spicy'],
-        lineTotalInPaise: 76000,
-      },
-      {
-        name: 'Garlic Butter Naan',
-        quantity: 4,
-        priceInPaise: 6000,
-        modifiers: ['Crispy'],
-        lineTotalInPaise: 24000,
-      },
-    ],
-    subtotalInPaise: 100000,
-    taxInPaise: 5000,
-    serviceChargeInPaise: 0,
-    discountInPaise: 0,
-    grandTotalInPaise: 105000,
-    paidAmountInPaise: 105000,
-    status: InvoiceStatus.PAID,
-    issuedAt: '25 mins ago',
-    settledAt: '20 mins ago',
-    payments: [
-      {
-        id: 'pay-1',
-        method: PaymentMethod.UPI,
-        amountInPaise: 105000,
-        reference: 'UPI-REF-99218274',
-        createdAt: '20 mins ago',
-      },
-    ],
-  },
-  {
-    id: 'inv-2',
-    invoiceNumber: 'INV-MUM-202611-002',
-    orderNumber: 'ORD-MUM-839102',
-    tableName: 'Table T-06',
-    customerName: 'Priya Patel',
-    items: [
-      {
-        name: 'Crispy Corn & Water Chestnut',
-        quantity: 1,
-        priceInPaise: 24000,
-        modifiers: ['Spicy'],
-        lineTotalInPaise: 24000,
-      },
-      {
-        name: 'Dal Makhani',
-        quantity: 1,
-        priceInPaise: 32000,
-        lineTotalInPaise: 32000,
-      },
-      {
-        name: 'Garlic Butter Naan',
-        quantity: 2,
-        priceInPaise: 6000,
-        lineTotalInPaise: 12000,
-      },
-    ],
-    subtotalInPaise: 68000,
-    taxInPaise: 3400,
-    serviceChargeInPaise: 0,
-    discountInPaise: 0,
-    grandTotalInPaise: 71400,
-    paidAmountInPaise: 40000,
-    status: InvoiceStatus.PARTIALLY_PAID,
-    issuedAt: '12 mins ago',
-    payments: [
-      {
-        id: 'pay-2',
-        method: PaymentMethod.CASH,
-        amountInPaise: 40000,
-        reference: 'Cash Drawer #1',
-        createdAt: '10 mins ago',
-      },
-    ],
-  },
-  {
-    id: 'inv-3',
-    invoiceNumber: 'INV-MUM-202611-003',
-    orderNumber: 'ORD-MUM-839103',
-    tableName: 'Takeaway Counter',
-    customerName: 'Rohan Mehra',
-    items: [
-      {
-        name: 'Paneer Butter Masala',
-        quantity: 1,
-        priceInPaise: 38000,
-        lineTotalInPaise: 38000,
-      },
-      {
-        name: 'Gulab Jamun with Ice Cream',
-        quantity: 2,
-        priceInPaise: 15000,
-        lineTotalInPaise: 30000,
-      },
-    ],
-    subtotalInPaise: 68000,
-    taxInPaise: 3400,
-    serviceChargeInPaise: 0,
-    discountInPaise: 0,
-    grandTotalInPaise: 71400,
-    paidAmountInPaise: 0,
-    status: InvoiceStatus.PENDING,
-    issuedAt: '4 mins ago',
-    payments: [],
-  },
-];
-
 export default function InvoicesPage() {
-  const [invoices, setInvoices] = useState<InvoiceDetail[]>(mockInvoices);
+  const { activeBranch } = useAuth();
+  const { toast } = useToast();
+
+  const [invoices, setInvoices] = useState<InvoiceRecord[]>([]);
   const [search, setSearch] = useState('');
-  const [statusFilter, setStatusFilter] = useState<string>('all');
-  const [selectedInvoice, setSelectedInvoice] = useState<InvoiceDetail | null>(null);
+  const [statusFilter, setStatusFilter] = useState('all');
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const [selectedInvoice, setSelectedInvoice] = useState<InvoiceRecord | null>(null);
   const [paymentModalOpen, setPaymentModalOpen] = useState(false);
   const [receiptModalOpen, setReceiptModalOpen] = useState(false);
   const [refundModalOpen, setRefundModalOpen] = useState(false);
 
-  // Payment form states
-  const [selectedMethod, setSelectedMethod] = useState<PaymentMethod>(PaymentMethod.CASH);
-  const [paymentAmountRupees, setPaymentAmountRupees] = useState<string>('');
-  const [paymentRef, setPaymentRef] = useState<string>('');
+  const [selectedMethod, setSelectedMethod] = useState<PaymentMethod>(PaymentMethod.UPI);
+  const [paymentAmountRupees, setPaymentAmountRupees] = useState('');
+  const [paymentRef, setPaymentRef] = useState('');
 
-  // Refund form states
-  const [refundAmountRupees, setRefundAmountRupees] = useState<string>('');
-  const [refundReason, setRefundReason] = useState<string>('');
+  const [refundPaymentId, setRefundPaymentId] = useState('');
+  const [refundAmountRupees, setRefundAmountRupees] = useState('');
+  const [refundReason, setRefundReason] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const { toast } = useToast();
+  const loadInvoices = useCallback(async () => {
+    setIsLoading(true);
+    setError(null);
+    try {
+      const params = new URLSearchParams({ limit: '50' });
+      if (statusFilter !== 'all') params.set('status', statusFilter);
+      if (search.trim()) params.set('search', search.trim());
+      const res = await apiFetch<{ invoices: InvoiceRecord[] }>(`/invoices?${params.toString()}`);
+      setInvoices(res?.invoices || []);
+    } catch (err: any) {
+      setError(err?.message || 'Unable to load invoices');
+    } finally {
+      setIsLoading(false);
+    }
+  }, [statusFilter, search, activeBranch?.id]);
 
-  const filteredInvoices = invoices.filter((inv) => {
-    const matchesSearch =
-      inv.invoiceNumber.toLowerCase().includes(search.toLowerCase()) ||
-      inv.orderNumber.toLowerCase().includes(search.toLowerCase()) ||
-      (inv.customerName && inv.customerName.toLowerCase().includes(search.toLowerCase()));
+  useEffect(() => {
+    loadInvoices();
+  }, [loadInvoices]);
 
-    const matchesStatus = statusFilter === 'all' || inv.status === statusFilter;
+  const fetchFullInvoice = async (id: string) => {
+    const detail = await apiFetch<InvoiceRecord>(`/invoices/${id}`);
+    setSelectedInvoice(detail);
+    return detail;
+  };
 
-    return matchesSearch && matchesStatus;
-  });
-
-  const totalSettledPaise = invoices
-    .filter((inv) => inv.status === InvoiceStatus.PAID)
-    .reduce((acc, curr) => acc + curr.paidAmountInPaise, 0);
-
-  const totalPendingPaise = invoices
-    .filter((inv) => inv.status !== InvoiceStatus.PAID && inv.status !== InvoiceStatus.VOIDED)
-    .reduce((acc, curr) => acc + (curr.grandTotalInPaise - curr.paidAmountInPaise), 0);
-
-  const openPaymentModal = (invoice: InvoiceDetail) => {
+  const openPaymentModal = async (invoice: InvoiceRecord) => {
     setSelectedInvoice(invoice);
-    const remaining = (invoice.grandTotalInPaise - invoice.paidAmountInPaise) / 100;
-    setPaymentAmountRupees(remaining > 0 ? remaining.toString() : '0');
+    const remaining = Math.max(0, invoice.grandTotal - invoice.paidAmount);
+    setPaymentAmountRupees((remaining / 100).toFixed(2));
     setPaymentRef('');
     setPaymentModalOpen(true);
   };
 
-  const handleRecordPayment = () => {
-    if (!selectedInvoice) return;
-    const amountInPaise = Math.round(parseFloat(paymentAmountRupees || '0') * 100);
-    const remaining = selectedInvoice.grandTotalInPaise - selectedInvoice.paidAmountInPaise;
-
-    if (isNaN(amountInPaise) || amountInPaise <= 0) {
-      toast({
-        type: 'error',
-        title: 'Invalid Amount',
-        message: 'Payment amount must be greater than zero.',
-      });
-      return;
+  const openReceiptModal = async (invoice: InvoiceRecord) => {
+    try {
+      await fetchFullInvoice(invoice.id);
+      setReceiptModalOpen(true);
+    } catch (err: any) {
+      toast({ type: 'error', title: 'Error', message: err?.message || 'Failed to load invoice details' });
     }
-
-    if (amountInPaise > remaining) {
-      toast({
-        type: 'error',
-        title: 'Amount Exceeds Balance',
-        message: `Maximum remaining balance is ₹${(remaining / 100).toFixed(2)}.`,
-      });
-      return;
-    }
-
-    const newPayment: PaymentRecord = {
-      id: `pay-${Date.now().toString().slice(-4)}`,
-      method: selectedMethod,
-      amountInPaise,
-      reference: paymentRef || `${selectedMethod.toUpperCase()} Settlement`,
-      createdAt: 'Just now',
-    };
-
-    const newPaidAmount = selectedInvoice.paidAmountInPaise + amountInPaise;
-    const isSettled = newPaidAmount >= selectedInvoice.grandTotalInPaise;
-
-    const updatedInvoice: InvoiceDetail = {
-      ...selectedInvoice,
-      paidAmountInPaise: newPaidAmount,
-      status: isSettled ? InvoiceStatus.PAID : InvoiceStatus.PARTIALLY_PAID,
-      settledAt: isSettled ? 'Just now' : undefined,
-      payments: [...selectedInvoice.payments, newPayment],
-    };
-
-    setInvoices((prev) => prev.map((inv) => (inv.id === selectedInvoice.id ? updatedInvoice : inv)));
-    setSelectedInvoice(updatedInvoice);
-    setPaymentModalOpen(false);
-
-    toast({
-      type: 'success',
-      title: isSettled ? 'Invoice Fully Settled' : 'Partial Payment Recorded',
-      message: `Recorded ₹${(amountInPaise / 100).toFixed(2)} via ${selectedMethod.toUpperCase()}`,
-    });
   };
 
-  const handleRefund = () => {
-    if (!selectedInvoice) return;
-    const amountInPaise = Math.round(parseFloat(refundAmountRupees || '0') * 100);
-
-    if (isNaN(amountInPaise) || amountInPaise <= 0) {
-      toast({
-        type: 'error',
-        title: 'Invalid Amount',
-        message: 'Refund amount must be greater than zero.',
-      });
-      return;
+  const openRefundModal = async (invoice: InvoiceRecord) => {
+    try {
+      const detail = await fetchFullInvoice(invoice.id);
+      const firstPayment = detail.payments?.[0];
+      if (!firstPayment) {
+        toast({
+          type: 'warning',
+          title: 'No Payments Found',
+          message: 'Record a payment before issuing a refund.',
+        });
+        return;
+      }
+      setRefundPaymentId(firstPayment.id);
+      setRefundAmountRupees((Math.min(firstPayment.amount, detail.paidAmount) / 100).toFixed(2));
+      setRefundReason('');
+      setRefundModalOpen(true);
+    } catch (err: any) {
+      toast({ type: 'error', title: 'Error', message: err?.message || 'Failed to load payments' });
     }
-
-    if (!refundReason.trim()) {
-      toast({
-        type: 'error',
-        title: 'Reason Required (Rule #8)',
-        message: 'Audit log policy mandates a reason for all financial refunds.',
-      });
-      return;
-    }
-
-    const updatedPaid = Math.max(0, selectedInvoice.paidAmountInPaise - amountInPaise);
-    const updatedInvoice: InvoiceDetail = {
-      ...selectedInvoice,
-      paidAmountInPaise: updatedPaid,
-      status: updatedPaid === 0 ? InvoiceStatus.REFUNDED : InvoiceStatus.PARTIALLY_PAID,
-    };
-
-    setInvoices((prev) => prev.map((inv) => (inv.id === selectedInvoice.id ? updatedInvoice : inv)));
-    setSelectedInvoice(updatedInvoice);
-    setRefundModalOpen(false);
-
-    toast({
-      type: 'info',
-      title: 'Refund Executed & Audited',
-      message: `Refund of ₹${(amountInPaise / 100).toFixed(2)} logged with reason: "${refundReason}"`,
-    });
   };
 
-  const columns: Column<InvoiceDetail>[] = [
+  const handleRecordPayment = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedInvoice) return;
+    const amountPaise = Math.round(Number(paymentAmountRupees) * 100);
+    if (!Number.isFinite(amountPaise) || amountPaise <= 0) {
+      toast({ type: 'error', title: 'Invalid Amount', message: 'Enter a valid amount greater than ₹0.00' });
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      await apiFetch(`/invoices/${selectedInvoice.id}/payments`, {
+        method: 'POST',
+        body: JSON.stringify({
+          method: selectedMethod,
+          amount: amountPaise,
+          reference: paymentRef.trim() || undefined,
+          idempotencyKey: `pay-${selectedInvoice.id}-${Date.now()}`,
+        }),
+      });
+      setPaymentModalOpen(false);
+      await loadInvoices();
+      toast({
+        type: 'success',
+        title: 'Payment Recorded',
+        message: `${formatPaise(amountPaise)} settled via ${selectedMethod.toUpperCase()}`,
+      });
+    } catch (err: any) {
+      toast({ type: 'error', title: 'Payment Failed', message: err?.message || 'Unable to record payment' });
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleRefund = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedInvoice || !refundPaymentId) return;
+    const amountPaise = Math.round(Number(refundAmountRupees) * 100);
+    if (!Number.isFinite(amountPaise) || amountPaise <= 0) {
+      toast({ type: 'error', title: 'Invalid Refund Amount', message: 'Enter a positive refund amount' });
+      return;
+    }
+    if (refundReason.trim().length < 5) {
+      toast({ type: 'error', title: 'Reason Required', message: 'Audit policy requires at least 5 characters.' });
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      await apiFetch(`/invoices/${selectedInvoice.id}/refunds`, {
+        method: 'POST',
+        body: JSON.stringify({
+          paymentId: refundPaymentId,
+          amount: amountPaise,
+          reason: refundReason.trim(),
+          idempotencyKey: `ref-${selectedInvoice.id}-${Date.now()}`,
+        }),
+      });
+      setRefundModalOpen(false);
+      await loadInvoices();
+      toast({
+        type: 'success',
+        title: 'Refund Logged',
+        message: `Counter-entry refund of ${formatPaise(amountPaise)} recorded.`,
+      });
+    } catch (err: any) {
+      toast({ type: 'error', title: 'Refund Failed', message: err?.message || 'Unable to process refund' });
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const totalSettledPaise = invoices
+    .filter((inv) => inv.status === InvoiceStatus.PAID)
+    .reduce((acc, inv) => acc + inv.paidAmount, 0);
+
+  const totalPendingPaise = invoices
+    .filter((inv) => inv.status === InvoiceStatus.PENDING || inv.status === InvoiceStatus.PARTIALLY_PAID)
+    .reduce((acc, inv) => acc + Math.max(0, inv.grandTotal - inv.paidAmount), 0);
+
+  const statusBadge = (status: InvoiceStatus) => {
+    const styles: Record<string, string> = {
+      [InvoiceStatus.PAID]: 'bg-emerald-100 text-emerald-800',
+      [InvoiceStatus.PARTIALLY_PAID]: 'bg-amber-100 text-amber-800',
+      [InvoiceStatus.PENDING]: 'bg-blue-100 text-blue-800',
+      [InvoiceStatus.REFUNDED]: 'bg-rose-100 text-rose-800',
+      [InvoiceStatus.VOIDED]: 'bg-slate-200 text-slate-700',
+    };
+    return (
+      <span className={`px-2 py-0.5 rounded-full text-xs font-bold uppercase ${styles[status] || 'bg-slate-100'}`}>
+        {status.replace(/_/g, ' ')}
+      </span>
+    );
+  };
+
+  const columns: Column<InvoiceRecord>[] = [
     {
       key: 'invoiceNumber',
       header: 'Invoice #',
       render: (row) => (
         <div>
           <span className="font-mono font-bold text-slate-900">{row.invoiceNumber}</span>
-          <p className="text-xs text-slate-500 font-mono">{row.orderNumber}</p>
+          <p className="text-xs text-slate-500">{row.customerName || 'Walk-in Guest'}</p>
         </div>
       ),
     },
     {
-      key: 'tableName',
-      header: 'Table / Source',
-      render: (row) => (
-        <div>
-          <span className="font-semibold text-slate-800">{row.tableName}</span>
-          {row.customerName && <p className="text-xs text-slate-500">{row.customerName}</p>}
-        </div>
-      ),
+      key: 'grandTotal',
+      header: 'Grand Total',
+      render: (row) => <span className="font-bold text-slate-900">{formatPaise(row.grandTotal)}</span>,
     },
     {
-      key: 'grandTotalInPaise',
-      header: 'Amount / Balance',
+      key: 'paidAmount',
+      header: 'Paid / Due',
       render: (row) => {
-        const remaining = row.grandTotalInPaise - row.paidAmountInPaise;
+        const due = Math.max(0, row.grandTotal - row.paidAmount);
         return (
-          <div>
-            <span className="font-bold text-slate-900">₹{(row.grandTotalInPaise / 100).toFixed(2)}</span>
-            {remaining > 0 ? (
-              <p className="text-xs text-amber-600 font-semibold">
-                ₹{(remaining / 100).toFixed(2)} due
-              </p>
-            ) : (
-              <p className="text-xs text-emerald-600 font-semibold">Paid in full</p>
-            )}
+          <div className="text-xs">
+            <div className="font-semibold text-emerald-700">Paid: {formatPaise(row.paidAmount)}</div>
+            {due > 0 && <div className="text-amber-700 font-medium">Due: {formatPaise(due)}</div>}
           </div>
         );
       },
@@ -363,77 +270,27 @@ export default function InvoicesPage() {
     {
       key: 'status',
       header: 'Status',
-      render: (row) => {
-        switch (row.status) {
-          case InvoiceStatus.PAID:
-            return (
-              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
-                <CheckCircle2 className="w-3 h-3 text-emerald-600" /> Settled
-              </span>
-            );
-          case InvoiceStatus.PARTIALLY_PAID:
-            return (
-              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800 border border-amber-200">
-                <Clock className="w-3 h-3 text-amber-600" /> Partial Paid
-              </span>
-            );
-          case InvoiceStatus.PENDING:
-            return (
-              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-blue-100 text-blue-800 border border-blue-200">
-                <Clock className="w-3 h-3 text-blue-600" /> Bill Requested
-              </span>
-            );
-          case InvoiceStatus.REFUNDED:
-            return (
-              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-purple-100 text-purple-800 border border-purple-200">
-                <RotateCcw className="w-3 h-3 text-purple-600" /> Refunded
-              </span>
-            );
-          default:
-            return (
-              <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-slate-100 text-slate-600">
-                {row.status}
-              </span>
-            );
-        }
-      },
-    },
-    {
-      key: 'issuedAt',
-      header: 'Timeline',
-      render: (row) => (
-        <div className="text-xs text-slate-500">
-          <p>Issued: {row.issuedAt}</p>
-          {row.settledAt && <p className="text-emerald-700 font-medium">Settled: {row.settledAt}</p>}
-        </div>
-      ),
+      render: (row) => statusBadge(row.status),
     },
     {
       key: 'id',
-      header: 'Action',
+      header: 'Actions',
+      className: 'text-right',
       render: (row) => (
-        <div className="flex items-center gap-2">
-          {row.status !== InvoiceStatus.PAID && row.status !== InvoiceStatus.REFUNDED ? (
-            <Button
-              size="sm"
-              variant="primary"
-              className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold h-9 text-xs"
-              onClick={() => openPaymentModal(row)}
-            >
-              Collect Payment
+        <div className="flex items-center justify-end gap-2">
+          <Button variant="outline" size="sm" onClick={() => openReceiptModal(row)}>
+            <FileText className="w-3.5 h-3.5 mr-1" />
+            Receipt
+          </Button>
+          {(row.status === InvoiceStatus.PENDING || row.status === InvoiceStatus.PARTIALLY_PAID) && (
+            <Button variant="primary" size="sm" onClick={() => openPaymentModal(row)}>
+              Collect Pay
             </Button>
-          ) : (
-            <Button
-              size="sm"
-              variant="outline"
-              className="border-slate-300 text-slate-700 hover:bg-slate-50 h-9 text-xs"
-              onClick={() => {
-                setSelectedInvoice(row);
-                setReceiptModalOpen(true);
-              }}
-            >
-              <Printer className="w-3.5 h-3.5 mr-1" />
-              Receipt
+          )}
+          {row.paidAmount > 0 && (
+            <Button variant="outline" size="sm" onClick={() => openRefundModal(row)}>
+              <RotateCcw className="w-3.5 h-3.5 mr-1" />
+              Refund
             </Button>
           )}
         </div>
@@ -442,384 +299,224 @@ export default function InvoicesPage() {
   ];
 
   return (
-    <div className="space-y-6">
-      {/* Top Header */}
+    <div className="space-y-6 pb-12">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2">
-            <h1 className="text-2xl font-bold text-slate-900">Invoices & Settlement</h1>
-            <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-brand-50 text-brand-700 border border-brand-200">
-              Gate 2 Milestone
-            </span>
-          </div>
-          <p className="text-sm text-slate-500 mt-1">
-            Immutable financial records, split & partial payments, and cashier checkout (FR-BILL-01 / FR-BILL-02).
+          <h1 className="text-2xl font-bold text-slate-900">Invoices &amp; Settlements</h1>
+          <p className="text-sm text-slate-500">
+            Immutable integer-paise invoices, split payment collection &amp; audited refunds.
           </p>
         </div>
+        <Button variant="outline" size="sm" onClick={loadInvoices} disabled={isLoading}>
+          <RefreshCw className={`w-4 h-4 mr-1.5 ${isLoading ? 'animate-spin' : ''}`} />
+          Refresh
+        </Button>
       </div>
 
-      {/* KPI Summary Cards */}
+      {/* Summary KPIs */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
-          <span className="text-xs font-bold uppercase tracking-wider text-slate-500">Total Settled Today</span>
-          <div className="mt-2 flex items-baseline gap-2">
-            <span className="text-2xl font-extrabold text-emerald-600">
-              ₹{(totalSettledPaise / 100).toFixed(2)}
-            </span>
-            <span className="text-xs text-slate-400">authoritative</span>
-          </div>
+        <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
+          <p className="text-xs font-semibold text-slate-500 uppercase">Settled Revenue</p>
+          <p className="text-2xl font-bold text-emerald-700 mt-1">{formatPaise(totalSettledPaise)}</p>
         </div>
-
-        <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
-          <span className="text-xs font-bold uppercase tracking-wider text-slate-500">Pending Receivables</span>
-          <div className="mt-2 flex items-baseline gap-2">
-            <span className="text-2xl font-extrabold text-amber-600">
-              ₹{(totalPendingPaise / 100).toFixed(2)}
-            </span>
-            <span className="text-xs text-slate-400">due at register</span>
-          </div>
+        <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
+          <p className="text-xs font-semibold text-slate-500 uppercase">Pending Collection</p>
+          <p className="text-2xl font-bold text-amber-600 mt-1">{formatPaise(totalPendingPaise)}</p>
         </div>
-
-        <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
-          <span className="text-xs font-bold uppercase tracking-wider text-slate-500">Total Invoices</span>
-          <div className="mt-2 flex items-baseline gap-2">
-            <span className="text-2xl font-extrabold text-slate-900">{invoices.length}</span>
-            <span className="text-xs text-emerald-600 font-semibold">
-              {invoices.filter((i) => i.status === InvoiceStatus.PAID).length} Settled
-            </span>
-          </div>
+        <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
+          <p className="text-xs font-semibold text-slate-500 uppercase">Invoices Listed</p>
+          <p className="text-2xl font-bold text-slate-900 mt-1">{invoices.length}</p>
         </div>
       </div>
 
-      {/* Filters & Search Toolbar */}
-      <div className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-white p-3 rounded-xl border border-slate-200 shadow-sm">
-        <div className="relative w-full sm:w-80">
-          <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-          <Input
-            placeholder="Search invoice #, order, customer..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="pl-9 h-10 text-sm"
-          />
-        </div>
-
-        {/* Status Filter Tabs */}
-        <div className="flex items-center gap-1.5 overflow-x-auto w-full sm:w-auto">
-          {['all', InvoiceStatus.PENDING, InvoiceStatus.PARTIALLY_PAID, InvoiceStatus.PAID].map((st) => (
+      {/* Search & Status Filters */}
+      <div className="bg-white p-4 rounded-xl border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="flex items-center gap-1.5 flex-wrap">
+          {['all', InvoiceStatus.PENDING, InvoiceStatus.PARTIALLY_PAID, InvoiceStatus.PAID, InvoiceStatus.REFUNDED].map((st) => (
             <button
               key={st}
+              type="button"
               onClick={() => setStatusFilter(st)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold capitalize transition-colors whitespace-nowrap ${
-                statusFilter === st
-                  ? 'bg-slate-900 text-white shadow-sm'
-                  : 'text-slate-600 hover:bg-slate-100'
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold capitalize transition-colors ${
+                statusFilter === st ? 'bg-brand-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
               }`}
             >
-              {st === 'all' ? 'All Invoices' : st.replace('_', ' ')}
+              {st === 'all' ? 'All' : st.replace(/_/g, ' ')}
             </button>
           ))}
         </div>
+        <div className="w-full sm:w-64">
+          <Input
+            placeholder="Search invoice # or guest..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            leftIcon={<Search className="w-4 h-4" />}
+          />
+        </div>
       </div>
 
-      {/* Invoices Table */}
-      <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+      {error ? (
+        <ErrorState title="Could not load invoices" message={error} onRetry={loadInvoices} />
+      ) : (
         <Table
           columns={columns}
-          data={filteredInvoices}
+          data={invoices}
+          isLoading={isLoading}
           emptyTitle="No invoices found"
-          emptyDescription="Orders checked out at the register will appear here."
+          emptyDescription="Checkout an active order to generate an immutable invoice."
         />
-      </div>
-
-      {/* Collect Payment Modal (FR-BILL-02: Cash, Card, UPI, Split Payment) */}
-      {selectedInvoice && (
-        <Modal
-          isOpen={paymentModalOpen}
-          onClose={() => setPaymentModalOpen(false)}
-          title={`Settle Bill: ${selectedInvoice.invoiceNumber}`}
-          description={`Order ${selectedInvoice.orderNumber} • ${selectedInvoice.tableName}`}
-        >
-          <div className="space-y-5">
-            {/* Balance Overview */}
-            <div className="bg-slate-50 p-4 rounded-xl border border-slate-200">
-              <div className="flex items-center justify-between text-sm">
-                <span className="text-slate-500 font-medium">Grand Total</span>
-                <span className="font-extrabold text-slate-900 text-base">
-                  ₹{(selectedInvoice.grandTotalInPaise / 100).toFixed(2)}
-                </span>
-              </div>
-              <div className="flex items-center justify-between text-sm mt-1">
-                <span className="text-slate-500 font-medium">Already Paid</span>
-                <span className="font-bold text-emerald-600">
-                  ₹{(selectedInvoice.paidAmountInPaise / 100).toFixed(2)}
-                </span>
-              </div>
-              <div className="flex items-center justify-between text-sm mt-2 pt-2 border-t border-slate-200">
-                <span className="font-bold text-slate-800">Remaining Balance</span>
-                <span className="font-extrabold text-amber-600 text-lg">
-                  ₹{((selectedInvoice.grandTotalInPaise - selectedInvoice.paidAmountInPaise) / 100).toFixed(2)}
-                </span>
-              </div>
-            </div>
-
-            {/* Payment Method Selector */}
-            <div>
-              <label className="text-xs font-bold uppercase tracking-wider text-slate-500 block mb-2">
-                Payment Tender
-              </label>
-              <div className="grid grid-cols-3 gap-2">
-                <button
-                  type="button"
-                  onClick={() => setSelectedMethod(PaymentMethod.CASH)}
-                  className={`p-3 rounded-xl border flex flex-col items-center justify-center gap-1.5 transition-all ${
-                    selectedMethod === PaymentMethod.CASH
-                      ? 'border-brand-600 bg-brand-50 text-brand-900 font-bold'
-                      : 'border-slate-200 hover:bg-slate-50 text-slate-600'
-                  }`}
-                >
-                  <Banknote className="w-5 h-5 text-emerald-600" />
-                  <span className="text-xs">Cash</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setSelectedMethod(PaymentMethod.CARD)}
-                  className={`p-3 rounded-xl border flex flex-col items-center justify-center gap-1.5 transition-all ${
-                    selectedMethod === PaymentMethod.CARD
-                      ? 'border-brand-600 bg-brand-50 text-brand-900 font-bold'
-                      : 'border-slate-200 hover:bg-slate-50 text-slate-600'
-                  }`}
-                >
-                  <CreditCard className="w-5 h-5 text-blue-600" />
-                  <span className="text-xs">Card (POS)</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setSelectedMethod(PaymentMethod.UPI)}
-                  className={`p-3 rounded-xl border flex flex-col items-center justify-center gap-1.5 transition-all ${
-                    selectedMethod === PaymentMethod.UPI
-                      ? 'border-brand-600 bg-brand-50 text-brand-900 font-bold'
-                      : 'border-slate-200 hover:bg-slate-50 text-slate-600'
-                  }`}
-                >
-                  <QrCode className="w-5 h-5 text-purple-600" />
-                  <span className="text-xs">UPI QR</span>
-                </button>
-              </div>
-            </div>
-
-            {/* Amount Input (Supports Split / Partial) */}
-            <div>
-              <label className="text-xs font-bold uppercase tracking-wider text-slate-500 block mb-1">
-                Tender Amount (₹)
-              </label>
-              <Input
-                type="number"
-                step="0.01"
-                value={paymentAmountRupees}
-                onChange={(e) => setPaymentAmountRupees(e.target.value)}
-                placeholder="0.00"
-                className="font-mono text-base font-bold"
-              />
-              <p className="text-xs text-slate-400 mt-1">
-                Enter exact or partial amount for split billing across multiple tenders.
-              </p>
-            </div>
-
-            {/* Reference Input */}
-            <div>
-              <label className="text-xs font-bold uppercase tracking-wider text-slate-500 block mb-1">
-                Reference / Notes (Optional)
-              </label>
-              <Input
-                value={paymentRef}
-                onChange={(e) => setPaymentRef(e.target.value)}
-                placeholder={
-                  selectedMethod === PaymentMethod.CARD
-                    ? 'Card ending 4 digits (e.g. 4021)'
-                    : selectedMethod === PaymentMethod.UPI
-                    ? 'UPI Reference ID'
-                    : 'Cash register drawer #1'
-                }
-              />
-            </div>
-
-            {/* Action Buttons */}
-            <div className="pt-3 border-t border-slate-200 flex items-center justify-end gap-3">
-              <Button variant="outline" onClick={() => setPaymentModalOpen(false)}>
-                Cancel
-              </Button>
-              <Button
-                variant="primary"
-                className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold"
-                onClick={handleRecordPayment}
-              >
-                Confirm & Record Settlement
-              </Button>
-            </div>
-          </div>
-        </Modal>
       )}
 
-      {/* Receipt Print Preview Modal (FR-BILL-01) */}
-      {selectedInvoice && (
-        <Modal
-          isOpen={receiptModalOpen}
-          onClose={() => setReceiptModalOpen(false)}
-          title="Tax Invoice / Receipt"
-          description={selectedInvoice.invoiceNumber}
-        >
-          <div className="space-y-4 font-mono text-xs text-slate-800 bg-slate-50 p-6 rounded-xl border border-slate-200">
-            <div className="text-center pb-3 border-b border-dashed border-slate-300">
-              <h3 className="font-extrabold text-sm text-slate-900 uppercase">Spice Garden Restaurant</h3>
-              <p className="text-[11px] text-slate-500">Main Branch • Bandra West, Mumbai</p>
-              <p className="text-[11px] text-slate-500">GSTIN: 27AABCU9603R1ZM</p>
-            </div>
+      {/* Record Payment Modal */}
+      <Modal
+        isOpen={paymentModalOpen}
+        onClose={() => setPaymentModalOpen(false)}
+        title={`Record Payment · ${selectedInvoice?.invoiceNumber || ''}`}
+      >
+        <form onSubmit={handleRecordPayment} className="space-y-4">
+          <div className="grid grid-cols-3 gap-2">
+            {[
+              { id: PaymentMethod.UPI, label: 'UPI', icon: Smartphone },
+              { id: PaymentMethod.CARD, label: 'Card', icon: CreditCard },
+              { id: PaymentMethod.CASH, label: 'Cash', icon: Banknote },
+            ].map((m) => {
+              const Icon = m.icon;
+              return (
+                <button
+                  key={m.id}
+                  type="button"
+                  onClick={() => setSelectedMethod(m.id)}
+                  className={`p-3 rounded-xl border text-xs font-bold flex flex-col items-center gap-1 ${
+                    selectedMethod === m.id
+                      ? 'border-brand-600 bg-brand-50 text-brand-700'
+                      : 'border-slate-200 text-slate-600'
+                  }`}
+                >
+                  <Icon className="w-4 h-4" />
+                  {m.label}
+                </button>
+              );
+            })}
+          </div>
+          <Input
+            label="Amount (₹)"
+            type="number"
+            step="0.01"
+            min="0.01"
+            value={paymentAmountRupees}
+            onChange={(e) => setPaymentAmountRupees(e.target.value)}
+            required
+          />
+          <Input
+            label="Transaction Reference (Optional)"
+            placeholder="e.g. UPI-123456"
+            value={paymentRef}
+            onChange={(e) => setPaymentRef(e.target.value)}
+          />
+          <div className="flex justify-end gap-2 pt-3 border-t border-slate-100">
+            <Button type="button" variant="outline" onClick={() => setPaymentModalOpen(false)}>
+              Cancel
+            </Button>
+            <Button type="submit" isLoading={isSubmitting}>
+              <CheckCircle2 className="w-4 h-4 mr-1.5" />
+              Confirm Payment
+            </Button>
+          </div>
+        </form>
+      </Modal>
 
-            <div className="flex justify-between text-[11px] text-slate-600 py-1">
-              <span>Inv: {selectedInvoice.invoiceNumber}</span>
-              <span>{selectedInvoice.issuedAt}</span>
-            </div>
-            <div className="flex justify-between text-[11px] text-slate-600">
-              <span>{selectedInvoice.tableName}</span>
-              <span>Ref: {selectedInvoice.orderNumber}</span>
-            </div>
+      {/* Refund Modal */}
+      <Modal
+        isOpen={refundModalOpen}
+        onClose={() => setRefundModalOpen(false)}
+        title={`Issue Refund · ${selectedInvoice?.invoiceNumber || ''}`}
+      >
+        <form onSubmit={handleRefund} className="space-y-4">
+          <div>
+            <label className="block text-xs font-bold text-slate-700 mb-1">Original Payment</label>
+            <select
+              value={refundPaymentId}
+              onChange={(e) => setRefundPaymentId(e.target.value)}
+              className="w-full h-10 px-3 text-sm bg-white border border-slate-300 rounded-lg"
+            >
+              {(selectedInvoice?.payments || []).map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.method.toUpperCase()} · {formatPaise(p.amount)} ({p.reference || p.id.slice(-6)})
+                </option>
+              ))}
+            </select>
+          </div>
+          <Input
+            label="Refund Amount (₹)"
+            type="number"
+            step="0.01"
+            min="0.01"
+            value={refundAmountRupees}
+            onChange={(e) => setRefundAmountRupees(e.target.value)}
+            required
+          />
+          <Input
+            label="Mandatory Audit Reason"
+            placeholder="e.g. Duplicate charge / item returned"
+            value={refundReason}
+            onChange={(e) => setRefundReason(e.target.value)}
+            minLength={5}
+            required
+          />
+          <div className="flex justify-end gap-2 pt-3 border-t border-slate-100">
+            <Button type="button" variant="outline" onClick={() => setRefundModalOpen(false)}>
+              Cancel
+            </Button>
+            <Button type="submit" isLoading={isSubmitting} className="bg-rose-600 hover:bg-rose-700">
+              Record Refund
+            </Button>
+          </div>
+        </form>
+      </Modal>
 
-            <div className="border-t border-b border-dashed border-slate-300 py-2 space-y-1.5">
-              {selectedInvoice.items.map((item, idx) => (
+      {/* Receipt Detail Modal */}
+      <Modal
+        isOpen={receiptModalOpen}
+        onClose={() => setReceiptModalOpen(false)}
+        title={`Invoice Receipt · ${selectedInvoice?.invoiceNumber || ''}`}
+      >
+        {selectedInvoice && (
+          <div className="space-y-4 text-xs">
+            <div className="flex justify-between text-slate-500">
+              <span>Status: {statusBadge(selectedInvoice.status)}</span>
+              <span>Issued: {new Date(selectedInvoice.issuedAt).toLocaleString()}</span>
+            </div>
+            <div className="border-t border-b border-slate-200 py-3 space-y-2">
+              {selectedInvoice.items.map((it, idx) => (
                 <div key={idx} className="flex justify-between">
                   <span>
-                    {item.quantity}x {item.name}
+                    {it.quantity}x {it.nameSnapshot}
                   </span>
-                  <span>₹{(item.lineTotalInPaise / 100).toFixed(2)}</span>
+                  <span className="font-semibold">{formatPaise(it.lineTotal)}</span>
                 </div>
               ))}
             </div>
-
-            <div className="space-y-1 pt-1 text-[11px]">
+            <div className="space-y-1 text-slate-700">
               <div className="flex justify-between">
                 <span>Subtotal</span>
-                <span>₹{(selectedInvoice.subtotalInPaise / 100).toFixed(2)}</span>
+                <span>{formatPaise(selectedInvoice.subtotal)}</span>
               </div>
               <div className="flex justify-between">
-                <span>GST (5%)</span>
-                <span>₹{(selectedInvoice.taxInPaise / 100).toFixed(2)}</span>
+                <span>Tax</span>
+                <span>{formatPaise(selectedInvoice.taxTotal)}</span>
               </div>
-              <div className="flex justify-between text-sm font-extrabold text-slate-900 pt-1 border-t border-slate-300">
-                <span>GRAND TOTAL</span>
-                <span>₹{(selectedInvoice.grandTotalInPaise / 100).toFixed(2)}</span>
+              <div className="flex justify-between font-bold text-slate-900 text-sm pt-1 border-t border-slate-100">
+                <span>Grand Total</span>
+                <span>{formatPaise(selectedInvoice.grandTotal)}</span>
               </div>
-              <div className="flex justify-between text-emerald-700 font-bold">
-                <span>PAID AMOUNT</span>
-                <span>₹{(selectedInvoice.paidAmountInPaise / 100).toFixed(2)}</span>
+              <div className="flex justify-between text-emerald-700 font-semibold">
+                <span>Total Paid</span>
+                <span>{formatPaise(selectedInvoice.paidAmount)}</span>
               </div>
-            </div>
-
-            {/* Payment Audit Breakdown */}
-            <div className="border-t border-dashed border-slate-300 pt-2">
-              <span className="font-bold uppercase tracking-wider text-[10px] text-slate-500">Settlements</span>
-              {selectedInvoice.payments.map((p, idx) => (
-                <div key={idx} className="flex justify-between text-[11px] text-slate-600 mt-0.5">
-                  <span>{p.method.toUpperCase()} ({p.reference})</span>
-                  <span>₹{(p.amountInPaise / 100).toFixed(2)}</span>
-                </div>
-              ))}
-            </div>
-
-            <div className="text-center pt-2 text-[10px] text-slate-400">
-              Thank you for dining with us!
-            </div>
-
-            <div className="pt-3 border-t border-slate-200 flex items-center justify-between not-italic">
-              <Button
-                variant="outline"
-                size="sm"
-                className="text-rose-600 border-rose-200 hover:bg-rose-50"
-                onClick={() => {
-                  setReceiptModalOpen(false);
-                  setRefundAmountRupees((selectedInvoice.paidAmountInPaise / 100).toString());
-                  setRefundModalOpen(true);
-                }}
-              >
-                <ShieldAlert className="w-3.5 h-3.5 mr-1" />
-                Issue Refund
-              </Button>
-              <Button
-                variant="primary"
-                size="sm"
-                className="bg-slate-900"
-                onClick={() => {
-                  window.print();
-                  setReceiptModalOpen(false);
-                }}
-              >
-                <Printer className="w-3.5 h-3.5 mr-1" />
-                Print Bill
-              </Button>
             </div>
           </div>
-        </Modal>
-      )}
-
-      {/* Refund Counter-Entry Modal (Rule #4, Rule #8, FR-BILL-06) */}
-      {selectedInvoice && (
-        <Modal
-          isOpen={refundModalOpen}
-          onClose={() => setRefundModalOpen(false)}
-          title="Manager-Authorized Refund"
-          description={`Counter-entry for ${selectedInvoice.invoiceNumber}`}
-        >
-          <div className="space-y-4">
-            <div className="bg-rose-50 p-3 rounded-lg border border-rose-200 text-xs text-rose-800">
-              <p className="font-bold flex items-center gap-1">
-                <ShieldAlert className="w-4 h-4 text-rose-600" /> Non-Negotiable Rule #4 & Rule #8
-              </p>
-              <p className="mt-1">
-                Settled financial records are immutable. Refunds create a verified counter-entry in the audit ledger
-                referencing the original payment.
-              </p>
-            </div>
-
-            <div>
-              <label className="text-xs font-bold uppercase tracking-wider text-slate-500 block mb-1">
-                Refund Amount (₹)
-              </label>
-              <Input
-                type="number"
-                step="0.01"
-                value={refundAmountRupees}
-                onChange={(e) => setRefundAmountRupees(e.target.value)}
-                className="font-mono font-bold"
-              />
-            </div>
-
-            <div>
-              <label className="text-xs font-bold uppercase tracking-wider text-slate-500 block mb-1">
-                Audit Reason (Mandatory)
-              </label>
-              <Input
-                value={refundReason}
-                onChange={(e) => setRefundReason(e.target.value)}
-                placeholder="e.g. Guest returned dish due to food allergy"
-              />
-            </div>
-
-            <div className="pt-3 border-t border-slate-200 flex justify-end gap-3">
-              <Button variant="outline" onClick={() => setRefundModalOpen(false)}>
-                Cancel
-              </Button>
-              <Button
-                variant="primary"
-                className="bg-rose-600 hover:bg-rose-700 text-white font-bold"
-                onClick={handleRefund}
-              >
-                Confirm Refund & Write Audit Log
-              </Button>
-            </div>
-          </div>
-        </Modal>
-      )}
+        )}
+      </Modal>
     </div>
   );
 }

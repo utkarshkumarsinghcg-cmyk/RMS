@@ -1,11 +1,14 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Modal } from '@/components/ui/Modal';
 import { Table, Column } from '@/components/ui/Table';
+import { ErrorState } from '@/components/ui/ErrorState';
 import { useToast } from '@/components/ui/Toast';
+import { apiFetch } from '@/lib/api';
+import { useAuth } from '@/context/AuthContext';
 import {
   Plus,
   Users,
@@ -21,6 +24,7 @@ import {
   Download,
   Utensils,
   Sparkles,
+  RefreshCw,
 } from 'lucide-react';
 import { TableStatus } from '@rms/constants';
 
@@ -34,17 +38,6 @@ interface TableData {
   updatedAt?: string;
 }
 
-const initialTables: TableData[] = [
-  { id: 'tbl-1', number: 'T-01', floor: 'Main Floor', capacity: 2, status: TableStatus.FREE },
-  { id: 'tbl-2', number: 'T-02', floor: 'Main Floor', capacity: 4, status: TableStatus.OCCUPIED },
-  { id: 'tbl-3', number: 'T-03', floor: 'Main Floor', capacity: 4, status: TableStatus.BILL_REQUESTED },
-  { id: 'tbl-4', number: 'T-04', floor: 'Main Floor', capacity: 6, status: TableStatus.FREE },
-  { id: 'tbl-5', number: 'T-05', floor: 'Terrace', capacity: 2, status: TableStatus.FREE },
-  { id: 'tbl-6', number: 'T-06', floor: 'Terrace', capacity: 4, status: TableStatus.OCCUPIED },
-  { id: 'tbl-7', number: 'T-07', floor: 'Patio', capacity: 8, status: TableStatus.FREE },
-  { id: 'tbl-8', number: 'T-08', floor: 'Patio', capacity: 4, status: TableStatus.FREE },
-];
-
 const VALID_TRANSITIONS: Record<TableStatus, TableStatus[]> = {
   [TableStatus.FREE]: [TableStatus.OCCUPIED],
   [TableStatus.OCCUPIED]: [TableStatus.BILL_REQUESTED, TableStatus.FREE],
@@ -52,9 +45,12 @@ const VALID_TRANSITIONS: Record<TableStatus, TableStatus[]> = {
 };
 
 export default function TablesPage() {
-  const [tables, setTables] = useState<TableData[]>(initialTables);
+  const { activeBranch } = useAuth();
+  const [tables, setTables] = useState<TableData[]>([]);
   const [selectedFloor, setSelectedFloor] = useState<string>('all');
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
+  const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const { toast } = useToast();
 
   // Modal State
@@ -66,14 +62,26 @@ export default function TablesPage() {
   const [capacity, setCapacity] = useState('4');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // Determine base URL for QR codes (Wi-Fi IP for phone camera scanning)
-  const baseUrl = typeof window !== 'undefined' 
-    ? (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
-        ? `http://${window.location.hostname}:3000`
-        : window.location.origin)
-    : 'http://192.168.1.195:3000';
-  // Wi-Fi specific URL so phone scanners reach this PC
-  const wifiBaseUrl = 'http://192.168.1.195:3000';
+  const loadTables = useCallback(async () => {
+    setIsLoading(true);
+    setLoadError(null);
+    try {
+      const data = await apiFetch<TableData[]>('/tables');
+      setTables(Array.isArray(data) ? data : []);
+    } catch (err: any) {
+      setLoadError(err?.message || 'Failed to load tables');
+    } finally {
+      setIsLoading(false);
+    }
+  }, [activeBranch?.id]);
+
+  useEffect(() => {
+    loadTables();
+  }, [loadTables]);
+
+  const wifiBaseUrl =
+    process.env.NEXT_PUBLIC_APP_URL?.replace(/\/$/, '') ||
+    (typeof window !== 'undefined' ? window.location.origin : 'http://localhost:3000');
 
   // Available floors dynamically calculated
   const floors = ['all', ...Array.from(new Set(tables.map((t) => t.floor)))];
@@ -88,65 +96,70 @@ export default function TablesPage() {
   const occupiedCount = tables.filter((t) => t.status === TableStatus.OCCUPIED).length;
   const billReqCount = tables.filter((t) => t.status === TableStatus.BILL_REQUESTED).length;
 
-  const handleStatusChange = (tableId: string, newStatus: TableStatus) => {
-    setTables((prev) =>
-      prev.map((t) => {
-        if (t.id === tableId) {
-          const allowed = VALID_TRANSITIONS[t.status] || [];
-          if (!allowed.includes(newStatus)) {
-            toast({
-              type: 'error',
-              title: 'Invalid State Transition',
-              message: `Cannot transition table ${t.number} directly from ${t.status} to ${newStatus}.`,
-            });
-            return t;
-          }
-
-          toast({
-            type: 'success',
-            title: `Table ${t.number} Updated`,
-            message: `Status changed to ${newStatus.replace('_', ' ').toUpperCase()}`,
-          });
-          return { ...t, status: newStatus };
-        }
-        return t;
-      })
-    );
-  };
-
-  const handleAddTable = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!tableNumber.trim()) return;
-
-    if (tables.some((t) => t.number.toLowerCase() === tableNumber.trim().toLowerCase())) {
+  const handleStatusChange = async (tableId: string, newStatus: TableStatus) => {
+    const target = tables.find((t) => t.id === tableId);
+    if (!target) return;
+    const allowed = VALID_TRANSITIONS[target.status] || [];
+    if (!allowed.includes(newStatus)) {
       toast({
         type: 'error',
-        title: 'Duplicate Table Number',
-        message: `A table with number '${tableNumber}' already exists.`,
+        title: 'Invalid State Transition',
+        message: `Cannot transition table ${target.number} directly from ${target.status} to ${newStatus}.`,
       });
       return;
     }
 
-    setIsSubmitting(true);
-    setTimeout(() => {
-      const newTable: TableData = {
-        id: `tbl-${Date.now()}`,
-        number: tableNumber.trim().toUpperCase(),
-        floor: floorName.trim() || 'Main Floor',
-        capacity: parseInt(capacity, 10) || 4,
-        status: TableStatus.FREE,
-      };
+    try {
+      const updated = await apiFetch<TableData>(`/tables/${tableId}/status`, {
+        method: 'PATCH',
+        body: JSON.stringify({ status: newStatus }),
+      });
+      setTables((prev) => prev.map((t) => (t.id === tableId ? { ...t, status: updated.status } : t)));
+      toast({
+        type: 'success',
+        title: `Table ${target.number} Updated`,
+        message: `Status changed to ${newStatus.replace('_', ' ').toUpperCase()}`,
+      });
+    } catch (err: any) {
+      toast({
+        type: 'error',
+        title: 'Update Failed',
+        message: err?.message || 'Unable to update table status',
+      });
+    }
+  };
 
-      setTables((prev) => [...prev, newTable]);
-      setIsSubmitting(false);
+  const handleAddTable = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!tableNumber.trim()) return;
+
+    setIsSubmitting(true);
+    try {
+      const created = await apiFetch<TableData>('/tables', {
+        method: 'POST',
+        body: JSON.stringify({
+          number: tableNumber.trim().toUpperCase(),
+          floor: floorName.trim() || 'Main Floor',
+          capacity: parseInt(capacity, 10) || 4,
+        }),
+      });
+      setTables((prev) => [...prev, created]);
       setIsAddModalOpen(false);
       setTableNumber('');
       toast({
         type: 'success',
         title: 'Table Created',
-        message: `Table ${newTable.number} added to ${newTable.floor}.`,
+        message: `Table ${created.number} added to ${created.floor}.`,
       });
-    }, 200);
+    } catch (err: any) {
+      toast({
+        type: 'error',
+        title: 'Create Table Failed',
+        message: err?.message || 'Unable to create table',
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const getStatusBadge = (status: TableStatus) => {
@@ -195,9 +208,11 @@ export default function TablesPage() {
       render: (row) => (
         <div className="flex items-center justify-end gap-2">
           <button
+            type="button"
+            aria-label={`View QR code for table ${row.number}`}
             onClick={() => setSelectedTableForQr(row)}
             title="View Table QR Code"
-            className="p-1.5 rounded-lg border border-slate-200 hover:bg-slate-100 text-slate-600 hover:text-primary-600 transition-colors"
+            className="p-1.5 rounded-lg border border-slate-200 hover:bg-slate-100 text-slate-600 hover:text-brand-600 transition-colors"
           >
             <QrCode className="w-4 h-4" />
           </button>
@@ -277,8 +292,12 @@ export default function TablesPage() {
               <List className="w-4 h-4" />
             </button>
           </div>
+          <Button variant="outline" size="sm" onClick={loadTables} disabled={isLoading}>
+            <RefreshCw className={`w-4 h-4 mr-1.5 ${isLoading ? 'animate-spin' : ''}`} />
+            Refresh
+          </Button>
           <Button variant="outline" onClick={() => setIsAllQrsModalOpen(true)}>
-            <QrCode className="w-4 h-4 mr-1.5 text-primary-600" />
+            <QrCode className="w-4 h-4 mr-1.5 text-brand-600" />
             Print Table QRs
           </Button>
           <Button variant="primary" onClick={() => setIsAddModalOpen(true)}>
@@ -287,6 +306,10 @@ export default function TablesPage() {
           </Button>
         </div>
       </div>
+
+      {loadError && (
+        <ErrorState title="Could not load tables" message={loadError} onRetry={loadTables} />
+      )}
 
       {/* KPI Metric Cards */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
@@ -361,9 +384,11 @@ export default function TablesPage() {
                     <div className="flex items-center gap-2">
                       <span className="text-xl font-extrabold text-slate-900">{t.number}</span>
                       <button
+                        type="button"
+                        aria-label={`View QR code for table ${t.number}`}
                         onClick={() => setSelectedTableForQr(t)}
                         title="View Table QR Code"
-                        className="p-1 rounded-md text-slate-400 hover:text-primary-600 hover:bg-primary-50 transition-colors"
+                        className="p-1 rounded-md text-slate-400 hover:text-brand-600 hover:bg-brand-50 transition-colors"
                       >
                         <QrCode className="w-4 h-4" />
                       </button>
@@ -460,7 +485,7 @@ export default function TablesPage() {
               list="floor-options"
               value={floorName}
               onChange={(e) => setFloorName(e.target.value)}
-              className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
+              className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
               placeholder="Select or enter floor name"
               required
             />
@@ -480,7 +505,7 @@ export default function TablesPage() {
             <select
               value={capacity}
               onChange={(e) => setCapacity(e.target.value)}
-              className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
+              className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
             >
               <option value="2">2 Guests (Small)</option>
               <option value="4">4 Guests (Standard)</option>
@@ -538,7 +563,7 @@ export default function TablesPage() {
 
             <div className="bg-slate-50 p-3 rounded-lg border border-slate-200 text-left">
               <span className="text-xs font-semibold text-slate-500 block mb-1">Scannable Phone URL:</span>
-              <code className="text-xs text-primary-700 bg-white px-2 py-1 rounded border border-slate-200 block break-all font-mono select-all">
+              <code className="text-xs text-brand-700 bg-white px-2 py-1 rounded border border-slate-200 block break-all font-mono select-all">
                 {wifiBaseUrl}/t/{selectedTableForQr.number}
               </code>
             </div>
@@ -548,7 +573,7 @@ export default function TablesPage() {
                 href={`${wifiBaseUrl}/t/${selectedTableForQr.number}`}
                 target="_blank"
                 rel="noreferrer"
-                className="flex-1 inline-flex items-center justify-center gap-1.5 px-4 py-2 bg-primary-600 hover:bg-primary-700 text-white text-sm font-semibold rounded-lg shadow-sm transition-colors"
+                className="flex-1 inline-flex items-center justify-center gap-1.5 px-4 py-2 bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold rounded-lg shadow-sm transition-colors"
               >
                 <ExternalLink className="w-4 h-4" />
                 Open Live Table
@@ -598,11 +623,11 @@ export default function TablesPage() {
               {tables.map((t) => (
                 <div
                   key={t.id}
-                  className="bg-white p-4 rounded-xl border-2 border-dashed border-slate-300 text-center flex flex-col items-center justify-between shadow-sm hover:border-primary-400 transition-colors"
+                  className="bg-white p-4 rounded-xl border-2 border-dashed border-slate-300 text-center flex flex-col items-center justify-between shadow-sm hover:border-brand-400 transition-colors"
                 >
                   <div className="w-full flex items-center justify-between text-xs font-semibold text-slate-500 mb-2">
-                    <span className="flex items-center gap-1 text-primary-600 font-bold">
-                      <Utensils className="w-3.5 h-3.5" /> RMS Bistro
+                    <span className="flex items-center gap-1 text-brand-600 font-bold">
+                      <Utensils className="w-3.5 h-3.5" /> {activeBranch?.name || 'RMS Bistro'}
                     </span>
                     <span className="bg-slate-100 px-2 py-0.5 rounded text-slate-600">
                       {t.floor}
@@ -632,7 +657,7 @@ export default function TablesPage() {
                     href={`${wifiBaseUrl}/t/${t.number}`}
                     target="_blank"
                     rel="noreferrer"
-                    className="mt-3 text-xs text-primary-600 hover:text-primary-800 font-medium inline-flex items-center gap-1"
+                    className="mt-3 text-xs text-brand-600 hover:text-brand-800 font-medium inline-flex items-center gap-1"
                   >
                     Test table link <ExternalLink className="w-3 h-3" />
                   </a>

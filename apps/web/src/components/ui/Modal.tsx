@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect } from 'react';
+import React, { useEffect, useId, useRef } from 'react';
 import { X } from 'lucide-react';
 import { cn } from './Button';
 
@@ -23,14 +23,54 @@ export function Modal({
   footer,
   maxWidth = 'md',
 }: ModalProps) {
+  const titleId = useId();
+  const descId = useId();
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const previousFocusRef = useRef<HTMLElement | null>(null);
+
   useEffect(() => {
+    if (!isOpen) return;
+
+    previousFocusRef.current = document.activeElement as HTMLElement | null;
+    const focusTimer = setTimeout(() => {
+      const container = dialogRef.current;
+      if (!container) return;
+      const focusable = container.querySelector<HTMLElement>(
+        'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
+      );
+      (focusable || container).focus();
+    }, 0);
+
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && isOpen) {
+      if (e.key === 'Escape') {
         onClose();
+        return;
+      }
+      if (e.key === 'Tab' && dialogRef.current) {
+        const focusables = Array.from(
+          dialogRef.current.querySelectorAll<HTMLElement>(
+            'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+          )
+        );
+        if (focusables.length === 0) return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
       }
     };
+
     window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    return () => {
+      clearTimeout(focusTimer);
+      window.removeEventListener('keydown', handleKeyDown);
+      previousFocusRef.current?.focus?.();
+    };
   }, [isOpen, onClose]);
 
   if (!isOpen) return null;
@@ -46,27 +86,42 @@ export function Modal({
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       {/* Backdrop */}
       <div
+        aria-hidden="true"
         className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm transition-opacity"
         onClick={onClose}
       />
 
       {/* Modal Dialog */}
       <div
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
+        aria-labelledby={title ? titleId : undefined}
+        aria-describedby={description ? descId : undefined}
+        tabIndex={-1}
         className={cn(
-          'relative w-full rounded-xl bg-white shadow-2xl border border-slate-200 z-10 overflow-hidden flex flex-col',
+          'relative w-full rounded-xl bg-white shadow-2xl border border-slate-200 z-10 overflow-hidden flex flex-col focus:outline-none',
           maxWidths[maxWidth]
         )}
       >
         {(Boolean(title) || Boolean(onClose)) && (
           <div className="flex items-center justify-between border-b border-slate-100 px-6 py-4">
             <div>
-              {title && <h3 className="text-base font-semibold text-slate-900">{title}</h3>}
-              {description && <p className="text-xs text-slate-500 mt-0.5">{description}</p>}
+              {title && (
+                <h3 id={titleId} className="text-base font-semibold text-slate-900">
+                  {title}
+                </h3>
+              )}
+              {description && (
+                <p id={descId} className="text-xs text-slate-500 mt-0.5">
+                  {description}
+                </p>
+              )}
             </div>
             {onClose && (
               <button
+                type="button"
+                aria-label="Close modal"
                 onClick={onClose}
                 className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600 transition-colors"
               >

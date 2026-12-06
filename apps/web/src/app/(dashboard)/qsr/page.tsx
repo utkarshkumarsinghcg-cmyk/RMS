@@ -1,10 +1,13 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Modal } from '@/components/ui/Modal';
+import { ErrorState } from '@/components/ui/ErrorState';
 import { useToast } from '@/components/ui/Toast';
+import { apiFetch, formatPaise } from '@/lib/api';
+import { useAuth } from '@/context/AuthContext';
 import {
   Zap,
   Search,
@@ -32,9 +35,9 @@ interface QsrItem {
   id: string;
   name: string;
   category: string;
-  priceInPaise: number; // Rule #3
-  isVeg: boolean;
-  station: 'Main Kitchen' | 'Beverage Station' | 'Fryer / Grill';
+  priceInPaise: number;
+  isVeg?: boolean;
+  station?: string;
 }
 
 interface CartItem extends QsrItem {
@@ -42,38 +45,11 @@ interface CartItem extends QsrItem {
   notes?: string;
 }
 
-const QSR_CATALOG: QsrItem[] = [
-  // Combos & Meals
-  { id: 'qsr-1', name: 'Crispy Veg Burger Combo (Fries + Coke)', category: 'Combos & Meals', priceInPaise: 24900, isVeg: true, station: 'Fryer / Grill' },
-  { id: 'qsr-2', name: 'Peri-Peri Paneer Wrap Combo', category: 'Combos & Meals', priceInPaise: 28900, isVeg: true, station: 'Fryer / Grill' },
-  { id: 'qsr-3', name: 'Double Cheese Chicken Burger Meal', category: 'Combos & Meals', priceInPaise: 34900, isVeg: false, station: 'Fryer / Grill' },
-
-  // Burgers & Wraps
-  { id: 'qsr-4', name: 'Aloo Tikki Supreme Burger', category: 'Burgers & Wraps', priceInPaise: 11900, isVeg: true, station: 'Fryer / Grill' },
-  { id: 'qsr-5', name: 'Spicy Paneer Tikka Burger', category: 'Burgers & Wraps', priceInPaise: 18900, isVeg: true, station: 'Fryer / Grill' },
-  { id: 'qsr-6', name: 'Grilled Chicken Zinger Burger', category: 'Burgers & Wraps', priceInPaise: 21900, isVeg: false, station: 'Fryer / Grill' },
-  { id: 'qsr-7', name: 'Falafel Roll with Hummus', category: 'Burgers & Wraps', priceInPaise: 16900, isVeg: true, station: 'Fryer / Grill' },
-
-  // Quick Snacks & Sides
-  { id: 'qsr-8', name: 'Salted French Fries (Large)', category: 'Snacks & Sides', priceInPaise: 12900, isVeg: true, station: 'Fryer / Grill' },
-  { id: 'qsr-9', name: 'Peri-Peri Crinkle Fries', category: 'Snacks & Sides', priceInPaise: 14900, isVeg: true, station: 'Fryer / Grill' },
-  { id: 'qsr-10', name: 'Crispy Veg Nuggets (6 pcs)', category: 'Snacks & Sides', priceInPaise: 13900, isVeg: true, station: 'Fryer / Grill' },
-  { id: 'qsr-11', name: 'Cheesy Garlic Breadsticks', category: 'Snacks & Sides', priceInPaise: 15900, isVeg: true, station: 'Main Kitchen' },
-
-  // Beverages & Shakes
-  { id: 'qsr-12', name: 'Cold Coffee with Ice Cream', category: 'Beverages', priceInPaise: 13900, isVeg: true, station: 'Beverage Station' },
-  { id: 'qsr-13', name: 'Thick Chocolate Milkshake', category: 'Beverages', priceInPaise: 16900, isVeg: true, station: 'Beverage Station' },
-  { id: 'qsr-14', name: 'Masala Lemon Soda', category: 'Beverages', priceInPaise: 7900, isVeg: true, station: 'Beverage Station' },
-  { id: 'qsr-15', name: 'Classic Iced Peach Tea', category: 'Beverages', priceInPaise: 9900, isVeg: true, station: 'Beverage Station' },
-
-  // Desserts
-  { id: 'qsr-16', name: 'Warm Chocolate Lava Cake', category: 'Desserts', priceInPaise: 12900, isVeg: true, station: 'Beverage Station' },
-  { id: 'qsr-17', name: 'Belgium Soft Sundae Cup', category: 'Desserts', priceInPaise: 8900, isVeg: true, station: 'Beverage Station' },
-];
-
-const CATEGORIES = ['All', 'Combos & Meals', 'Burgers & Wraps', 'Snacks & Sides', 'Beverages', 'Desserts'];
-
 export default function QsrPage() {
+  const { activeBranch } = useAuth();
+  const [catalog, setCatalog] = useState<QsrItem[]>([]);
+  const [isLoadingCatalog, setIsLoadingCatalog] = useState(true);
+  const [catalogError, setCatalogError] = useState<string | null>(null);
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [searchQuery, setSearchQuery] = useState('');
   const [cart, setCart] = useState<CartItem[]>([]);
@@ -81,6 +57,7 @@ export default function QsrPage() {
   const [customerName, setCustomerName] = useState('');
   const [customerPhone, setCustomerPhone] = useState('');
   const [tokenNumber, setTokenNumber] = useState(101);
+  const [isSubmittingOrder, setIsSubmittingOrder] = useState(false);
 
   // Checkout Modal State
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
@@ -91,15 +68,46 @@ export default function QsrPage() {
 
   const { toast } = useToast();
 
+  const loadOrderingCatalog = useCallback(async () => {
+    setIsLoadingCatalog(true);
+    setCatalogError(null);
+    try {
+      const items = await apiFetch<any[]>('/menu/ordering');
+      setCatalog(
+        (items || []).map((m) => ({
+          id: m.id,
+          name: m.name,
+          category: m.categoryName || 'General',
+          priceInPaise: m.priceInPaise,
+          station: m.station || 'kitchen',
+          isVeg: true,
+        }))
+      );
+    } catch (err: any) {
+      setCatalogError(err?.message || 'Failed to load menu catalog');
+    } finally {
+      setIsLoadingCatalog(false);
+    }
+  }, [activeBranch?.id]);
+
+  useEffect(() => {
+    loadOrderingCatalog();
+  }, [loadOrderingCatalog]);
+
+  const categories = useMemo(
+    () => ['All', ...Array.from(new Set(catalog.map((c) => c.category)))],
+    [catalog]
+  );
+
   // Filtered menu items
   const filteredItems = useMemo(() => {
-    return QSR_CATALOG.filter((item) => {
+    return catalog.filter((item) => {
       const matchCat = selectedCategory === 'All' || item.category === selectedCategory;
       const matchSearch =
         !searchQuery || item.name.toLowerCase().includes(searchQuery.toLowerCase());
       return matchCat && matchSearch;
     });
-  }, [selectedCategory, searchQuery]);
+  }, [catalog, selectedCategory, searchQuery]);
 
   // Cart financial computations in integer paise (Rule #3)
   const subtotalPaise = useMemo(() => {
@@ -152,36 +160,80 @@ export default function QsrPage() {
     setIsCheckoutOpen(true);
   };
 
-  const handleCompleteOrder = () => {
-    const currentToken = tokenNumber;
-    const completed = {
-      tokenNumber: currentToken,
-      orderNumber: `QSR-${Date.now().toString().slice(-6)}`,
-      items: [...cart],
-      orderType,
-      customerName: customerName.trim() || 'Counter Guest',
-      customerPhone: customerPhone.trim(),
-      subtotalPaise,
-      taxPaise,
-      grandTotalPaise,
-      paymentMethod: selectedPayment,
-      time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
-      date: new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }),
-    };
+  const handleCompleteOrder = async () => {
+    if (cart.length === 0 || isSubmittingOrder) return;
+    setIsSubmittingOrder(true);
+    const idempPrefix = `qsr-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
 
-    setLastCompletedOrder(completed);
-    setIsCheckoutOpen(false);
-    setIsReceiptOpen(true);
-    setCart([]);
-    setCustomerName('');
-    setCustomerPhone('');
-    setTokenNumber((prev) => prev + 1);
+    try {
+      const createdOrder = await apiFetch<any>('/orders', {
+        method: 'POST',
+        body: JSON.stringify({
+          orderType,
+          items: cart.map((c) => ({ menuItemId: c.id, quantity: c.quantity })),
+          notes: customerName.trim() ? `QSR Counter Guest: ${customerName.trim()}` : 'QSR Counter Order',
+          idempotencyKey: `${idempPrefix}-ord`,
+        }),
+      });
 
-    toast({
-      type: 'success',
-      title: `Order Token #${currentToken} Placed`,
-      message: `Total ₹${(grandTotalPaise / 100).toFixed(2)} settled via ${selectedPayment.toUpperCase()}. KOT sent to Kitchen!`,
-    });
+      const invoice = await apiFetch<any>(`/orders/${createdOrder.id}/checkout`, {
+        method: 'POST',
+        body: JSON.stringify({
+          customerName: customerName.trim() || 'Counter Guest',
+          customerPhone: customerPhone.trim() || undefined,
+          idempotencyKey: `${idempPrefix}-inv`,
+        }),
+      });
+
+      await apiFetch(`/invoices/${invoice.id}/payments`, {
+        method: 'POST',
+        body: JSON.stringify({
+          method: selectedPayment,
+          amount: invoice.grandTotal,
+          reference: `QSR-${createdOrder.orderNumber}`,
+          idempotencyKey: `${idempPrefix}-pay`,
+        }),
+      });
+
+      const currentToken = tokenNumber;
+      const completed = {
+        tokenNumber: currentToken,
+        orderNumber: createdOrder.orderNumber,
+        invoiceNumber: invoice.invoiceNumber,
+        items: [...cart],
+        orderType,
+        customerName: customerName.trim() || 'Counter Guest',
+        customerPhone: customerPhone.trim(),
+        subtotalPaise: invoice.subtotal,
+        taxPaise: invoice.taxTotal,
+        grandTotalPaise: invoice.grandTotal,
+        paymentMethod: selectedPayment,
+        time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
+        date: new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }),
+      };
+
+      setLastCompletedOrder(completed);
+      setIsCheckoutOpen(false);
+      setIsReceiptOpen(true);
+      setCart([]);
+      setCustomerName('');
+      setCustomerPhone('');
+      setTokenNumber((prev) => prev + 1);
+
+      toast({
+        type: 'success',
+        title: `Order ${createdOrder.orderNumber} Settled`,
+        message: `Total ${formatPaise(invoice.grandTotal)} via ${selectedPayment.toUpperCase()}. KOT dispatched!`,
+      });
+    } catch (err: any) {
+      toast({
+        type: 'error',
+        title: 'QSR Order Failed',
+        message: err?.message || 'Unable to complete QSR checkout',
+      });
+    } finally {
+      setIsSubmittingOrder(false);
+    }
   };
 
   // Cash change due calculation
@@ -240,7 +292,7 @@ export default function QsrPage() {
             </div>
 
             <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
-              {CATEGORIES.map((cat) => (
+              {categories.map((cat) => (
                 <button
                   key={cat}
                   onClick={() => setSelectedCategory(cat)}
@@ -255,6 +307,22 @@ export default function QsrPage() {
               ))}
             </div>
           </div>
+
+          {catalogError && (
+            <ErrorState title="Could not load QSR menu" message={catalogError} onRetry={loadOrderingCatalog} />
+          )}
+
+          {isLoadingCatalog ? (
+            <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-3">
+              {[1, 2, 3, 4].map((n) => (
+                <div key={n} className="h-28 rounded-xl bg-slate-100 animate-pulse border border-slate-200" />
+              ))}
+            </div>
+          ) : !catalogError && filteredItems.length === 0 ? (
+            <div className="bg-white rounded-xl border border-slate-200 p-8 text-center text-xs text-slate-500">
+              No available menu items match this filter.
+            </div>
+          ) : null}
 
           {/* Product Items Grid */}
           <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-3">

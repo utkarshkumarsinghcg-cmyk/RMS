@@ -10,9 +10,9 @@ import { X, Building2 } from 'lucide-react';
 export interface SidebarProps {
   isOpen: boolean;
   onClose: () => void;
-  // Simulating user permissions and enabled modules
   userPermissions?: string[];
   enabledModules?: { restaurant: boolean; hotel: boolean; cafe: boolean };
+  businessName?: string;
 }
 
 export function Sidebar({
@@ -20,6 +20,7 @@ export function Sidebar({
   onClose,
   userPermissions,
   enabledModules = { restaurant: true, hotel: false, cafe: true },
+  businessName = 'RMS Hospitality',
 }: SidebarProps) {
   const pathname = usePathname();
 
@@ -66,6 +67,8 @@ export function Sidebar({
             </div>
           </Link>
           <button
+            type="button"
+            aria-label="Close navigation menu"
             onClick={onClose}
             className="lg:hidden p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors"
           >
@@ -77,7 +80,7 @@ export function Sidebar({
         <div className="px-4 py-3 border-b border-slate-100 bg-slate-50/50">
           <div className="flex items-center gap-2 text-xs text-slate-600">
             <Building2 className="w-4 h-4 text-brand-600 shrink-0" />
-            <span className="font-semibold text-slate-800 truncate">Grand Palm Hospitality</span>
+            <span className="font-semibold text-slate-800 truncate">{businessName}</span>
           </div>
         </div>
 

@@ -20,7 +20,7 @@ export default function LoginPage() {
     setError(null);
 
     try {
-      const res = await fetch('http://localhost:5000/api/v1/auth/login', {
+      const res = await fetch('/api/v1/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email, password }),
@@ -33,7 +33,15 @@ export default function LoginPage() {
         throw new Error(data.error?.message || 'Invalid email or password');
       }
 
-      router.push('/dashboard');
+      const nextParam =
+        typeof window !== 'undefined'
+          ? new URLSearchParams(window.location.search).get('next')
+          : null;
+      const safeTarget =
+        nextParam && nextParam.startsWith('/') && !nextParam.startsWith('//')
+          ? nextParam
+          : '/dashboard';
+      router.push(safeTarget);
     } catch (err: any) {
       setError(err.message || 'Login failed');
     } finally {
@@ -90,7 +98,7 @@ export default function LoginPage() {
       </Button>
 
       <div className="pt-2 text-center text-xs text-slate-400">
-        Default Owner Login: <code className="bg-slate-100 px-1 py-0.5 rounded text-slate-700">owner@rms.dev</code>
+        Seeded Demo Owner: <code className="bg-slate-100 px-1 py-0.5 rounded text-slate-700">owner@rms.dev</code>
       </div>
     </form>
   );

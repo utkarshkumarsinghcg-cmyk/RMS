@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useCallback } from 'react';
 import { useToast, ToastProvider } from '@/components/ui/Toast';
+import { apiFetch, ApiClientError } from '@/lib/api';
 import Link from 'next/link';
 import {
   ChefHat,
@@ -21,14 +22,17 @@ import {
   AlertCircle,
   ArrowLeft,
   LayoutGrid,
+  RefreshCw,
 } from 'lucide-react';
 import { KotStatus } from '@rms/constants';
 
 interface KotItem {
+  id?: string;
   name: string;
   quantity: number;
-  modifiers?: string[];
+  modifiers?: { name: string; optionName: string }[] | string[];
   notes?: string;
+  kitchenStatus?: KotStatus;
   done?: boolean;
 }
 
@@ -36,142 +40,78 @@ interface KotTicketCard {
   id: string;
   ticketNumber: string;
   station: string;
-  tableNumber: string;
-  orderType: 'Dine In' | 'Takeaway' | 'Delivery';
-  createdAt: Date;
+  tableNumber?: string;
+  orderType: string;
+  createdAt: string | Date;
   items: KotItem[];
   status: KotStatus;
 }
 
-const initialTickets: KotTicketCard[] = [
-  {
-    id: 'kot-1',
-    ticketNumber: 'KOT-8391',
-    station: 'Main Kitchen',
-    tableNumber: 'Table T-02',
-    orderType: 'Dine In',
-    createdAt: new Date(Date.now() - 3 * 60 * 1000), // 3 mins ago
-    items: [
-      {
-        name: 'Truffle Mushroom Burger',
-        quantity: 2,
-        modifiers: ['Double Patty', 'Extra Cheddar Cheese'],
-        notes: 'Serve piping hot with fries',
-        done: false,
-      },
-      {
-        name: 'Spicy Sriracha Tuna Melt',
-        quantity: 1,
-        modifiers: ['Toasted Brioche'],
-        done: false,
-      },
-    ],
-    status: KotStatus.PREPARING,
-  },
-  {
-    id: 'kot-2',
-    ticketNumber: 'KOT-8392',
-    station: 'Bar & Drinks',
-    tableNumber: 'Table T-02',
-    orderType: 'Dine In',
-    createdAt: new Date(Date.now() - 1 * 60 * 1000), // 1 min ago
-    items: [
-      {
-        name: 'Fresh Mint Mojito',
-        quantity: 2,
-        modifiers: ['Less Sweet', 'Extra Crushed Ice'],
-        done: false,
-      },
-      {
-        name: 'Cold Pressed Orange Juice',
-        quantity: 1,
-        done: true,
-      },
-    ],
-    status: KotStatus.NEW,
-  },
-  {
-    id: 'kot-3',
-    ticketNumber: 'KOT-8393',
-    station: 'Main Kitchen',
-    tableNumber: 'Table T-06',
-    orderType: 'Dine In',
-    createdAt: new Date(Date.now() - 7 * 60 * 1000), // 7 mins ago (Amber Delayed)
-    items: [
-      {
-        name: 'Crispy Truffle Fries',
-        quantity: 2,
-        modifiers: ['Truffle Dip On Side'],
-        done: false,
-      },
-      {
-        name: 'Woodfired Margherita Pizza',
-        quantity: 1,
-        modifiers: ['Extra Basil', 'Thin Crust'],
-        done: false,
-      },
-    ],
-    status: KotStatus.ACCEPTED,
-  },
-  {
-    id: 'kot-4',
-    ticketNumber: 'KOT-8389',
-    station: 'Main Kitchen',
-    tableNumber: 'Takeaway #14',
-    orderType: 'Takeaway',
-    createdAt: new Date(Date.now() - 14 * 60 * 1000), // 14 mins ago (Critical Red)
-    items: [
-      {
-        name: 'Sizzling Garlic Pepper Steak',
-        quantity: 1,
-        modifiers: ['Medium Well', 'Mashed Potato'],
-        notes: 'Pack in insulated box',
-        done: false,
-      },
-      {
-        name: 'Avocado Caesar Salad',
-        quantity: 1,
-        modifiers: ['Dressing Packed Separately'],
-        done: true,
-      },
-    ],
-    status: KotStatus.PREPARING,
-  },
-  {
-    id: 'kot-5',
-    ticketNumber: 'KOT-8387',
-    station: 'Dessert Station',
-    tableNumber: 'Table T-01',
-    orderType: 'Dine In',
-    createdAt: new Date(Date.now() - 9 * 60 * 1000), // Ready to serve
-    items: [
-      {
-        name: 'Warm Lava Cake with Gelato',
-        quantity: 2,
-        modifiers: ['Madagascar Vanilla Gelato'],
-        done: true,
-      },
-    ],
-    status: KotStatus.READY,
-  },
-];
-
 function KitchenKdsContent() {
-  const [tickets, setTickets] = useState<KotTicketCard[]>(initialTickets);
+  const [tickets, setTickets] = useState<KotTicketCard[]>([]);
   const [selectedStation, setSelectedStation] = useState<string>('all');
   const [statusFilter, setStatusFilter] = useState<'active' | 'preparing' | 'ready' | 'all'>('active');
   const [soundEnabled, setSoundEnabled] = useState<boolean>(true);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [currentTime, setCurrentTime] = useState<string>('');
   const [now, setNow] = useState<Date>(new Date());
+  const [isLoading, setIsLoading] = useState(true);
+  const [authRequired, setAuthRequired] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const { toast } = useToast();
 
   const stations = [
     { id: 'all', label: 'All Stations', icon: Utensils },
-    { id: 'Main Kitchen', label: 'Main Kitchen', icon: ChefHat },
-    { id: 'Bar & Drinks', label: 'Bar & Drinks', icon: Wine },
-    { id: 'Dessert Station', label: 'Dessert Station', icon: Sparkles },
+    { id: 'kitchen', label: 'Main Kitchen', icon: ChefHat },
+    { id: 'bar', label: 'Bar & Drinks', icon: Wine },
+    { id: 'grill', label: 'Grill / Tandoor', icon: Flame },
+    { id: 'bakery', label: 'Bakery / Dessert', icon: Sparkles },
   ];
+
+  const loadTickets = useCallback(async () => {
+    try {
+      setLoadError(null);
+      setAuthRequired(false);
+      const [activeRes, servedRes] = await Promise.all([
+        apiFetch<KotTicketCard[]>('/kitchen/tickets'),
+        statusFilter === 'all'
+          ? apiFetch<KotTicketCard[]>(`/kitchen/tickets?status=${KotStatus.SERVED}`)
+          : Promise.resolve([]),
+      ]);
+      const combined = [...(activeRes || []), ...(servedRes || [])];
+      setTickets((prev) => {
+        const doneMap = new Map<string, Set<number>>();
+        prev.forEach((t) => {
+          const doneIdx = new Set<number>();
+          t.items.forEach((it, idx) => {
+            if (it.done) doneIdx.add(idx);
+          });
+          doneMap.set(t.id, doneIdx);
+        });
+        return combined.map((tk) => ({
+          ...tk,
+          items: (tk.items || []).map((it, idx) => ({
+            ...it,
+            done: doneMap.get(tk.id)?.has(idx) || it.kitchenStatus === KotStatus.SERVED,
+          })),
+        }));
+      });
+    } catch (err: any) {
+      if (err instanceof ApiClientError && (err.status === 401 || err.status === 403)) {
+        setAuthRequired(true);
+      } else {
+        setLoadError(err?.message || 'Unable to load kitchen tickets');
+      }
+    } finally {
+      setIsLoading(false);
+    }
+  }, [statusFilter]);
+
+  useEffect(() => {
+    loadTickets();
+    const interval = setInterval(loadTickets, 8000);
+    return () => clearInterval(interval);
+  }, [loadTickets]);
 
   // Update clock & timer every second
   useEffect(() => {
@@ -251,36 +191,48 @@ function KitchenKdsContent() {
     );
   };
 
-  const advanceStatus = (ticketId: string, nextStatus: KotStatus) => {
-    setTickets((prev) =>
-      prev.map((t) => {
-        if (t.id === ticketId) {
-          if (nextStatus === KotStatus.READY) {
-            playChime('ready');
-            toast({
-              type: 'success',
-              title: `Order Ready: ${t.tableNumber}`,
-              message: `Ticket #${t.ticketNumber} marked ready to serve. Waiter notified.`,
-            });
-          } else if (nextStatus === KotStatus.PREPARING) {
-            playChime('start');
-            toast({
-              type: 'info',
-              title: `Cooking Started: ${t.tableNumber}`,
-              message: `Ticket #${t.ticketNumber} moved to active preparation.`,
-            });
-          } else if (nextStatus === KotStatus.SERVED) {
-            toast({
-              type: 'success',
-              title: `Order Fulfilled`,
-              message: `Ticket #${t.ticketNumber} served and completed.`,
-            });
-          }
-          return { ...t, status: nextStatus };
-        }
-        return t;
-      })
-    );
+  const advanceStatus = async (ticketId: string, nextStatus: KotStatus) => {
+    const ticket = tickets.find((t) => t.id === ticketId);
+    if (!ticket) return;
+
+    try {
+      const updated = await apiFetch<KotTicketCard>(`/kitchen/tickets/${ticketId}/status`, {
+        method: 'PATCH',
+        body: JSON.stringify({ status: nextStatus }),
+      });
+
+      setTickets((prev) =>
+        prev.map((t) => (t.id === ticketId ? { ...t, status: updated.status } : t))
+      );
+
+      if (nextStatus === KotStatus.READY) {
+        playChime('ready');
+        toast({
+          type: 'success',
+          title: `Order Ready: ${ticket.tableNumber || ticket.orderType}`,
+          message: `Ticket #${ticket.ticketNumber} marked ready to serve. Waiter notified.`,
+        });
+      } else if (nextStatus === KotStatus.PREPARING) {
+        playChime('start');
+        toast({
+          type: 'info',
+          title: `Cooking Started: ${ticket.tableNumber || ticket.orderType}`,
+          message: `Ticket #${ticket.ticketNumber} moved to active preparation.`,
+        });
+      } else if (nextStatus === KotStatus.SERVED) {
+        toast({
+          type: 'success',
+          title: 'Order Fulfilled',
+          message: `Ticket #${ticket.ticketNumber} served and completed.`,
+        });
+      }
+    } catch (err: any) {
+      toast({
+        type: 'error',
+        title: 'Status Update Failed',
+        message: err?.message || 'Unable to transition ticket status',
+      });
+    }
   };
 
   const filteredTickets = tickets.filter((t) => {
@@ -354,8 +306,20 @@ function KitchenKdsContent() {
             <LayoutGrid className="w-4 h-4" />
           </div>
 
+          <button
+            type="button"
+            aria-label="Refresh tickets"
+            onClick={loadTickets}
+            className="p-2 rounded-xl bg-white hover:bg-slate-100 text-slate-600 hover:text-slate-900 border border-slate-200 transition-colors shadow-2xs"
+            title="Refresh tickets"
+          >
+            <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} />
+          </button>
+
           {/* Fullscreen Button */}
           <button
+            type="button"
+            aria-label="Toggle TV Fullscreen"
             onClick={toggleFullscreen}
             className="p-2 rounded-xl bg-white hover:bg-slate-100 text-slate-600 hover:text-slate-900 border border-slate-200 transition-colors shadow-2xs"
             title="Toggle TV Fullscreen"
@@ -450,28 +414,72 @@ function KitchenKdsContent() {
       {/* 3. ORDER CARDS GRID (WHITE & LIGHT PALETTE)          */}
       {/* ==================================================== */}
       <main className="flex-1 p-4 sm:p-6 overflow-y-auto">
-        {filteredTickets.length === 0 ? (
+        {authRequired ? (
+          <div className="h-96 flex flex-col items-center justify-center text-center space-y-3 bg-white rounded-2xl border border-slate-200 p-8 max-w-md mx-auto mt-10">
+            <AlertCircle className="w-10 h-10 text-amber-500" />
+            <h2 className="text-base font-extrabold text-slate-900">Authentication Required</h2>
+            <p className="text-xs text-slate-500">
+              Please sign in as Chef, Owner, Manager, or Floor Staff to view the live KDS queue.
+            </p>
+            <Link
+              href="/login?next=/kitchen"
+              className="px-4 py-2 rounded-xl bg-brand-600 text-white text-xs font-bold hover:bg-brand-700"
+            >
+              Sign in to KDS
+            </Link>
+          </div>
+        ) : loadError ? (
+          <div className="h-96 flex flex-col items-center justify-center text-center space-y-3 bg-white rounded-2xl border border-rose-200 p-8 max-w-md mx-auto mt-10">
+            <AlertCircle className="w-10 h-10 text-rose-500" />
+            <h2 className="text-base font-extrabold text-slate-900">Could not load kitchen queue</h2>
+            <p className="text-xs text-slate-500">{loadError}</p>
+            <button
+              type="button"
+              onClick={loadTickets}
+              className="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold"
+            >
+              Retry
+            </button>
+          </div>
+        ) : filteredTickets.length === 0 ? (
           <div className="h-96 flex flex-col items-center justify-center text-slate-400 space-y-3">
             <div className="w-16 h-16 rounded-2xl bg-white border border-slate-200 flex items-center justify-center text-indigo-600 shadow-xs">
               <ChefHat className="w-8 h-8" />
             </div>
             <p className="text-base font-extrabold text-slate-800">All Kitchen Tickets Cleared!</p>
-            <p className="text-xs text-slate-500">New customer & waiter orders will chime instantly.</p>
+            <p className="text-xs text-slate-500">New customer &amp; waiter orders appear automatically.</p>
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5 items-start">
             {filteredTickets.map((ticket) => {
-              const elapsed = getElapsedMinutes(ticket.createdAt);
-              const isUrgent = elapsed >= 10;
-              const isWarning = elapsed >= 5 && elapsed < 10;
+              const elapsed = getElapsedMinutes(new Date(ticket.createdAt));
               const isReady = ticket.status === KotStatus.READY;
               const isServed = ticket.status === KotStatus.SERVED;
+              const isUrgent = elapsed >= 10 && !isReady && !isServed;
+              const isWarning = elapsed >= 5 && elapsed < 10 && !isReady && !isServed;
 
-              // Check if ticket is amber-themed (preparing or warning) or emerald-themed (ready/new)
-              const isAmberTheme = ticket.status === KotStatus.PREPARING || isWarning || isUrgent;
+              const headerStyle = isUrgent
+                ? {
+                    container: 'bg-red-600 text-white',
+                    badge: 'bg-red-800/70 text-white',
+                    sub: 'text-red-100',
+                    timer: 'bg-red-800/60 text-white',
+                  }
+                : isWarning || ticket.status === KotStatus.PREPARING
+                ? {
+                    container: 'bg-amber-400 text-slate-950',
+                    badge: 'bg-amber-500/40 text-amber-950',
+                    sub: 'text-amber-950/80',
+                    timer: 'bg-amber-500/30 text-amber-950',
+                  }
+                : {
+                    container: 'bg-emerald-600 text-white',
+                    badge: 'bg-emerald-700/60 text-white',
+                    sub: 'text-emerald-100',
+                    timer: 'bg-emerald-700/50 text-white',
+                  };
 
-              // Format seconds elapsed to mm:ss
-              const elapsedSecTotal = Math.floor((now.getTime() - new Date(ticket.createdAt).getTime()) / 1000);
+              const elapsedSecTotal = Math.max(0, Math.floor((now.getTime() - new Date(ticket.createdAt).getTime()) / 1000));
               const elapsedMins = Math.floor(elapsedSecTotal / 60);
               const elapsedSecs = elapsedSecTotal % 60;
               const formattedTimer = `${String(elapsedMins).padStart(2, '0')}:${String(elapsedSecs).padStart(2, '0')}`;
@@ -481,46 +489,24 @@ function KitchenKdsContent() {
                   key={ticket.id}
                   className="bg-white rounded-2xl border border-slate-200/90 shadow-md shadow-slate-200/50 flex flex-col justify-between overflow-hidden transition-all duration-200 min-w-0"
                 >
-                  {/* Distinctive Header Block (Amber or Emerald Matching Reference) */}
-                  <div
-                    className={`p-3.5 sm:p-4 flex items-start justify-between gap-3 ${
-                      isAmberTheme
-                        ? 'bg-amber-400 text-slate-950'
-                        : 'bg-emerald-600 text-white'
-                    }`}
-                  >
+                  {/* Urgency-coded Header Block: Red (>10m) / Amber (5-10m / Preparing) / Emerald */}
+                  <div className={`p-3.5 sm:p-4 flex items-start justify-between gap-3 ${headerStyle.container}`}>
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2 flex-wrap">
                         <span className="text-base sm:text-lg font-black tracking-wide truncate">
-                          {ticket.tableNumber}
+                          {ticket.tableNumber ? `Table ${ticket.tableNumber}` : ticket.orderType.replace(/_/g, ' ')}
                         </span>
-                        <span
-                          className={`text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-md ${
-                            isAmberTheme
-                              ? 'bg-amber-500/40 text-amber-950'
-                              : 'bg-emerald-700/60 text-white'
-                          }`}
-                        >
-                          {ticket.orderType}
+                        <span className={`text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-md ${headerStyle.badge}`}>
+                          {isUrgent ? 'URGENT' : ticket.orderType.replace(/_/g, ' ')}
                         </span>
                       </div>
-                      <div
-                        className={`text-xs font-mono font-medium mt-1 truncate ${
-                          isAmberTheme ? 'text-amber-950/80' : 'text-emerald-100'
-                        }`}
-                      >
+                      <div className={`text-xs font-mono font-medium mt-1 truncate ${headerStyle.sub}`}>
                         #{ticket.ticketNumber} · {ticket.station}
                       </div>
                     </div>
 
                     {/* Timer Badge (Digital mm:ss) */}
-                    <div
-                      className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg font-mono text-sm font-black shrink-0 ${
-                        isAmberTheme
-                          ? 'bg-amber-500/30 text-amber-950'
-                          : 'bg-emerald-700/50 text-white'
-                      }`}
-                    >
+                    <div className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg font-mono text-sm font-black shrink-0 ${headerStyle.timer}`}>
                       <Clock className="w-3.5 h-3.5" />
                       <span>{formattedTimer}</span>
                     </div>
@@ -566,12 +552,12 @@ function KitchenKdsContent() {
                           {/* Customization Modifiers */}
                           {it.modifiers && it.modifiers.length > 0 && (
                             <div className="flex flex-wrap gap-1 mt-1">
-                              {it.modifiers.map((mod, mIdx) => (
+                                {it.modifiers.map((mod, mIdx) => (
                                 <span
                                   key={mIdx}
                                   className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-600"
                                 >
-                                  {mod}
+                                  {typeof mod === 'string' ? mod : `${mod.name}: ${mod.optionName}`}
                                 </span>
                               ))}
                             </div>
@@ -593,36 +579,40 @@ function KitchenKdsContent() {
                     </div>
                   </div>
 
-                  {/* Order Action Buttons Footer (Emerald Pill Matching Reference) */}
+                  {/* Order Action Buttons Footer (min 64px KDS touch target) */}
                   <div className="p-3 bg-white border-t border-slate-100">
                     {ticket.status === KotStatus.NEW || ticket.status === KotStatus.ACCEPTED ? (
                       <button
+                        type="button"
                         onClick={() => advanceStatus(ticket.id, KotStatus.PREPARING)}
-                        className="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs sm:text-sm tracking-wider uppercase shadow-md shadow-emerald-600/20 flex items-center justify-center gap-2 active:scale-[0.98] transition-all cursor-pointer"
+                        className="w-full min-h-[64px] rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs sm:text-sm tracking-wider uppercase shadow-md shadow-emerald-600/20 flex items-center justify-center gap-2 active:scale-[0.98] transition-all cursor-pointer"
                       >
                         <Flame className="w-4 h-4 fill-current" />
                         <span>START COOKING</span>
                       </button>
                     ) : ticket.status === KotStatus.PREPARING ? (
                       <button
+                        type="button"
                         onClick={() => advanceStatus(ticket.id, KotStatus.READY)}
-                        className="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs sm:text-sm tracking-wider uppercase shadow-md shadow-emerald-600/20 flex items-center justify-center gap-2 active:scale-[0.98] transition-all cursor-pointer"
+                        className="w-full min-h-[64px] rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-black text-xs sm:text-sm tracking-wider uppercase shadow-md flex items-center justify-center gap-2 active:scale-[0.98] transition-all cursor-pointer"
                       >
                         <CheckCircle2 className="w-4 h-4" />
-                        <span>IN PROGRESS</span>
+                        <span>MARK READY</span>
                       </button>
                     ) : ticket.status === KotStatus.READY ? (
                       <button
+                        type="button"
                         onClick={() => advanceStatus(ticket.id, KotStatus.SERVED)}
-                        className="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs sm:text-sm tracking-wider uppercase shadow-md shadow-emerald-600/20 flex items-center justify-center gap-2 active:scale-[0.98] transition-all cursor-pointer"
+                        className="w-full min-h-[64px] rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs sm:text-sm tracking-wider uppercase shadow-md shadow-emerald-600/20 flex items-center justify-center gap-2 active:scale-[0.98] transition-all cursor-pointer"
                       >
                         <CheckCircle2 className="w-4 h-4" />
-                        <span>READY</span>
+                        <span>MARK SERVED</span>
                       </button>
                     ) : (
                       <button
+                        type="button"
                         onClick={() => advanceStatus(ticket.id, KotStatus.READY)}
-                        className="w-full py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-extrabold text-xs uppercase border border-slate-200 flex items-center justify-center gap-1.5 transition-all cursor-pointer"
+                        className="w-full min-h-[64px] rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-extrabold text-xs uppercase border border-slate-200 flex items-center justify-center gap-1.5 transition-all cursor-pointer"
                       >
                         <RotateCcw className="w-3.5 h-3.5" />
                         <span>Recall to Ready</span>

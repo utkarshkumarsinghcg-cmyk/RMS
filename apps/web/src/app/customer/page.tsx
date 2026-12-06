@@ -120,7 +120,7 @@ const mockMenuItems: CustomerMenuItem[] = [
     popular: true,
   },
   {
-    id: 'm-3',
+    id: 'm-11',
     name: 'Avocado Crunch Salmon Bowl',
     category: 'Mains & Bowls',
     description: 'Pan-seared Norwegian salmon, fresh sliced avocado, edamame, furikake, wild rice, ponzu sesame drizzle.',
@@ -132,7 +132,7 @@ const mockMenuItems: CustomerMenuItem[] = [
     popular: true,
   },
   {
-    id: 'm-4',
+    id: 'm-12',
     name: 'Burrata Truffle Margherita Pizza',
     category: 'Pizzas & Pastas',
     description: 'Hand-stretched sourdough crust, San Marzano tomato sauce, fresh creamy burrata, basil, truffle honey.',
@@ -216,6 +216,7 @@ const mockMenuItems: CustomerMenuItem[] = [
 const categories = [
   'All Dishes',
   'Burgers & Sandwiches',
+  'Drinks & Cocktails',
   'Mains & Bowls',
   'Pizzas & Pastas',
   'Sushi & Starters',
@@ -226,6 +227,20 @@ const categories = [
 function CustomerTableContent() {
   const [activeTab, setActiveTab] = useState<CustomerTab>('menu');
   const [selectedTable, setSelectedTable] = useState('T-02');
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const params = new URLSearchParams(window.location.search);
+    const qTable = params.get('table');
+    if (qTable && qTable.trim()) {
+      setSelectedTable(qTable.trim().toUpperCase());
+      return;
+    }
+    const pathMatch = window.location.pathname.match(/\/t\/([^/]+)/i);
+    if (pathMatch?.[1]) {
+      setSelectedTable(decodeURIComponent(pathMatch[1]).toUpperCase());
+    }
+  }, []);
   const [selectedCategory, setSelectedCategory] = useState('All Dishes');
   const [dietFilter, setDietFilter] = useState<DietFilter>('all');
   const [searchQuery, setSearchQuery] = useState('');
@@ -1096,10 +1111,11 @@ function CustomerTableContent() {
         </div>
       )}
 
-      {/* Floating Amber CALL STAFF Button (Matching Reference Image 2) */}
-      {activeTab === 'menu' && (
+      {/* Floating Amber CALL STAFF Button (shown only when Cart Bar is hidden to prevent overlap; top Call Staff stays visible) */}
+      {activeTab === 'menu' && totalCartCount === 0 && (
         <div className="fixed bottom-16 inset-x-0 max-w-md mx-auto px-4 z-40">
           <button
+            type="button"
             onClick={() => handleRequestService('call_waiter', 'Table Service Call', 'Guest called waiter from phone menu')}
             className="w-full py-3.5 px-6 rounded-full bg-gradient-to-r from-amber-400 via-amber-500 to-amber-600 hover:from-amber-500 hover:to-amber-700 text-slate-950 font-black text-xs sm:text-sm tracking-widest uppercase shadow-xl shadow-amber-500/35 flex items-center justify-center gap-2.5 active:scale-95 transition-all cursor-pointer border border-amber-300"
           >

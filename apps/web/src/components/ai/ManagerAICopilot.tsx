@@ -24,6 +24,7 @@ import {
   RotateCcw,
 } from 'lucide-react';
 import { useToast } from '@/components/ui/Toast';
+import { apiFetch, formatPaise } from '@/lib/api';
 
 export interface ChatMessage {
   id: string;
@@ -35,13 +36,13 @@ export interface ChatMessage {
 }
 
 interface ManagerAICopilotProps {
-  userRole?: string; // Only 'owner', 'manager', 'admin' can access
+  userRole?: string; // Only 'owner', 'branch_manager', 'manager', 'platform_admin'
   branchName?: string;
 }
 
 export function ManagerAICopilot({
   userRole = 'owner',
-  branchName = 'Main Branch (Downtown)',
+  branchName = 'Active Branch',
 }: ManagerAICopilotProps) {
   const [mounted, setMounted] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
@@ -58,51 +59,19 @@ export function ManagerAICopilot({
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
-  // Check if role is manager/owner/admin
-  const isManager = ['owner', 'manager', 'admin'].includes(userRole.toLowerCase());
+  const isManager = ['owner', 'branch_manager', 'manager', 'platform_admin', 'admin'].includes(
+    userRole.toLowerCase()
+  );
 
-  // Initial messages matching the user's uploaded reference screenshot
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
-      id: 'msg-1',
-      sender: 'user',
-      text: 'Tell me about table bookings for tomorrow.',
-      timestamp: '10:30 PM',
-    },
-    {
-      id: 'msg-2',
+      id: 'msg-welcome',
       sender: 'ai',
-      text: `There are 10 table bookings scheduled for tomorrow, Wednesday, August 12:
-
-• 1:00 PM: Mitchell - Table 4
-• 2:00 PM: Anita - Table 6
-• 2:00 PM: Oliver - Table 1
-• 8:00 PM: Elisa - Table 11 - Table booking
-• 8:30 PM: Nina - Table 9
-• 8:45 PM: Audrey Peterson - Table 6 and 7
-• 9:00 PM: John Doe - Table booking - 9
-• 9:00 PM: Federico - Table 1
-• 9:30 PM: Stefania - Table 8`,
-      timestamp: '10:31 PM',
-      isNew: true,
+      text: `Connected to live metrics for ${branchName}.\n\nAsk about today's revenue, free tables, KDS kitchen load, active orders, or out-of-stock menu items.`,
+      timestamp: 'Live',
       actions: [
-        {
-          label: 'View Floor Plan',
-          action: () => {
-            window.location.href = '/tables';
-          },
-        },
-        {
-          label: 'Confirm All VIPs',
-          action: () => {
-            toast({
-              type: 'success',
-              title: 'Reservations Confirmed',
-              message: 'Confirmation SMS sent to Mitchell, Elisa, and Audrey.',
-            });
-          },
-          variant: 'primary',
-        },
+        { label: 'View Floor Plan', action: () => { window.location.href = '/tables'; } },
+        { label: 'Open KDS', action: () => { window.location.href = '/kitchen'; }, variant: 'primary' },
       ],
     },
   ]);
@@ -163,8 +132,8 @@ export function ManagerAICopilot({
     }
   };
 
-  // Smart Operations Dispatcher for Restaurant & QSR
-  const handleSend = (textToSend?: string) => {
+  // Live API Operations Dispatcher (non-LLM, deterministic queries against active branch)
+  const handleSend = async (textToSend?: string) => {
     const query = (textToSend || inputMessage).trim();
     if (!query) return;
 
@@ -180,156 +149,60 @@ export function ManagerAICopilot({
     setShowQuickPrompts(false);
     setIsTyping(true);
 
-    // AI Response generation tailored to Restaurant & QSR management
-    setTimeout(() => {
-      const lower = query.toLowerCase();
-      let responseText = '';
-      let actions: ChatMessage['actions'] = [];
+    const lower = query.toLowerCase();
+    let responseText = '';
+    let actions: ChatMessage['actions'] = [];
 
-      if (lower.includes('booking') || lower.includes('reservation')) {
-        if (lower.includes('tomorrow')) {
-          responseText = `There are 10 table bookings scheduled for tomorrow, Wednesday, August 12:
-
-• 1:00 PM: Mitchell - Table 4
-• 2:00 PM: Anita - Table 6
-• 2:00 PM: Oliver - Table 1
-• 8:00 PM: Elisa - Table 11 - Table booking
-• 8:30 PM: Nina - Table 9
-• 8:45 PM: Audrey Peterson - Table 6 and 7
-• 9:00 PM: John Doe - Table booking - 9
-• 9:00 PM: Federico - Table 1
-• 9:30 PM: Stefania - Table 8`;
-          actions = [
-            { label: 'Open Floor Plan', action: () => (window.location.href = '/tables') },
-            {
-              label: 'Auto-Assign Tables',
-              action: () =>
-                toast({
-                  type: 'success',
-                  title: 'Tables Pre-allocated',
-                  message: 'Assigned servers to tomorrow evening shift tables.',
-                }),
-              variant: 'primary',
-            },
-          ];
-        } else {
-          responseText = `Today's Active Table Reservations:
-
-• 12:30 PM: Rohan Roy - Table 2 (2 Pax) - Seated
-• 1:15 PM: Priya Nair - Table 5 (4 Pax) - Arriving Soon
-• 7:45 PM: Corporate Group - Table 7 & 8 (12 Pax) - Confirmed
-• 8:30 PM: Samantha K. - Table 3 (2 Pax) - Confirmed`;
-          actions = [
-            { label: 'View Floor Plan', action: () => (window.location.href = '/tables') },
-          ];
-        }
-      } else if (lower.includes('qsr') || lower.includes('token') || lower.includes('rush') || lower.includes('counter')) {
-        responseText = `⚡ Current QSR Counter Performance:
-
-• Active Tokens in Queue: #104, #105, #106, #107 (4 tokens)
-• Avg Fulfillment Time: 3.8 minutes (Target < 5 min)
-• Total Counter Orders Today: 142 tickets
-• Gross QSR Sales: ₹38,450 (68% UPI, 22% Cash, 10% Card)
-• Highest Moving Item: Crispy Chicken Burger Combo (46 sold)`;
-        actions = [
-          { label: 'Open QSR Counter POS', action: () => (window.location.href = '/qsr'), variant: 'primary' },
-          { label: 'Inspect KDS Queue', action: () => (window.location.href = '/kitchen') },
-        ];
-      } else if (lower.includes('table') || lower.includes('floor') || lower.includes('vacant') || lower.includes('free')) {
-        responseText = `🍽️ Live Table Floor Status (Total: 8 Tables):
-
-• Available / Free (5): Table 1 (2-seat), Table 4 (6-seat), Table 5 (2-seat), Table 7 (8-seat), Table 8 (4-seat)
-• Occupied (2): Table 2 (Main Floor), Table 6 (Terrace)
-• Bill Requested (1): Table 3 (₹1,480 pending payment)
-
-Floor Occupancy Rate: 37.5%`;
-        actions = [
-          {
-            label: 'Clear Table 3 & Settle',
-            action: () =>
-              toast({
-                type: 'success',
-                title: 'Table Cleared',
-                message: 'Table 3 marked FREE after invoice settlement.',
-              }),
-            variant: 'primary',
-          },
-          { label: 'View Live Tables', action: () => (window.location.href = '/tables') },
-        ];
+    try {
+      if (lower.includes('table') || lower.includes('floor') || lower.includes('vacant') || lower.includes('free')) {
+        const tables = await apiFetch<any[]>('/tables');
+        const free = tables.filter((t) => t.status === 'free');
+        const occupied = tables.filter((t) => t.status === 'occupied');
+        const billReq = tables.filter((t) => t.status === 'bill_requested');
+        responseText = `Live Table Floor Status (${branchName}):\n\n• Total Tables: ${tables.length}\n• Free (${free.length}): ${free.slice(0, 8).map((t) => t.number).join(', ') || 'None'}\n• Occupied (${occupied.length}): ${occupied.slice(0, 8).map((t) => t.number).join(', ') || 'None'}\n• Bill Requested (${billReq.length}): ${billReq.map((t) => t.number).join(', ') || 'None'}`;
+        actions = [{ label: 'Open Tables Grid', action: () => { window.location.href = '/tables'; }, variant: 'primary' }];
       } else if (lower.includes('kitchen') || lower.includes('kds') || lower.includes('station') || lower.includes('cook')) {
-        responseText = `🍳 Kitchen KDS Backlog & Station Distribution:
-
-• Total Active Tickets: 6 tickets (2 Urgent, 4 In-Prep)
-• Station 1 (Grill): 3 items (Truffle Burger, Paneer Tikka)
-• Station 2 (Fryer): 4 items (Crispy Fries, Hot Wings)
-• Station 3 (Beverage / Bar): 2 items (Cold Brew, Mint Mojito)
-• Oldest Ticket: Token #103 (Waiting 8m 12s - Needs Expedite)`;
-        actions = [
-          { label: 'Expedite Token #103', action: () => toast({ type: 'warning', title: 'Expedite Pushed', message: 'Kitchen display flashed yellow alert.' }), variant: 'primary' },
-          { label: 'Open Kitchen Display', action: () => (window.location.href = '/kitchen') },
-        ];
-      } else if (lower.includes('sales') || lower.includes('revenue') || lower.includes('report') || lower.includes('money')) {
-        responseText = `💰 Today's Financial Overview (${branchName}):
-
-• Total Gross Revenue: ₹64,250.00
-• Net Sales (excl. Tax): ₹61,190.48
-• 5% GST Collected: ₹3,059.52
-• Total Settled Invoices: 78
-• Dine-In Revenue: ₹25,800 (40.1%)
-• QSR Counter & Takeaway: ₹38,450 (59.9%)
-• Average Ticket Size: ₹823.71`;
-        actions = [
-          { label: 'Download Daily Sales Report', action: () => (window.location.href = '/reports'), variant: 'primary' },
-          { label: 'View Invoices', action: () => (window.location.href = '/invoices') },
-        ];
+        const kpi = await apiFetch<any>('/reports/dashboard-kpi');
+        const kt = kpi?.kitchenTickets || { total: 0, new: 0, preparing: 0, ready: 0 };
+        responseText = `Live Kitchen KDS Load (${branchName}):\n\n• Total Tickets: ${kt.total}\n• New Waiting: ${kt.new}\n• Preparing: ${kt.preparing}\n• Ready for Pickup: ${kt.ready}`;
+        actions = [{ label: 'Open Kitchen Display', action: () => { window.location.href = '/kitchen'; }, variant: 'primary' }];
       } else if (lower.includes('stock') || lower.includes('86') || lower.includes('item') || lower.includes('menu')) {
-        responseText = `📋 Menu Availability & 86 Items:
-
-• Currently 86'd (Out of Stock):
-  - Truffle Mushroom Pasta (Pasta station out of truffle cream)
-• Low Stock Alert:
-  - Brioche Buns (Only 14 remaining - estimated out by 8:30 PM)
-• All other 48 menu items are in stock and ready.`;
+        const items = await apiFetch<any[]>('/menu/items');
+        const outOfStock = items.filter((m) => !m.isAvailable);
+        responseText = `Live Menu Availability (${branchName}):\n\n• Total Items: ${items.length}\n• Available: ${items.length - outOfStock.length}\n• Out of Stock (${outOfStock.length}): ${outOfStock.length ? outOfStock.map((m) => m.name).join(', ') : 'All items in stock'}`;
+        actions = [{ label: 'Manage Menu Catalog', action: () => { window.location.href = '/menu'; }, variant: 'primary' }];
+      } else if (lower.includes('qsr') || lower.includes('order') || lower.includes('token') || lower.includes('rush')) {
+        const ordRes = await apiFetch<{ orders: any[]; meta: { total: number } }>('/orders?limit=20');
+        const orders = ordRes?.orders || [];
+        const active = orders.filter((o) => ['placed', 'preparing', 'ready'].includes(o.status));
+        responseText = `Live Orders Queue (${branchName}):\n\n• Total Recorded Orders: ${ordRes?.meta?.total ?? orders.length}\n• Active Queue (Placed/Preparing/Ready): ${active.length}\n• Recent Orders: ${orders.slice(0, 5).map((o) => `${o.orderNumber} (${o.status})`).join(', ') || 'None yet'}`;
         actions = [
-          {
-            label: '86 Brioche Buns Now',
-            action: () =>
-              toast({
-                type: 'warning',
-                title: 'Item 86’d',
-                message: 'Brioche Buns marked unavailable across POS & QSR.',
-              }),
-            variant: 'primary',
-          },
-          { label: 'Manage Menu Catalog', action: () => (window.location.href = '/menu') },
+          { label: 'Open Orders', action: () => { window.location.href = '/orders'; }, variant: 'primary' },
+          { label: 'Open QSR POS', action: () => { window.location.href = '/qsr'; } },
         ];
       } else {
-        responseText = `I have reviewed the operations for ${branchName}.
-
-Here is what you can ask me to do:
-• 📅 "Tell me about table bookings for tomorrow" (View reservations)
-• ⚡ "QSR rush & token queue" (Live counter performance)
-• 🍽️ "Which tables are free?" (Floor management & occupancy)
-• 🍳 "Kitchen station load" (KDS delays & ticket distribution)
-• 💰 "Today's sales report" (Gross sales, GST & payment splits)
-• 🛑 "Out of stock items" (86 toggles & inventory alerts)`;
+        const kpi = await apiFetch<any>('/reports/dashboard-kpi');
+        responseText = `Live Branch Snapshot (${branchName}):\n\n• Today's Revenue: ${formatPaise(kpi?.todayRevenuePaise || 0)}\n• Today's Orders: ${kpi?.todayOrdersCount ?? 0}\n• Active Orders: ${kpi?.activeOrdersCount ?? 0}\n• Floor Occupancy: ${kpi?.tableOccupancy?.occupancyRatePercentage ?? 0}% (${kpi?.tableOccupancy?.occupied ?? 0}/${kpi?.tableOccupancy?.total ?? 0})\n• KDS Queue: ${kpi?.kitchenTickets?.new ?? 0} new / ${kpi?.kitchenTickets?.preparing ?? 0} preparing / ${kpi?.kitchenTickets?.ready ?? 0} ready`;
         actions = [
-          { label: 'Show Tomorrow Bookings', action: () => handleSend('Tell me about table bookings for tomorrow.') },
-          { label: 'Check QSR Status', action: () => handleSend('Tell me about QSR orders and tokens') },
+          { label: 'Sales Reports', action: () => { window.location.href = '/reports'; }, variant: 'primary' },
+          { label: 'Invoices & Billing', action: () => { window.location.href = '/invoices'; } },
         ];
       }
+    } catch (err: any) {
+      responseText = `Could not load live branch metrics: ${err?.message || 'Unknown error'}.`;
+    }
 
-      const botMsg: ChatMessage = {
-        id: `msg-${Date.now()}`,
+    setMessages((prev) => [
+      ...prev,
+      {
+        id: `msg-${Date.now() + 1}`,
         sender: 'ai',
         text: responseText,
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
         actions,
-      };
-
-      setMessages((prev) => [...prev, botMsg]);
-      setIsTyping(false);
-    }, 700);
+      },
+    ]);
+    setIsTyping(false);
   };
 
   // If component is not yet mounted on client or user is not manager, don't render
@@ -379,20 +252,22 @@ Here is what you can ask me to do:
               <div className="flex flex-col text-left">
                 <div className="flex items-center gap-2">
                   <h3 className="text-sm font-bold text-slate-900 tracking-tight">
-                    Restaurant reservation inquiry
+                    Operations Copilot
                   </h3>
                   <span className="text-[9px] font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">
-                    Manager
+                    Rule-based Helper
                   </span>
                 </div>
                 <p className="text-xs text-slate-500 font-normal">
-                  Your RMS sidekick for most day-to-day tasks.
+                  Live branch KPI &amp; queue inspector (Non-LLM)
                 </p>
               </div>
             </div>
 
             <div className="flex items-center gap-1 text-slate-400">
               <button
+                type="button"
+                aria-label={isExpanded ? 'Restore copilot window size' : 'Expand copilot window'}
                 onClick={() => setIsExpanded(!isExpanded)}
                 className="p-1.5 hover:text-slate-600 hover:bg-slate-100 rounded-lg transition-colors"
                 title={isExpanded ? 'Restore size' : 'Expand window'}
@@ -400,6 +275,8 @@ Here is what you can ask me to do:
                 {isExpanded ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
               </button>
               <button
+                type="button"
+                aria-label="Close copilot"
                 onClick={() => setIsOpen(false)}
                 className="p-1.5 hover:text-slate-600 hover:bg-slate-100 rounded-lg transition-colors"
                 title="Close chat"
@@ -412,11 +289,11 @@ Here is what you can ask me to do:
           {/* Quick Action Category Bar */}
           <div className="px-3 py-2 bg-slate-50/70 border-b border-slate-100 flex items-center gap-1.5 overflow-x-auto no-scrollbar text-[11px]">
             <button
-              onClick={() => handleSend('Tell me about table bookings for tomorrow.')}
+              onClick={() => handleSend("Today's sales report and KPIs")}
               className="whitespace-nowrap px-2.5 py-1 rounded-full bg-white border border-slate-200 text-slate-700 hover:border-indigo-400 hover:text-indigo-600 font-medium transition-colors shadow-2xs flex items-center gap-1"
             >
               <Calendar className="w-3 h-3 text-amber-500" />
-              Tomorrow Bookings
+              Today&apos;s KPIs
             </button>
             <button
               onClick={() => handleSend('What are the active QSR tokens & counter sales?')}

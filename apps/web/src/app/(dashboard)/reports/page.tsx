@@ -1,7 +1,10 @@
 'use client';
 
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Button } from '@/components/ui/Button';
+import { ErrorState } from '@/components/ui/ErrorState';
+import { apiFetch, formatPaise } from '@/lib/api';
+import { useAuth } from '@/context/AuthContext';
 import {
   Calendar,
   Download,
@@ -45,64 +48,54 @@ interface SalesReportData {
   }>;
 }
 
-const fallbackReport: SalesReportData = {
-  period: {
-    startDate: new Date(new Date().setDate(new Date().getDate() - 7)).toISOString(),
-    endDate: new Date().toISOString(),
-  },
-  grossSalesPaise: 2485000,
-  netSalesPaise: 2365000,
-  taxTotalPaise: 118250,
+const emptyReport: SalesReportData = {
+  period: { startDate: new Date().toISOString(), endDate: new Date().toISOString() },
+  grossSalesPaise: 0,
+  netSalesPaise: 0,
+  taxTotalPaise: 0,
   serviceChargePaise: 0,
-  discountTotalPaise: 120000,
-  totalPaidPaise: 2485000,
+  discountTotalPaise: 0,
+  totalPaidPaise: 0,
   totalRefundedPaise: 0,
-  ordersCount: 42,
-  settledOrdersCount: 39,
-  invoicesCount: 39,
+  ordersCount: 0,
+  settledOrdersCount: 0,
+  invoicesCount: 0,
   paymentsByMethod: {
-    cash: { amountPaise: 745000, count: 14 },
-    card: { amountPaise: 497000, count: 8 },
-    upi: { amountPaise: 1243000, count: 17 },
+    cash: { amountPaise: 0, count: 0 },
+    card: { amountPaise: 0, count: 0 },
+    upi: { amountPaise: 0, count: 0 },
   },
-  breakdown: [
-    { date: '2026-11-21', salesPaise: 310000, ordersCount: 5, taxPaise: 15500 },
-    { date: '2026-11-22', salesPaise: 420000, ordersCount: 7, taxPaise: 21000 },
-    { date: '2026-11-23', salesPaise: 280000, ordersCount: 4, taxPaise: 14000 },
-    { date: '2026-11-24', salesPaise: 390000, ordersCount: 6, taxPaise: 19500 },
-    { date: '2026-11-25', salesPaise: 460000, ordersCount: 8, taxPaise: 23000 },
-    { date: '2026-11-26', salesPaise: 345000, ordersCount: 6, taxPaise: 17250 },
-    { date: '2026-11-27', salesPaise: 280000, ordersCount: 6, taxPaise: 14000 },
-  ],
+  breakdown: [],
 };
 
 export default function ReportsPage() {
+  const { activeBranch } = useAuth();
   const [datePreset, setDatePreset] = useState<'today' | 'last7' | 'month' | 'custom'>('last7');
   const [startDate, setStartDate] = useState(
     new Date(new Date().setDate(new Date().getDate() - 7)).toISOString().slice(0, 10)
   );
   const [endDate, setEndDate] = useState(new Date().toISOString().slice(0, 10));
-  const [report, setReport] = useState<SalesReportData>(fallbackReport);
-  const [isLoading, setIsLoading] = useState(false);
+  const [report, setReport] = useState<SalesReportData>(emptyReport);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   const fetchReport = useCallback(async () => {
     setIsLoading(true);
+    setError(null);
     try {
-      const res = await fetch(`/api/v1/reports/sales?startDate=${startDate}&endDate=${endDate}`, {
-        headers: { 'Content-Type': 'application/json' },
-      });
-      if (res.ok) {
-        const json = await res.json();
-        if (json.success && json.data) {
-          setReport(json.data);
-        }
+      const data = await apiFetch<SalesReportData>(
+        `/reports/sales?startDate=${startDate}&endDate=${endDate}`
+      );
+      if (data) {
+        setReport(data);
       }
-    } catch {
-      // Retain fallback report on local standalone mode
+    } catch (err: any) {
+      setError(err?.message || 'Unable to load sales report from server');
+      setReport(emptyReport);
     } finally {
       setIsLoading(false);
     }
-  }, [startDate, endDate]);
+  }, [startDate, endDate, activeBranch?.id]);
 
   useEffect(() => {
     fetchReport();
@@ -195,6 +188,9 @@ export default function ReportsPage() {
       </div>
 
       {/* Date Range Selector Bar */}
+      {error && (
+        <ErrorState title="Could not load sales report" message={error} onRetry={fetchReport} />
+      )}
       <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
         {/* Preset Chips */}
         <div className="flex items-center gap-2 flex-wrap">

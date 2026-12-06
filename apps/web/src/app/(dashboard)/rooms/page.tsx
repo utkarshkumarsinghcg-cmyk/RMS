@@ -432,8 +432,8 @@ export default function RoomsPage() {
         <div>
           <div className="flex items-center gap-2">
             <h1 className="text-2xl font-bold tracking-tight text-slate-900">Hotel Rooms</h1>
-            <span className="px-2 py-0.5 text-xs font-bold rounded-full bg-brand-100 text-brand-800 border border-brand-200">
-              Release 2
+            <span className="px-2 py-0.5 text-xs font-bold rounded-full bg-amber-100 text-amber-800 border border-amber-200">
+              Sample Preview Data
             </span>
           </div>
           <p className="text-sm text-slate-500">
