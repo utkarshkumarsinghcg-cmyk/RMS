@@ -46,6 +46,58 @@ export function errorHandler(
     return;
   }
 
+  // 2b. Invalid JSON payload syntax error from express.json()
+  if (err instanceof SyntaxError && (err as any).type === 'entity.parse.failed') {
+    res.status(400).json({
+      success: false,
+      requestId,
+      error: {
+        code: 'INVALID_JSON',
+        message: 'Malformed JSON request body',
+      },
+    });
+    return;
+  }
+
+  // 2c. Mongoose CastError (invalid ObjectId in params/query/filter)
+  if ((err as any).name === 'CastError') {
+    res.status(400).json({
+      success: false,
+      requestId,
+      error: {
+        code: 'INVALID_ID',
+        message: `Invalid identifier format for '${(err as any).path || 'id'}'`,
+      },
+    });
+    return;
+  }
+
+  // 2d. Mongoose ValidationError
+  if ((err as any).name === 'ValidationError') {
+    res.status(400).json({
+      success: false,
+      requestId,
+      error: {
+        code: 'VALIDATION_ERROR',
+        message: err.message,
+      },
+    });
+    return;
+  }
+
+  // 2e. MongoDB duplicate key (E11000)
+  if ((err as any).code === 11000) {
+    res.status(409).json({
+      success: false,
+      requestId,
+      error: {
+        code: 'DUPLICATE_KEY',
+        message: 'A record with the same unique identifier already exists',
+      },
+    });
+    return;
+  }
+
   // 3. Unexpected Server Errors
   console.error('[Unhandled Server Error]:', { requestId, err });
 

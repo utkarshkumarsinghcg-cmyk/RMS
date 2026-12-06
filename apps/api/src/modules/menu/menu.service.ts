@@ -3,6 +3,7 @@ import { CategoryModel } from '../../models/Category.model';
 import '../../models/ModifierGroup.model';
 import { AuthScope } from '@rms/types';
 import { AppError } from '../../utils/errors';
+import { escapeRegex } from '../../utils/regex';
 
 export interface CreateMenuItemDTO {
   categoryId: string;
@@ -11,6 +12,7 @@ export interface CreateMenuItemDTO {
   description?: string;
   priceInPaise: number;
   taxCategory?: 'standard' | 'exempt' | 'special';
+  station?: 'kitchen' | 'bar' | 'grill' | 'bakery' | 'beverage';
   imageUrl?: string;
   isAvailable?: boolean;
   modifierGroupIds?: string[];
@@ -23,6 +25,7 @@ export interface UpdateMenuItemDTO {
   description?: string;
   priceInPaise?: number;
   taxCategory?: 'standard' | 'exempt' | 'special';
+  station?: 'kitchen' | 'bar' | 'grill' | 'bakery' | 'beverage';
   imageUrl?: string;
   isAvailable?: boolean;
   modifierGroupIds?: string[];
@@ -49,7 +52,7 @@ export class MenuService {
     }
 
     if (query.search) {
-      filter.name = { $regex: query.search, $options: 'i' };
+      filter.name = { $regex: escapeRegex(query.search.trim()), $options: 'i' };
     }
 
     const items = await MenuItemModel.find(filter)
@@ -64,6 +67,7 @@ export class MenuService {
       description: item.description,
       priceInPaise: item.priceInPaise,
       taxCategory: item.taxCategory,
+      station: item.station || 'kitchen',
       imageUrl: item.imageUrl,
       isAvailable: item.isAvailable,
       modifierGroupIds: (item.modifierGroupIds || []).map((m: any) => m.toString()),
@@ -107,6 +111,7 @@ export class MenuService {
           minSelections: m.minSelections ?? 0,
           maxSelections: m.maxSelections,
           options: (m.options || []).map((opt: any) => ({
+            id: opt._id?.toString(),
             name: opt.name,
             priceInPaise: opt.priceInPaise,
             isAvailable: opt.isAvailable !== false,
@@ -158,6 +163,7 @@ export class MenuService {
       description: dto.description,
       priceInPaise: dto.priceInPaise,
       taxCategory: dto.taxCategory || 'standard',
+      station: dto.station || 'kitchen',
       imageUrl: dto.imageUrl,
       isAvailable: dto.isAvailable !== undefined ? dto.isAvailable : true,
       modifierGroupIds: dto.modifierGroupIds || [],
@@ -170,6 +176,7 @@ export class MenuService {
       description: item.description,
       priceInPaise: item.priceInPaise,
       taxCategory: item.taxCategory,
+      station: item.station || 'kitchen',
       imageUrl: item.imageUrl,
       isAvailable: item.isAvailable,
       modifierGroupIds: item.modifierGroupIds,
@@ -201,6 +208,7 @@ export class MenuService {
     if (dto.description !== undefined) item.description = dto.description;
     if (dto.priceInPaise !== undefined) item.priceInPaise = dto.priceInPaise;
     if (dto.taxCategory) item.taxCategory = dto.taxCategory;
+    if (dto.station) item.station = dto.station;
     if (dto.imageUrl !== undefined) item.imageUrl = dto.imageUrl;
     if (dto.isAvailable !== undefined) item.isAvailable = dto.isAvailable;
     if (dto.modifierGroupIds) item.modifierGroupIds = dto.modifierGroupIds as any;
@@ -214,6 +222,7 @@ export class MenuService {
       description: item.description,
       priceInPaise: item.priceInPaise,
       taxCategory: item.taxCategory,
+      station: item.station || 'kitchen',
       imageUrl: item.imageUrl,
       isAvailable: item.isAvailable,
     };

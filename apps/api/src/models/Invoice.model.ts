@@ -76,7 +76,12 @@ const InvoiceSchema = new Schema<IInvoice>(
 );
 
 InvoiceSchema.index({ businessId: 1, invoiceNumber: 1 }, { unique: true });
-InvoiceSchema.index({ businessId: 1, idempotencyKey: 1 }, { unique: true, sparse: true });
+InvoiceSchema.index(
+  { businessId: 1, idempotencyKey: 1 },
+  { unique: true, partialFilterExpression: { idempotencyKey: { $type: 'string' } } }
+);
 InvoiceSchema.index({ businessId: 1, branchId: 1, status: 1 });
+InvoiceSchema.index({ businessId: 1, branchId: 1, createdAt: -1 });
+InvoiceSchema.index({ businessId: 1, branchId: 1, orderId: 1, status: 1 });
 
 export const InvoiceModel = mongoose.model<IInvoice>('Invoice', InvoiceSchema);

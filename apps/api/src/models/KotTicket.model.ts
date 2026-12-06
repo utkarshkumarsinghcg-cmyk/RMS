@@ -126,6 +126,7 @@ const KotTicketSchema = new Schema<IKotTicket>(
 );
 
 KotTicketSchema.index({ businessId: 1, branchId: 1, status: 1 });
+KotTicketSchema.index({ businessId: 1, branchId: 1, status: 1, createdAt: 1 });
 KotTicketSchema.index({ businessId: 1, branchId: 1, orderId: 1 });
 KotTicketSchema.index({ businessId: 1, branchId: 1, station: 1, status: 1 });
 

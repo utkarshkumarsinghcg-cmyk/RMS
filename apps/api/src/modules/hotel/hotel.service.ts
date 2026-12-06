@@ -5,6 +5,7 @@ import { AuthScope } from '@rms/types';
 import { RoomStatus, SocketEvents } from '@rms/constants';
 import { AppError } from '../../utils/errors';
 import { emitToBranchRoom } from '../../realtime/socket';
+import { escapeRegex } from '../../utils/regex';
 
 export interface CreateRoomTypeDTO {
   name: string;
@@ -78,9 +79,10 @@ export class HotelService {
     }
 
     if (query.search) {
+      const safeSearch = escapeRegex(query.search.trim());
       filter.$or = [
-        { name: { $regex: query.search, $options: 'i' } },
-        { code: { $regex: query.search, $options: 'i' } },
+        { name: { $regex: safeSearch, $options: 'i' } },
+        { code: { $regex: safeSearch, $options: 'i' } },
       ];
     }
 
@@ -245,7 +247,7 @@ export class HotelService {
     if (query.floor && query.floor !== 'all') filter.floor = query.floor;
     if (query.status) filter.status = query.status;
     if (query.search) {
-      filter.roomNumber = { $regex: query.search.trim(), $options: 'i' };
+      filter.roomNumber = { $regex: escapeRegex(query.search.trim()), $options: 'i' };
     }
 
     const rooms = await RoomModel.find(filter)

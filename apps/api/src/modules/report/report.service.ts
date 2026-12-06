@@ -1,11 +1,29 @@
+import mongoose from 'mongoose';
 import { AuthScope, SalesReportSummary, DashboardKpiSummary } from '@rms/types';
-import { PaymentMethod, PaymentStatus, OrderStatus, TableStatus, KotStatus } from '@rms/constants';
+import { PaymentMethod, PaymentStatus, OrderStatus, TableStatus, KotStatus, InvoiceStatus } from '@rms/constants';
 import { AppError } from '../../utils/errors';
 import { InvoiceModel } from '../../models/Invoice.model';
 import { PaymentModel } from '../../models/Payment.model';
+import { RefundModel } from '../../models/Refund.model';
 import { OrderModel } from '../../models/Order.model';
 import { TableModel } from '../../models/Table.model';
 import { KotTicketModel } from '../../models/KotTicket.model';
+import { BusinessModel } from '../../models/Business.model';
+
+const MAX_REPORT_RANGE_DAYS = 366;
+
+function formatDateInTimeZone(date: Date, timeZone: string): string {
+  try {
+    return new Intl.DateTimeFormat('en-CA', {
+      timeZone,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).format(date);
+  } catch {
+    return date.toISOString().slice(0, 10);
+  }
+}
 
 export interface SalesReportFilter {
   startDate?: string;
@@ -40,9 +58,35 @@ export const ReportService = {
     const startDate = filter.startDate ? new Date(filter.startDate) : defaultStart;
     const endDate = filter.endDate ? new Date(filter.endDate) : now;
 
+    if (Number.isNaN(startDate.getTime()) || Number.isNaN(endDate.getTime())) {
+      throw new AppError('Invalid startDate or endDate query parameter', 400, 'INVALID_DATE');
+    }
+
     // Ensure endDate covers the end of the day if date only string
     if (filter.endDate && filter.endDate.length <= 10) {
       endDate.setHours(23, 59, 59, 999);
+    }
+
+    if (startDate > endDate) {
+      throw new AppError('startDate cannot be after endDate', 400, 'INVALID_DATE_RANGE');
+    }
+
+    const rangeDays = (endDate.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24);
+    if (rangeDays > MAX_REPORT_RANGE_DAYS) {
+      throw new AppError(
+        `Date range cannot exceed ${MAX_REPORT_RANGE_DAYS} days`,
+        400,
+        'DATE_RANGE_TOO_LARGE'
+      );
+    }
+
+    const isLiveDb = mongoose.connection.readyState === 1;
+    let timeZone = 'Asia/Kolkata';
+    if (isLiveDb) {
+      const business = await BusinessModel.findById(businessId).select('timezone').lean();
+      if ((business as any)?.timezone) {
+        timeZone = (business as any).timezone;
+      }
     }
 
     const dateFilter = {
@@ -74,15 +118,22 @@ export const ReportService = {
       createdAt: dateFilter,
     };
     const payments = await PaymentModel.find(paymentQuery).lean();
+    const refunds = isLiveDb
+      ? await RefundModel.find({ businessId, branchId, createdAt: dateFilter }).lean()
+      : [];
 
-    // Aggregate integer paise totals
+    // Aggregate integer paise totals (excluding voided invoices & cancelled orders)
     let grossSalesPaise = 0;
     let taxTotalPaise = 0;
     let discountTotalPaise = 0;
     let serviceChargePaise = 0;
     let settledOrdersCount = 0;
+    let validInvoicesCount = 0;
+    let validOrdersCount = 0;
 
     for (const inv of invoices) {
+      if (inv.status === InvoiceStatus.VOIDED) continue;
+      validInvoicesCount++;
       grossSalesPaise += inv.grandTotal || 0;
       taxTotalPaise += inv.taxTotal || 0;
       discountTotalPaise += inv.discountTotal || 0;
@@ -90,6 +141,8 @@ export const ReportService = {
 
     // Orders financial check
     for (const ord of orders) {
+      if (ord.status === OrderStatus.CANCELLED) continue;
+      validOrdersCount++;
       serviceChargePaise += ord.serviceCharge || 0;
       if (ord.status === OrderStatus.CLOSED) {
         settledOrdersCount++;
@@ -108,6 +161,10 @@ export const ReportService = {
     let totalPaidPaise = 0;
     let totalRefundedPaise = 0;
 
+    for (const r of refunds) {
+      totalRefundedPaise += r.amount || 0;
+    }
+
     for (const p of payments) {
       if (p.status === PaymentStatus.SETTLED) {
         totalPaidPaise += p.amount || 0;
@@ -116,16 +173,17 @@ export const ReportService = {
           paymentsByMethod[method].amountPaise += p.amount || 0;
           paymentsByMethod[method].count += 1;
         }
-      } else if (p.status === PaymentStatus.REFUNDED) {
+      } else if (p.status === PaymentStatus.REFUNDED && refunds.length === 0) {
         totalRefundedPaise += p.amount || 0;
       }
     }
 
-    // Time-series breakdown grouped by date string (YYYY-MM-DD)
+    // Time-series breakdown grouped by date string (YYYY-MM-DD in business timezone)
     const breakdownMap = new Map<string, { salesPaise: number; ordersCount: number; taxPaise: number }>();
 
     for (const inv of invoices) {
-      const dateKey = new Date(inv.createdAt).toISOString().slice(0, 10);
+      if (inv.status === InvoiceStatus.VOIDED) continue;
+      const dateKey = formatDateInTimeZone(new Date(inv.createdAt), timeZone);
       const existing = breakdownMap.get(dateKey) || { salesPaise: 0, ordersCount: 0, taxPaise: 0 };
       existing.salesPaise += inv.grandTotal || 0;
       existing.ordersCount += 1;
@@ -154,9 +212,9 @@ export const ReportService = {
       discountTotalPaise,
       totalPaidPaise,
       totalRefundedPaise,
-      ordersCount: orders.length,
+      ordersCount: validOrdersCount,
       settledOrdersCount,
-      invoicesCount: invoices.length,
+      invoicesCount: validInvoicesCount,
       paymentsByMethod,
       breakdown,
     };
@@ -172,11 +230,24 @@ export const ReportService = {
     const businessId = scope.businessId;
     const branchId = filter?.branchId || scope.activeBranchId;
 
+    if (
+      filter?.branchId &&
+      filter.branchId !== scope.activeBranchId &&
+      scope.role !== 'owner' &&
+      scope.role !== 'platform_admin' &&
+      (!scope.branchIds || !scope.branchIds.includes(filter.branchId))
+    ) {
+      throw new AppError('Unauthorized branch KPI access', 403, 'FORBIDDEN');
+    }
+
     const targetDate = filter?.date ? new Date(filter.date) : new Date();
+    if (Number.isNaN(targetDate.getTime())) {
+      throw new AppError('Invalid date query parameter', 400, 'INVALID_DATE');
+    }
     const startOfDay = new Date(targetDate.getFullYear(), targetDate.getMonth(), targetDate.getDate(), 0, 0, 0, 0);
     const endOfDay = new Date(targetDate.getFullYear(), targetDate.getMonth(), targetDate.getDate(), 23, 59, 59, 999);
 
-    // 1. Today's settled revenue and order counts
+    // 1. Today's settled revenue and order counts (excluding voided/cancelled)
     const todayInvoices = await InvoiceModel.find({
       businessId,
       branchId,
@@ -185,6 +256,7 @@ export const ReportService = {
 
     let todayRevenuePaise = 0;
     for (const inv of todayInvoices) {
+      if (inv.status === InvoiceStatus.VOIDED) continue;
       todayRevenuePaise += inv.grandTotal || 0;
     }
 

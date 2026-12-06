@@ -8,6 +8,7 @@ import {
   createMenuItemSchema,
   updateMenuItemSchema,
   updateAvailabilitySchema,
+  idParamSchema,
 } from '@rms/validators';
 
 const router: Router = Router();
@@ -19,6 +20,17 @@ function validateBody(schema: any) {
       return next(result.error);
     }
     req.body = result.data;
+    next();
+  };
+}
+
+function validateParams(schema: any) {
+  return (req: Request, _res: Response, next: NextFunction) => {
+    const result = schema.safeParse(req.params);
+    if (!result.success) {
+      return next(result.error);
+    }
+    req.params = result.data;
     next();
   };
 }
@@ -36,12 +48,14 @@ router.post(
 router.patch(
   '/categories/:id',
   requirePermission(Permissions.MENU_MANAGE),
+  validateParams(idParamSchema),
   validateBody(updateCategorySchema),
   MenuController.updateCategory
 );
 router.delete(
   '/categories/:id',
   requirePermission(Permissions.MENU_MANAGE),
+  validateParams(idParamSchema),
   MenuController.deleteCategory
 );
 
@@ -49,7 +63,7 @@ router.delete(
 router.get('/items', requirePermission(Permissions.MENU_VIEW), MenuController.listItems);
 router.get('/ordering', requirePermission(Permissions.MENU_VIEW), MenuController.getOrderingMenu);
 router.get('/items/upload-url', requirePermission(Permissions.MENU_MANAGE), MenuController.getSignedUploadUrl);
-router.get('/items/:id', requirePermission(Permissions.MENU_VIEW), MenuController.getItemById);
+router.get('/items/:id', requirePermission(Permissions.MENU_VIEW), validateParams(idParamSchema), MenuController.getItemById);
 router.post(
   '/items',
   requirePermission(Permissions.MENU_MANAGE),
@@ -59,12 +73,14 @@ router.post(
 router.patch(
   '/items/:id',
   requirePermission(Permissions.MENU_MANAGE),
+  validateParams(idParamSchema),
   validateBody(updateMenuItemSchema),
   MenuController.updateItem
 );
 router.patch(
   '/items/:id/availability',
   requirePermission(Permissions.MENU_MANAGE),
+  validateParams(idParamSchema),
   validateBody(updateAvailabilitySchema),
   MenuController.toggleAvailability
 );

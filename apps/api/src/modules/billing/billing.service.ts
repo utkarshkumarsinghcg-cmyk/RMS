@@ -1,3 +1,4 @@
+import mongoose from 'mongoose';
 import { InvoiceModel } from '../../models/Invoice.model';
 import { PaymentModel } from '../../models/Payment.model';
 import { RefundModel } from '../../models/Refund.model';
@@ -15,6 +16,8 @@ import {
 } from '@rms/constants';
 import { AppError } from '../../utils/errors';
 import { emitToBranchRoom } from '../../realtime/socket';
+import { runWithOptionalTransaction } from '../../utils/transaction';
+import { escapeRegex } from '../../utils/regex';
 
 export interface CheckoutInput {
   customerName?: string;
@@ -33,6 +36,7 @@ export interface RefundPaymentInput {
   paymentId: string;
   amount: number; // Integer paise
   reason: string;
+  idempotencyKey?: string;
 }
 
 export interface ListInvoicesQuery {
@@ -53,11 +57,13 @@ export class BillingService {
     input: CheckoutInput,
     scope: AuthScope
   ) {
+    const idempotencyKey = input.idempotencyKey?.trim() || undefined;
+
     // 1. Check idempotency first (Rule #10)
-    if (input.idempotencyKey) {
+    if (idempotencyKey) {
       const existing = await InvoiceModel.findOne({
         businessId: scope.businessId,
-        idempotencyKey: input.idempotencyKey,
+        idempotencyKey,
       });
       if (existing) {
         return this.formatInvoice(existing);
@@ -75,6 +81,10 @@ export class BillingService {
       throw new AppError('Order not found', 404, 'ORDER_NOT_FOUND');
     }
 
+    if (order.status === OrderStatus.CANCELLED) {
+      throw new AppError('Cannot checkout a cancelled order', 409, 'ORDER_CANCELLED');
+    }
+
     // Check if order already has an active invoice
     const existingForOrder = await InvoiceModel.findOne({
       orderId: order._id,
@@ -89,7 +99,7 @@ export class BillingService {
     // Fetch branch for code
     const branch = await BranchModel.findById(scope.activeBranchId);
     const branchCode = branch?.code || 'BR';
-    const invoiceNumber = `INV-${branchCode}-${Date.now().toString().slice(-6)}`;
+    const invoiceNumber = `INV-${branchCode}-${Date.now().toString().slice(-6)}${Math.floor(10 + Math.random() * 90)}`;
 
     // Build immutable line snapshots (Rule #5)
     const items = order.items.map((item: any) => {
@@ -112,7 +122,7 @@ export class BillingService {
     });
 
     // Authoritative totals from order (Rule #1, Rule #3)
-    const invoice = await InvoiceModel.create({
+    const invoicePayload: Record<string, unknown> = {
       businessId: scope.businessId,
       branchId: scope.activeBranchId,
       orderId: order._id,
@@ -128,9 +138,25 @@ export class BillingService {
       paidAmount: 0,
       status: InvoiceStatus.PENDING,
       issuedAt: new Date(),
-      idempotencyKey: input.idempotencyKey,
       createdBy: scope.userId,
-    });
+    };
+    if (idempotencyKey) {
+      invoicePayload.idempotencyKey = idempotencyKey;
+    }
+
+    let invoice: any;
+    try {
+      invoice = await InvoiceModel.create(invoicePayload);
+    } catch (err: any) {
+      if (err?.code === 11000 && idempotencyKey) {
+        const dup = await InvoiceModel.findOne({
+          businessId: scope.businessId,
+          idempotencyKey,
+        });
+        if (dup) return this.formatInvoice(dup);
+      }
+      throw err;
+    }
 
     // If order is attached to a table, mark table BILL_REQUESTED
     if (order.tableId) {
@@ -174,11 +200,13 @@ export class BillingService {
     input: RecordPaymentInput,
     scope: AuthScope
   ) {
+    const idempotencyKey = input.idempotencyKey?.trim() || undefined;
+
     // 1. Check idempotency (Rule #10)
-    if (input.idempotencyKey) {
+    if (idempotencyKey) {
       const existing = await PaymentModel.findOne({
         businessId: scope.businessId,
-        idempotencyKey: input.idempotencyKey,
+        idempotencyKey,
       });
       if (existing) {
         return this.formatPayment(existing);
@@ -223,32 +251,154 @@ export class BillingService {
       );
     }
 
-    // Record payment
-    const payment = await PaymentModel.create({
-      businessId: scope.businessId,
-      branchId: scope.activeBranchId,
-      invoiceId: invoice._id,
-      orderId: invoice.orderId,
-      method: input.method,
-      amount: input.amount,
-      status: PaymentStatus.SETTLED,
-      reference: input.reference,
-      recordedBy: scope.userId,
-      idempotencyKey: input.idempotencyKey,
-    });
+    const isLiveDb = mongoose.connection.readyState === 1;
+    let updatedInvoice: any = invoice;
+    let payment: any;
 
-    // Increment paid amount
-    invoice.paidAmount += input.amount;
+    if (isLiveDb) {
+      const result = await runWithOptionalTransaction(async (session) => {
+        const atomicInvoice = await InvoiceModel.findOneAndUpdate(
+          {
+            _id: invoiceId,
+            businessId: scope.businessId,
+            branchId: scope.activeBranchId,
+            status: { $in: [InvoiceStatus.PENDING, InvoiceStatus.PARTIALLY_PAID] },
+            $expr: { $lte: [{ $add: ['$paidAmount', input.amount] }, '$grandTotal'] },
+          },
+          [
+            {
+              $set: {
+                paidAmount: { $add: ['$paidAmount', input.amount] },
+                status: {
+                  $cond: [
+                    { $gte: [{ $add: ['$paidAmount', input.amount] }, '$grandTotal'] },
+                    InvoiceStatus.PAID,
+                    InvoiceStatus.PARTIALLY_PAID,
+                  ],
+                },
+                settledAt: {
+                  $cond: [
+                    { $gte: [{ $add: ['$paidAmount', input.amount] }, '$grandTotal'] },
+                    new Date(),
+                    '$settledAt',
+                  ],
+                },
+              },
+            },
+          ],
+          { new: true, ...(session ? { session } : {}) }
+        );
 
-    const isFullyPaid = invoice.paidAmount >= invoice.grandTotal;
+        if (!atomicInvoice) {
+          const latest = await InvoiceModel.findOne({
+            _id: invoiceId,
+            businessId: scope.businessId,
+            branchId: scope.activeBranchId,
+          });
+          if (!latest) throw new AppError('Invoice not found', 404, 'INVOICE_NOT_FOUND');
+          if (latest.status === InvoiceStatus.PAID) {
+            throw new AppError('Invoice is already fully settled and immutable', 409, 'INVOICE_ALREADY_SETTLED');
+          }
+          if (latest.status === InvoiceStatus.VOIDED || latest.status === InvoiceStatus.REFUNDED) {
+            throw new AppError(`Cannot record payment on a ${latest.status} invoice`, 409, 'INVOICE_INACTIVE');
+          }
+          const latestRemaining = Math.max(0, latest.grandTotal - latest.paidAmount);
+          throw new AppError(
+            `Payment amount (${input.amount} paise) exceeds remaining balance (${latestRemaining} paise)`,
+            400,
+            'PAYMENT_EXCEEDS_BALANCE'
+          );
+        }
+
+        const paymentPayload: Record<string, unknown> = {
+          businessId: scope.businessId,
+          branchId: scope.activeBranchId,
+          invoiceId: atomicInvoice._id,
+          orderId: atomicInvoice.orderId,
+          method: input.method,
+          amount: input.amount,
+          status: PaymentStatus.SETTLED,
+          reference: input.reference,
+          recordedBy: scope.userId,
+        };
+        if (idempotencyKey) {
+          paymentPayload.idempotencyKey = idempotencyKey;
+        }
+
+        try {
+          const created = session
+            ? (await PaymentModel.create([paymentPayload], { session }))[0]
+            : await PaymentModel.create(paymentPayload);
+          return { atomicInvoice, created, wasDuplicate: false };
+        } catch (err: any) {
+          if (err?.code === 11000 && idempotencyKey) {
+            // Rollback invoice balance delta if duplicate idempotencyKey lost race on standalone mongod
+            await InvoiceModel.updateOne(
+              { _id: invoiceId, businessId: scope.businessId },
+              [
+                {
+                  $set: {
+                    paidAmount: { $max: [0, { $subtract: ['$paidAmount', input.amount] }] },
+                    status: {
+                      $cond: [
+                        { $lte: [{ $subtract: ['$paidAmount', input.amount] }, 0] },
+                        InvoiceStatus.PENDING,
+                        InvoiceStatus.PARTIALLY_PAID,
+                      ],
+                    },
+                  },
+                },
+              ]
+            );
+            const existingDup = await PaymentModel.findOne({ businessId: scope.businessId, idempotencyKey });
+            if (existingDup) {
+              return { atomicInvoice, created: existingDup, wasDuplicate: true };
+            }
+          }
+          throw err;
+        }
+      });
+
+      if (result.wasDuplicate) {
+        return this.formatPayment(result.created);
+      }
+      updatedInvoice = result.atomicInvoice;
+      payment = result.created;
+    } else {
+      const paymentPayload: Record<string, unknown> = {
+        businessId: scope.businessId,
+        branchId: scope.activeBranchId,
+        invoiceId: invoice._id,
+        orderId: invoice.orderId,
+        method: input.method,
+        amount: input.amount,
+        status: PaymentStatus.SETTLED,
+        reference: input.reference,
+        recordedBy: scope.userId,
+      };
+      if (idempotencyKey) {
+        paymentPayload.idempotencyKey = idempotencyKey;
+      }
+      payment = await PaymentModel.create(paymentPayload);
+
+      // Increment paid amount
+      invoice.paidAmount += input.amount;
+      const isFullyPaidMock = invoice.paidAmount >= invoice.grandTotal;
+      if (isFullyPaidMock) {
+        invoice.status = InvoiceStatus.PAID;
+        invoice.settledAt = new Date();
+      } else {
+        invoice.status = InvoiceStatus.PARTIALLY_PAID;
+      }
+      await invoice.save();
+    }
+
+    const isFullyPaid = updatedInvoice.paidAmount >= updatedInvoice.grandTotal;
 
     if (isFullyPaid) {
-      invoice.status = InvoiceStatus.PAID;
-      invoice.settledAt = new Date();
-
       // Parent Order Full Settlement (Gate 2 Workflow)
       const order = await OrderModel.findOne({
-        _id: invoice.orderId,
+        _id: updatedInvoice.orderId,
         businessId: scope.businessId,
       });
 
@@ -287,11 +437,7 @@ export class BillingService {
           );
         }
       }
-    } else {
-      invoice.status = InvoiceStatus.PARTIALLY_PAID;
     }
-
-    await invoice.save();
 
     const formattedPayment = this.formatPayment(payment);
 
@@ -303,10 +449,10 @@ export class BillingService {
       isFullyPaid ? SocketEvents.PAYMENT_SETTLED : SocketEvents.PAYMENT_RECORDED,
       {
         payment: formattedPayment,
-        invoiceId: invoice._id.toString(),
+        invoiceId: updatedInvoice._id.toString(),
         isFullyPaid,
-        paidAmount: invoice.paidAmount,
-        remainingBalance: Math.max(0, invoice.grandTotal - invoice.paidAmount),
+        paidAmount: updatedInvoice.paidAmount,
+        remainingBalance: Math.max(0, updatedInvoice.grandTotal - updatedInvoice.paidAmount),
       }
     );
 
@@ -315,13 +461,33 @@ export class BillingService {
 
   /**
    * POST /invoices/:id/refunds (FR-BILL-06, Rule #4, Rule #8)
-   * Counter-entry refund referencing original payment with required audit reason
+   * Counter-entry refund referencing original payment with required audit reason & cumulative cap
    */
   public static async refundPayment(
     invoiceId: string,
     input: RefundPaymentInput,
     scope: AuthScope
   ) {
+    const idempotencyKey = input.idempotencyKey?.trim() || undefined;
+    const isLiveDb = mongoose.connection.readyState === 1;
+
+    if (idempotencyKey && isLiveDb) {
+      const existing = await RefundModel.findOne({
+        businessId: scope.businessId,
+        idempotencyKey,
+      });
+      if (existing) {
+        return {
+          id: existing._id.toString(),
+          invoiceId: existing.invoiceId.toString(),
+          paymentId: existing.paymentId.toString(),
+          amount: existing.amount,
+          reason: existing.reason,
+          createdAt: existing.createdAt,
+        };
+      }
+    }
+
     const invoice = await InvoiceModel.findOne({
       _id: invoiceId,
       businessId: scope.businessId,
@@ -330,6 +496,10 @@ export class BillingService {
 
     if (!invoice) {
       throw new AppError('Invoice not found', 404, 'INVOICE_NOT_FOUND');
+    }
+
+    if (invoice.status === InvoiceStatus.VOIDED) {
+      throw new AppError('Cannot refund a voided invoice', 409, 'INVOICE_INACTIVE');
     }
 
     const payment = await PaymentModel.findOne({
@@ -346,8 +516,69 @@ export class BillingService {
       throw new AppError('Refund amount cannot exceed payment amount', 400, 'INVALID_REFUND_AMOUNT');
     }
 
+    if (input.amount > invoice.paidAmount) {
+      throw new AppError('Refund amount exceeds remaining paid balance on invoice', 400, 'REFUND_EXCEEDS_INVOICE_PAID');
+    }
+
+    if (isLiveDb) {
+      const priorRefunds = await RefundModel.aggregate([
+        {
+          $match: {
+            businessId: new mongoose.Types.ObjectId(scope.businessId),
+            paymentId: new mongoose.Types.ObjectId(payment._id),
+          },
+        },
+        { $group: { _id: null, totalRefunded: { $sum: '$amount' } } },
+      ]);
+      const alreadyRefunded = priorRefunds[0]?.totalRefunded || 0;
+      if (alreadyRefunded + input.amount > payment.amount) {
+        throw new AppError(
+          `Cumulative refund (${alreadyRefunded + input.amount} paise) exceeds original payment (${payment.amount} paise)`,
+          400,
+          'REFUND_EXCEEDS_PAYMENT'
+        );
+      }
+
+      // Atomic balance guard on invoice
+      const updatedInvoice = await InvoiceModel.findOneAndUpdate(
+        {
+          _id: invoice._id,
+          businessId: scope.businessId,
+          branchId: scope.activeBranchId,
+          paidAmount: { $gte: input.amount },
+        },
+        [
+          {
+            $set: {
+              paidAmount: { $subtract: ['$paidAmount', input.amount] },
+              status: {
+                $cond: [
+                  { $lte: [{ $subtract: ['$paidAmount', input.amount] }, 0] },
+                  InvoiceStatus.REFUNDED,
+                  InvoiceStatus.PARTIALLY_PAID,
+                ],
+              },
+            },
+          },
+        ],
+        { new: true }
+      );
+
+      if (!updatedInvoice) {
+        throw new AppError('Refund exceeds available paid balance due to concurrent update', 409, 'REFUND_CONFLICT');
+      }
+    } else {
+      invoice.paidAmount = Math.max(0, invoice.paidAmount - input.amount);
+      if (invoice.paidAmount === 0) {
+        invoice.status = InvoiceStatus.REFUNDED;
+      } else {
+        invoice.status = InvoiceStatus.PARTIALLY_PAID;
+      }
+      await invoice.save();
+    }
+
     // 1. Create counter-entry refund record (Rule #4)
-    const refund = await RefundModel.create({
+    const refundPayload: Record<string, unknown> = {
       businessId: scope.businessId,
       branchId: scope.activeBranchId,
       invoiceId: invoice._id,
@@ -355,7 +586,30 @@ export class BillingService {
       amount: input.amount,
       reason: input.reason,
       approvedBy: scope.userId,
-    });
+    };
+    if (idempotencyKey) {
+      refundPayload.idempotencyKey = idempotencyKey;
+    }
+
+    let refund: any;
+    try {
+      refund = await RefundModel.create(refundPayload);
+    } catch (err: any) {
+      if (err?.code === 11000 && idempotencyKey) {
+        const dup = await RefundModel.findOne({ businessId: scope.businessId, idempotencyKey });
+        if (dup) {
+          return {
+            id: dup._id.toString(),
+            invoiceId: dup.invoiceId.toString(),
+            paymentId: dup.paymentId.toString(),
+            amount: dup.amount,
+            reason: dup.reason,
+            createdAt: dup.createdAt,
+          };
+        }
+      }
+      throw err;
+    }
 
     // 2. Write Audit Log (Rule #8)
     await AuditLogModel.create({
@@ -368,19 +622,10 @@ export class BillingService {
       before: { paidAmount: invoice.paidAmount, status: invoice.status },
       after: {
         refundedAmount: input.amount,
-        remainingPaid: invoice.paidAmount - input.amount,
+        remainingPaid: Math.max(0, invoice.paidAmount - (isLiveDb ? input.amount : 0)),
       },
       reason: input.reason,
     });
-
-    // Adjust invoice
-    invoice.paidAmount = Math.max(0, invoice.paidAmount - input.amount);
-    if (invoice.paidAmount === 0) {
-      invoice.status = InvoiceStatus.REFUNDED;
-    } else {
-      invoice.status = InvoiceStatus.PARTIALLY_PAID;
-    }
-    await invoice.save();
 
     return {
       id: refund._id.toString(),
@@ -414,9 +659,10 @@ export class BillingService {
     }
 
     if (query.search) {
+      const safeSearch = escapeRegex(query.search.trim());
       filter.$or = [
-        { invoiceNumber: { $regex: query.search, $options: 'i' } },
-        { customerName: { $regex: query.search, $options: 'i' } },
+        { invoiceNumber: { $regex: safeSearch, $options: 'i' } },
+        { customerName: { $regex: safeSearch, $options: 'i' } },
       ];
     }
 

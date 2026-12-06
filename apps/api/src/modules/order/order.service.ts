@@ -1,6 +1,8 @@
-import { Types } from 'mongoose';
+import mongoose, { Types } from 'mongoose';
 import { OrderModel, IOrderItemSnapshot } from '../../models/Order.model';
 import { MenuItemModel } from '../../models/MenuItem.model';
+import { ModifierGroupModel } from '../../models/ModifierGroup.model';
+import { KotTicketModel } from '../../models/KotTicket.model';
 import { TableModel } from '../../models/Table.model';
 import { BusinessModel } from '../../models/Business.model';
 import { BranchModel } from '../../models/Branch.model';
@@ -9,6 +11,7 @@ import { OrderStatus, KotStatus, TableStatus, SocketEvents } from '@rms/constant
 import { AppError } from '../../utils/errors';
 import { emitToBranchRoom } from '../../realtime/socket';
 import { KotService } from '../kot/kot.service';
+import { escapeRegex } from '../../utils/regex';
 
 export interface CreateOrderDTO {
   tableId?: string;
@@ -17,9 +20,10 @@ export interface CreateOrderDTO {
     menuItemId: string;
     quantity: number;
     modifiers?: {
-      name: string;
-      optionName: string;
-      priceInPaise: number;
+      modifierGroupId?: string;
+      modifierOptionId?: string;
+      name?: string;
+      optionName?: string;
     }[];
     notes?: string;
   }[];
@@ -58,12 +62,14 @@ export class OrderService {
    * 5. Persist first, emit second (Rule #6)
    */
   public static async createOrder(dto: CreateOrderDTO, scope: AuthScope) {
+    const idempotencyKey = dto.idempotencyKey?.trim() || undefined;
+
     // 1. Idempotency Check (Rule #10)
-    if (dto.idempotencyKey) {
+    if (idempotencyKey) {
       const existing = await OrderModel.findOne({
         businessId: scope.businessId,
         branchId: scope.activeBranchId,
-        idempotencyKey: dto.idempotencyKey.trim(),
+        idempotencyKey,
       });
 
       if (existing) {
@@ -99,6 +105,32 @@ export class OrderService {
     const itemMap = new Map<string, any>();
     menuItems.forEach((m) => itemMap.set(m._id.toString(), m));
 
+    // Fetch linked modifier groups from DB for server-authoritative pricing (never trust client priceInPaise)
+    const hasRequestedModifiers = dto.items.some((i) => i.modifiers && i.modifiers.length > 0);
+    const modifierGroupMap = new Map<string, any>();
+    if (hasRequestedModifiers) {
+      const allGroupIds = Array.from(
+        new Set<string>(
+          menuItems.flatMap((m: any) =>
+            (m.modifierGroupIds || []).map((id: any) => id.toString())
+          )
+        )
+      );
+      if (allGroupIds.length > 0 && mongoose.connection.readyState === 1) {
+        const groups = await ModifierGroupModel.find({
+          _id: { $in: allGroupIds },
+          businessId: scope.businessId,
+        });
+        groups.forEach((g: any) => modifierGroupMap.set(g._id.toString(), g));
+      } else if (mongoose.connection.readyState !== 1 && typeof ModifierGroupModel.find === 'function') {
+        const groups = await ModifierGroupModel.find({
+          _id: { $in: allGroupIds },
+          businessId: scope.businessId,
+        });
+        (groups || []).forEach((g: any) => modifierGroupMap.set(g._id.toString(), g));
+      }
+    }
+
     // 4. Fetch Tax and Service Charge settings from Business
     const business = await BusinessModel.findById(scope.businessId);
     const taxRatePercent = business?.taxSettings?.taxRatePercent ?? 5;
@@ -127,14 +159,77 @@ export class OrderService {
         );
       }
 
-      // Modifier price sum validation
-      const modifiers = line.modifiers || [];
+      // Server-authoritative modifier resolution & pricing
+      const requestedModifiers = line.modifiers || [];
+      const resolvedModifiers: { name: string; optionName: string; priceInPaise: number }[] = [];
       let modifierSumInPaise = 0;
-      for (const mod of modifiers) {
-        if (!Number.isInteger(mod.priceInPaise) || mod.priceInPaise < 0) {
-          throw new AppError('Modifier price must be a non-negative integer paise', 400, 'INVALID_PRICE');
+
+      if (requestedModifiers.length > 0) {
+        const allowedGroupIds = new Set<string>(
+          (menuItem.modifierGroupIds || []).map((id: any) => id.toString())
+        );
+
+        for (const reqMod of requestedModifiers) {
+          let matchedGroup: any = null;
+          let matchedOption: any = null;
+
+          if (reqMod.modifierGroupId) {
+            if (!allowedGroupIds.has(reqMod.modifierGroupId)) {
+              throw new AppError(
+                `Modifier group '${reqMod.modifierGroupId}' is not linked to '${menuItem.name}'`,
+                400,
+                'INVALID_MODIFIER'
+              );
+            }
+            matchedGroup = modifierGroupMap.get(reqMod.modifierGroupId);
+          } else if (reqMod.name) {
+            for (const gId of allowedGroupIds) {
+              const g = modifierGroupMap.get(gId);
+              if (g && g.name === reqMod.name) {
+                matchedGroup = g;
+                break;
+              }
+            }
+          }
+
+          if (!matchedGroup) {
+            throw new AppError(
+              `Requested modifier '${reqMod.name || reqMod.modifierGroupId || 'unknown'}' is not valid for '${menuItem.name}'`,
+              400,
+              'INVALID_MODIFIER'
+            );
+          }
+
+          if (reqMod.modifierOptionId) {
+            matchedOption = (matchedGroup.options || []).find(
+              (opt: any) => opt._id?.toString() === reqMod.modifierOptionId
+            );
+          } else if (reqMod.optionName) {
+            matchedOption = (matchedGroup.options || []).find(
+              (opt: any) => opt.name === reqMod.optionName
+            );
+          }
+
+          if (!matchedOption || matchedOption.isAvailable === false) {
+            throw new AppError(
+              `Modifier option '${reqMod.optionName || reqMod.modifierOptionId || 'unknown'}' is invalid or unavailable`,
+              400,
+              'INVALID_MODIFIER'
+            );
+          }
+
+          const trustedPrice = matchedOption.priceInPaise;
+          if (!Number.isInteger(trustedPrice) || trustedPrice < 0) {
+            throw new AppError('Modifier price must be a non-negative integer paise', 400, 'INVALID_PRICE');
+          }
+
+          modifierSumInPaise += trustedPrice;
+          resolvedModifiers.push({
+            name: matchedGroup.name,
+            optionName: matchedOption.name,
+            priceInPaise: trustedPrice,
+          });
         }
-        modifierSumInPaise += mod.priceInPaise;
       }
 
       const unitPriceInPaise = menuItem.priceInPaise;
@@ -147,11 +242,7 @@ export class OrderService {
         priceSnapshot: unitPriceInPaise,
         taxRateSnapshot: taxRatePercent,
         quantity: line.quantity,
-        modifiers: modifiers.map((m) => ({
-          name: m.name,
-          optionName: m.optionName,
-          priceInPaise: m.priceInPaise,
-        })),
+        modifiers: resolvedModifiers,
         notes: line.notes?.trim(),
         kitchenStatus: KotStatus.NEW,
       });
@@ -169,8 +260,8 @@ export class OrderService {
     const randomSuffix = Math.floor(100 + Math.random() * 900);
     const orderNumber = `ORD-${branchCode}-${timestampTail}${randomSuffix}`;
 
-    // 7. PERSIST ORDER FIRST (Rule #6)
-    const order = await OrderModel.create({
+    // 7. PERSIST ORDER FIRST (Rule #6) — omit idempotencyKey when unset
+    const orderPayload: Record<string, unknown> = {
       businessId: scope.businessId,
       branchId: scope.activeBranchId,
       tableId: dto.tableId ? new Types.ObjectId(dto.tableId) : undefined,
@@ -183,16 +274,68 @@ export class OrderService {
       serviceCharge,
       discountTotal,
       grandTotal,
-      idempotencyKey: dto.idempotencyKey?.trim(),
       createdBy: scope.userId,
       notes: dto.notes?.trim(),
-    });
+    };
+    if (idempotencyKey) {
+      orderPayload.idempotencyKey = idempotencyKey;
+    }
 
-    // 8. Update Table status if table attached
+    let order: any;
+    try {
+      order = await OrderModel.create(orderPayload);
+    } catch (err: any) {
+      if (err?.code === 11000 && idempotencyKey) {
+        const dup = await OrderModel.findOne({
+          businessId: scope.businessId,
+          branchId: scope.activeBranchId,
+          idempotencyKey,
+        });
+        if (dup) return this.formatOrder(dup);
+      }
+      throw err;
+    }
+
+    const previousTableStatus = tableDoc?.status;
+    const previousTableOrderId = tableDoc?.currentOrderId;
+
+    // 8. Auto-generate station-routed KOT tickets BEFORE table commit & broadcasts (rollback order on failure)
+    try {
+      const orderData = typeof order.toObject === 'function' ? order.toObject() : order;
+      await KotService.generateKotTicketsForOrder(
+        {
+          ...orderData,
+          tableNumber: tableDoc?.number,
+        },
+        scope
+      );
+    } catch (kotErr: any) {
+      if (mongoose.connection.readyState === 1) {
+        await OrderModel.deleteOne({ _id: order._id, businessId: scope.businessId }).catch(() => {});
+      }
+      throw new AppError(
+        'Failed to generate kitchen tickets for order',
+        500,
+        'KOT_GENERATION_FAILED',
+        kotErr?.message
+      );
+    }
+
+    // 9. Update Table status if table attached (persist first, emit second)
     if (tableDoc) {
       tableDoc.status = TableStatus.OCCUPIED;
       tableDoc.currentOrderId = order._id;
-      await tableDoc.save();
+      try {
+        await tableDoc.save();
+      } catch (tableErr) {
+        if (mongoose.connection.readyState === 1) {
+          tableDoc.status = previousTableStatus;
+          tableDoc.currentOrderId = previousTableOrderId;
+          await KotTicketModel.deleteMany({ orderId: order._id, businessId: scope.businessId }).catch(() => {});
+          await OrderModel.deleteOne({ _id: order._id, businessId: scope.businessId }).catch(() => {});
+        }
+        throw tableErr;
+      }
 
       // Emit table status changed
       emitToBranchRoom(
@@ -207,20 +350,6 @@ export class OrderService {
           currentOrderId: order._id.toString(),
         }
       );
-    }
-
-    // 9. Auto-generate station-routed KOT tickets (FR-KOT-01)
-    try {
-      const orderData = typeof order.toObject === 'function' ? order.toObject() : order;
-      await KotService.generateKotTicketsForOrder(
-        {
-          ...orderData,
-          tableNumber: tableDoc?.number,
-        },
-        scope
-      );
-    } catch (kotErr) {
-      console.error('Failed to generate KOT ticket:', kotErr);
     }
 
     const formatted = this.formatOrder(order);
@@ -259,7 +388,11 @@ export class OrderService {
     };
 
     if (query.status) {
-      filter.status = query.status;
+      const statuses = String(query.status)
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean);
+      filter.status = statuses.length > 1 ? { $in: statuses } : statuses[0];
     }
 
     if (query.orderType) {
@@ -271,7 +404,7 @@ export class OrderService {
     }
 
     if (query.search) {
-      filter.orderNumber = { $regex: query.search.trim(), $options: 'i' };
+      filter.orderNumber = { $regex: escapeRegex(query.search.trim()), $options: 'i' };
     }
 
     const [orders, total] = await Promise.all([
@@ -353,6 +486,47 @@ export class OrderService {
       order.notes = order.notes ? `${order.notes} | Cancel reason: ${reason}` : `Cancel reason: ${reason}`;
     }
     await order.save();
+
+    // Cascade order cancellation to active KOT tickets so kitchen cannot resurrect cancelled orders
+    if (newStatus === OrderStatus.CANCELLED && mongoose.connection.readyState === 1) {
+      const activeTickets = await KotTicketModel.find({
+        orderId: order._id,
+        businessId: scope.businessId,
+        status: { $nin: [KotStatus.SERVED, KotStatus.CANCELLED] },
+      });
+
+      if (activeTickets.length > 0) {
+        await KotTicketModel.updateMany(
+          {
+            orderId: order._id,
+            businessId: scope.businessId,
+            status: { $nin: [KotStatus.SERVED, KotStatus.CANCELLED] },
+          },
+          {
+            $set: {
+              status: KotStatus.CANCELLED,
+              'items.$[].kitchenStatus': KotStatus.CANCELLED,
+            },
+          }
+        );
+
+        for (const tk of activeTickets) {
+          emitToBranchRoom(
+            scope.businessId,
+            scope.activeBranchId,
+            'kitchen',
+            SocketEvents.KITCHEN_TICKET_STATUS_CHANGED,
+            {
+              id: tk._id.toString(),
+              orderId: order._id.toString(),
+              ticketNumber: tk.ticketNumber,
+              station: tk.station,
+              status: KotStatus.CANCELLED,
+            }
+          );
+        }
+      }
+    }
 
     // If order closed or cancelled and table attached, free the table if this was its current order
     if ((newStatus === OrderStatus.CLOSED || newStatus === OrderStatus.CANCELLED) && order.tableId) {

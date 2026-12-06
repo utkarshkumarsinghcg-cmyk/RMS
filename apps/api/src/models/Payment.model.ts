@@ -41,7 +41,12 @@ const PaymentSchema = new Schema<IPayment>(
   { timestamps: true }
 );
 
-PaymentSchema.index({ businessId: 1, idempotencyKey: 1 }, { unique: true, sparse: true });
+PaymentSchema.index(
+  { businessId: 1, idempotencyKey: 1 },
+  { unique: true, partialFilterExpression: { idempotencyKey: { $type: 'string' } } }
+);
 PaymentSchema.index({ businessId: 1, invoiceId: 1, createdAt: 1 });
+PaymentSchema.index({ businessId: 1, branchId: 1, createdAt: -1 });
+PaymentSchema.index({ businessId: 1, branchId: 1, status: 1, createdAt: -1 });
 
 export const PaymentModel = mongoose.model<IPayment>('Payment', PaymentSchema);

@@ -13,6 +13,7 @@ import {
 } from '@rms/constants';
 import { AppError } from '../../utils/errors';
 import { emitToBranchRoom } from '../../realtime/socket';
+import { escapeRegex } from '../../utils/regex';
 
 export interface CreateGuestDTO {
   name: string;
@@ -99,7 +100,7 @@ export class ReservationService {
     }
 
     if (query.search) {
-      const regex = { $regex: query.search.trim(), $options: 'i' };
+      const regex = { $regex: escapeRegex(query.search.trim()), $options: 'i' };
       filter.$or = [{ name: regex }, { phone: regex }, { email: regex }];
     }
 
@@ -394,7 +395,7 @@ export class ReservationService {
     }
 
     if (query.search) {
-      const regex = { $regex: query.search.trim(), $options: 'i' };
+      const regex = { $regex: escapeRegex(query.search.trim()), $options: 'i' };
       filter.$or = [
         { reservationNumber: regex },
         { 'guestSnapshot.name': regex },

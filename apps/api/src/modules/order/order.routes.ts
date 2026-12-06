@@ -7,6 +7,8 @@ import {
   createOrderSchema,
   updateOrderStatusSchema,
   checkoutOrderSchema,
+  listOrdersQuerySchema,
+  idParamSchema,
 } from '@rms/validators';
 
 const router: Router = Router();
@@ -22,11 +24,34 @@ function validateBody(schema: any) {
   };
 }
 
+function validateQuery(schema: any) {
+  return (req: Request, _res: Response, next: NextFunction) => {
+    const result = schema.safeParse(req.query);
+    if (!result.success) {
+      return next(result.error);
+    }
+    req.query = result.data as any;
+    next();
+  };
+}
+
+function validateParams(schema: any) {
+  return (req: Request, _res: Response, next: NextFunction) => {
+    const result = schema.safeParse(req.params);
+    if (!result.success) {
+      return next(result.error);
+    }
+    req.params = result.data;
+    next();
+  };
+}
+
 router.use(authenticate);
 
 router.get(
   '/',
   requirePermission(Permissions.ORDERS_VIEW),
+  validateQuery(listOrdersQuerySchema),
   OrderController.list
 );
 
@@ -40,12 +65,14 @@ router.post(
 router.get(
   '/:id',
   requirePermission(Permissions.ORDERS_VIEW),
+  validateParams(idParamSchema),
   OrderController.getById
 );
 
 router.patch(
   '/:id/status',
   requirePermission(Permissions.ORDERS_UPDATE),
+  validateParams(idParamSchema),
   validateBody(updateOrderStatusSchema),
   OrderController.updateStatus
 );
@@ -54,6 +81,7 @@ router.patch(
 router.post(
   '/:id/checkout',
   requirePermission(Permissions.INVOICE_CREATE),
+  validateParams(idParamSchema),
   validateBody(checkoutOrderSchema),
   BillingController.checkout
 );

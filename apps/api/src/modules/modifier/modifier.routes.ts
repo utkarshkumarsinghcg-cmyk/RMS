@@ -5,6 +5,7 @@ import { Permissions } from '@rms/constants';
 import {
   createModifierGroupSchema,
   updateModifierGroupSchema,
+  idParamSchema,
 } from '@rms/validators';
 
 const router: Router = Router();
@@ -16,6 +17,17 @@ function validateBody(schema: any) {
       return next(result.error);
     }
     req.body = result.data;
+    next();
+  };
+}
+
+function validateParams(schema: any) {
+  return (req: Request, _res: Response, next: NextFunction) => {
+    const result = schema.safeParse(req.params);
+    if (!result.success) {
+      return next(result.error);
+    }
+    req.params = result.data;
     next();
   };
 }
@@ -38,12 +50,14 @@ router.post(
 router.get(
   '/:id',
   requirePermission(Permissions.MENU_VIEW),
+  validateParams(idParamSchema),
   ModifierController.getById
 );
 
 router.patch(
   '/:id',
   requirePermission(Permissions.MENU_MANAGE),
+  validateParams(idParamSchema),
   validateBody(updateModifierGroupSchema),
   ModifierController.update
 );
@@ -51,6 +65,7 @@ router.patch(
 router.delete(
   '/:id',
   requirePermission(Permissions.MENU_MANAGE),
+  validateParams(idParamSchema),
   ModifierController.delete
 );
 

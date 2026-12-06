@@ -204,8 +204,6 @@ const OrderSchema = new Schema<IOrder>(
     idempotencyKey: {
       type: String,
       trim: true,
-      index: true,
-      sparse: true,
     },
     createdBy: {
       type: Schema.Types.ObjectId,
@@ -223,8 +221,14 @@ const OrderSchema = new Schema<IOrder>(
 );
 
 OrderSchema.index({ businessId: 1, branchId: 1, status: 1 });
-OrderSchema.index({ businessId: 1, branchId: 1, orderNumber: 1 });
-OrderSchema.index({ businessId: 1, branchId: 1, idempotencyKey: 1 }, { sparse: true });
+OrderSchema.index({ businessId: 1, branchId: 1, createdAt: -1 });
+OrderSchema.index({ businessId: 1, branchId: 1, status: 1, createdAt: -1 });
+OrderSchema.index({ businessId: 1, branchId: 1, tableId: 1, createdAt: -1 });
+OrderSchema.index({ businessId: 1, branchId: 1, orderNumber: 1 }, { unique: true });
+OrderSchema.index(
+  { businessId: 1, branchId: 1, idempotencyKey: 1 },
+  { unique: true, partialFilterExpression: { idempotencyKey: { $type: 'string' } } }
+);
 
 export const OrderModel =
   mongoose.models.Order || mongoose.model<IOrder>('Order', OrderSchema);

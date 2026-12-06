@@ -24,6 +24,8 @@ import {
   updateHousekeepingTaskSchema,
   transitionHousekeepingTaskStatusSchema,
   listHousekeepingTasksQuerySchema,
+  idParamSchema,
+  roomIdParamSchema,
 } from '@rms/validators';
 
 const router: Router = Router();
@@ -50,6 +52,17 @@ function validateQuery(schema: any) {
   };
 }
 
+function validateParams(schema: any) {
+  return (req: Request, _res: Response, next: NextFunction) => {
+    const result = schema.safeParse(req.params);
+    if (!result.success) {
+      return next(result.error);
+    }
+    req.params = result.data;
+    next();
+  };
+}
+
 router.use(authenticate);
 
 /* ==========================================================================
@@ -72,12 +85,14 @@ router.post(
 router.get(
   '/room-types/:id',
   requirePermission(Permissions.ROOMS_VIEW),
+  validateParams(idParamSchema),
   HotelController.getRoomTypeById
 );
 
 router.patch(
   '/room-types/:id',
   requirePermission(Permissions.ROOMS_MANAGE),
+  validateParams(idParamSchema),
   validateBody(updateRoomTypeSchema),
   HotelController.updateRoomType
 );
@@ -85,6 +100,7 @@ router.patch(
 router.delete(
   '/room-types/:id',
   requirePermission(Permissions.ROOMS_MANAGE),
+  validateParams(idParamSchema),
   HotelController.deleteRoomType
 );
 
@@ -108,12 +124,14 @@ router.post(
 router.get(
   '/rooms/:id',
   requirePermission(Permissions.ROOMS_VIEW),
+  validateParams(idParamSchema),
   HotelController.getRoomById
 );
 
 router.patch(
   '/rooms/:id/status',
   requirePermission(Permissions.ROOM_STATUS_UPDATE),
+  validateParams(idParamSchema),
   validateBody(updateRoomStatusSchema),
   HotelController.updateRoomStatus
 );
@@ -121,6 +139,7 @@ router.patch(
 router.patch(
   '/rooms/:id',
   requirePermission(Permissions.ROOMS_MANAGE),
+  validateParams(idParamSchema),
   validateBody(updateRoomSchema),
   HotelController.updateRoom
 );
@@ -145,12 +164,14 @@ router.post(
 router.get(
   '/guests/:id',
   requirePermission(Permissions.GUESTS_MANAGE),
+  validateParams(idParamSchema),
   ReservationController.getGuestById
 );
 
 router.patch(
   '/guests/:id',
   requirePermission(Permissions.GUESTS_MANAGE),
+  validateParams(idParamSchema),
   validateBody(updateGuestSchema),
   ReservationController.updateGuest
 );
@@ -185,12 +206,14 @@ router.post(
 router.get(
   '/reservations/:id',
   requirePermission(Permissions.RESERVATIONS_VIEW),
+  validateParams(idParamSchema),
   ReservationController.getReservationById
 );
 
 router.post(
   '/reservations/:id/check-in',
   requirePermission(Permissions.RESERVATIONS_MANAGE),
+  validateParams(idParamSchema),
   validateBody(checkInReservationSchema),
   ReservationController.checkIn
 );
@@ -198,6 +221,7 @@ router.post(
 router.post(
   '/reservations/:id/check-out',
   requirePermission(Permissions.RESERVATIONS_MANAGE),
+  validateParams(idParamSchema),
   validateBody(checkOutReservationSchema),
   ReservationController.checkOut
 );
@@ -205,6 +229,7 @@ router.post(
 router.post(
   '/reservations/:id/cancel',
   requirePermission(Permissions.RESERVATIONS_MANAGE),
+  validateParams(idParamSchema),
   ReservationController.cancel
 );
 
@@ -228,12 +253,14 @@ router.post(
 router.get(
   '/housekeeping/tasks/:id',
   requirePermission(Permissions.HOUSEKEEPING_MANAGE),
+  validateParams(idParamSchema),
   HousekeepingController.getTaskById
 );
 
 router.patch(
   '/housekeeping/tasks/:id',
   requirePermission(Permissions.HOUSEKEEPING_MANAGE),
+  validateParams(idParamSchema),
   validateBody(updateHousekeepingTaskSchema),
   HousekeepingController.updateTask
 );
@@ -241,6 +268,7 @@ router.patch(
 router.patch(
   '/housekeeping/tasks/:id/status',
   requirePermission(Permissions.HOUSEKEEPING_MANAGE),
+  validateParams(idParamSchema),
   validateBody(transitionHousekeepingTaskStatusSchema),
   HousekeepingController.transitionStatus
 );
@@ -251,6 +279,7 @@ router.patch(
 router.get(
   '/rooms/:roomId/folio',
   requirePermission(Permissions.ROOMS_VIEW),
+  validateParams(roomIdParamSchema),
   HousekeepingController.getRoomFolio
 );
 
