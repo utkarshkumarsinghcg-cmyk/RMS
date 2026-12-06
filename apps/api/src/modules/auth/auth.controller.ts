@@ -2,6 +2,7 @@ import { Request, Response, NextFunction } from 'express';
 import { AuthService } from './auth.service';
 import { ApiResponse } from '@rms/types';
 import { env } from '../../config/env';
+import { verifyAccessToken } from '../../utils/token';
 
 export class AuthController {
   private static setAuthCookies(res: Response, accessToken: string, refreshToken: string) {
@@ -49,8 +50,24 @@ export class AuthController {
     }
   }
 
-  public static async logout(_req: Request, res: Response<ApiResponse>, next: NextFunction) {
+  public static async logout(req: Request, res: Response<ApiResponse>, next: NextFunction) {
     try {
+      let userId = req.authScope?.userId;
+      if (!userId) {
+        const bearer = req.headers.authorization?.startsWith('Bearer ')
+          ? req.headers.authorization.split(' ')[1]
+          : undefined;
+        const token = bearer || req.cookies?.access_token;
+        if (token) {
+          try {
+            userId = verifyAccessToken(token).userId;
+          } catch {
+            // Ignore expired/invalid token on logout and still clear cookies.
+          }
+        }
+      }
+
+      await AuthService.logout(userId);
       res.clearCookie('access_token');
       res.clearCookie('refresh_token', { path: '/api/v1/auth/refresh' });
 
@@ -65,15 +82,10 @@ export class AuthController {
 
   public static async refresh(req: Request, res: Response<ApiResponse>, next: NextFunction) {
     try {
-      const token = req.body.refreshToken || req.cookies?.refresh_token;
+      const token = req.body?.refreshToken || req.cookies?.refresh_token;
       const result = await AuthService.refreshToken(token);
 
-      res.cookie('access_token', result.accessToken, {
-        httpOnly: true,
-        secure: env.NODE_ENV === 'production',
-        sameSite: 'lax',
-        maxAge: 15 * 60 * 1000,
-      });
+      AuthController.setAuthCookies(res, result.accessToken, result.refreshToken);
 
       res.status(200).json({
         success: true,
@@ -120,16 +132,25 @@ export class AuthController {
     }
   }
 
+  public static async acceptInvite(req: Request, res: Response<ApiResponse>, next: NextFunction) {
+    try {
+      const result = await AuthService.acceptInvite(req.body);
+      AuthController.setAuthCookies(res, result.tokens.accessToken, result.tokens.refreshToken);
+
+      res.status(200).json({
+        success: true,
+        data: result,
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
+
   public static async switchBranch(req: Request, res: Response<ApiResponse>, next: NextFunction) {
     try {
       const result = await AuthService.switchBranch(req.authScope!.userId, req.body.branchId);
 
-      res.cookie('access_token', result.accessToken, {
-        httpOnly: true,
-        secure: env.NODE_ENV === 'production',
-        sameSite: 'lax',
-        maxAge: 15 * 60 * 1000,
-      });
+      AuthController.setAuthCookies(res, result.accessToken, result.refreshToken);
 
       res.status(200).json({
         success: true,

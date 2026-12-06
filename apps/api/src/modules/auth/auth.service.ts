@@ -8,6 +8,11 @@ import { SystemRoles, DefaultRolePermissions, Permission } from '@rms/constants'
 import { AuthScope } from '@rms/types';
 import { AppError } from '../../utils/errors';
 import { generateAccessToken, generateRefreshToken, verifyRefreshToken } from '../../utils/token';
+import { env } from '../../config/env';
+
+function hashResetToken(token: string): string {
+  return crypto.createHash('sha256').update(token).digest('hex');
+}
 
 export interface RegisterDTO {
   email: string;
@@ -91,14 +96,20 @@ export class AuthService {
       permissions,
     };
 
+    const tokenVersion = user.tokenVersion ?? 0;
     const accessToken = generateAccessToken({
       userId: scope.userId,
       businessId: scope.businessId,
       activeBranchId: scope.activeBranchId,
       role: scope.role,
+      tokenVersion,
     });
 
-    const refreshToken = generateRefreshToken({ userId: scope.userId });
+    const refreshToken = generateRefreshToken({
+      userId: scope.userId,
+      tokenVersion,
+      activeBranchId: scope.activeBranchId,
+    });
 
     return {
       user: {
@@ -119,6 +130,9 @@ export class AuthService {
     const user = await UserModel.findOne({ email: dto.email.toLowerCase() });
     if (!user) {
       throw new AppError('Invalid email or password', 401, 'INVALID_CREDENTIALS');
+    }
+    if (user.isActive === false) {
+      throw new AppError('Account is suspended or inactive', 403, 'ACCOUNT_INACTIVE');
     }
 
     const isMatch = await bcrypt.compare(dto.password, user.passwordHash);
@@ -150,14 +164,20 @@ export class AuthService {
       permissions,
     };
 
+    const tokenVersion = user.tokenVersion ?? 0;
     const accessToken = generateAccessToken({
       userId: scope.userId,
       businessId: scope.businessId,
       activeBranchId: scope.activeBranchId,
       role: scope.role,
+      tokenVersion,
     });
 
-    const refreshToken = generateRefreshToken({ userId: scope.userId });
+    const refreshToken = generateRefreshToken({
+      userId: scope.userId,
+      tokenVersion,
+      activeBranchId: scope.activeBranchId,
+    });
 
     return {
       user: {
@@ -174,12 +194,21 @@ export class AuthService {
     };
   }
 
-  public static async refreshToken(token: string): Promise<{ accessToken: string }> {
+  public static async refreshToken(token: string): Promise<{ accessToken: string; refreshToken: string }> {
+    if (!token) {
+      throw new AppError('Refresh token is required', 401, 'INVALID_TOKEN');
+    }
     try {
       const decoded = verifyRefreshToken(token);
       const user = await UserModel.findById(decoded.userId);
       if (!user) {
         throw new AppError('User no longer exists', 401, 'USER_NOT_FOUND');
+      }
+      if (user.isActive === false) {
+        throw new AppError('Account is suspended or inactive', 403, 'ACCOUNT_INACTIVE');
+      }
+      if ((decoded.tokenVersion ?? 0) !== (user.tokenVersion ?? 0)) {
+        throw new AppError('Session has been revoked', 401, 'TOKEN_REVOKED');
       }
 
       const membership = await MembershipModel.findOne({
@@ -192,17 +221,31 @@ export class AuthService {
       }
 
       const branchIds = membership.assignedBranchIds.map((b: any) => b.toString());
-      const activeBranchId = branchIds[0] || '';
+      const activeBranchId =
+        decoded.activeBranchId && branchIds.includes(decoded.activeBranchId)
+          ? decoded.activeBranchId
+          : branchIds[0] || '';
+      const tokenVersion = user.tokenVersion ?? 0;
 
       const accessToken = generateAccessToken({
         userId: user._id.toString(),
         businessId: membership.businessId.toString(),
         activeBranchId,
         role: membership.role,
+        tokenVersion,
       });
 
-      return { accessToken };
+      const refreshToken = generateRefreshToken({
+        userId: user._id.toString(),
+        tokenVersion,
+        activeBranchId,
+      });
+
+      return { accessToken, refreshToken };
     } catch (err: any) {
+      if (err instanceof AppError) {
+        throw err;
+      }
       throw new AppError('Invalid or expired refresh token', 401, 'INVALID_TOKEN', err.message);
     }
   }
@@ -214,7 +257,11 @@ export class AuthService {
     }
 
     const business = await BusinessModel.findById(scope.businessId);
-    const branches = await BranchModel.find({ businessId: scope.businessId, isActive: true });
+    const branchQuery: any = { businessId: scope.businessId, isActive: true };
+    if (scope.role !== SystemRoles.OWNER) {
+      branchQuery._id = { $in: scope.branchIds };
+    }
+    const branches = await BranchModel.find(branchQuery);
 
     return {
       user: {
@@ -241,27 +288,32 @@ export class AuthService {
     };
   }
 
-  public static async forgotPassword(email: string): Promise<{ message: string; resetToken?: string }> {
+  public static async forgotPassword(email: string): Promise<{ message: string }> {
+    const genericMessage = { message: 'If an account exists, a password reset link has been sent.' };
     const user = await UserModel.findOne({ email: email.toLowerCase() });
     if (!user) {
-      // Don't disclose user existence in production
-      return { message: 'If an account exists, a password reset token has been generated.' };
+      return genericMessage;
     }
 
     const resetToken = crypto.randomBytes(32).toString('hex');
-    user.resetPasswordToken = resetToken;
-    user.resetPasswordExpires = new Date(Date.now() + 3600000); // 1 hour
+    user.resetPasswordTokenHash = hashResetToken(resetToken);
+    user.resetPasswordExpires = new Date(Date.now() + 60 * 60 * 1000); // 1 hour
     await user.save();
 
-    return {
-      message: 'If an account exists, a password reset token has been generated.',
-      resetToken, // Returned for dev testing convenience
-    };
+    // No email provider is configured in this repo. Never return the raw token.
+    // In development only, log the reset link for local testing.
+    if (env.NODE_ENV !== 'production') {
+      const base = (process.env.APP_URL || 'http://localhost:3000').replace(/\/$/, '');
+      console.info(`[auth] Password reset link for ${user.email}: ${base}/reset-password?token=${resetToken}`);
+    }
+
+    return genericMessage;
   }
 
   public static async resetPassword(token: string, newPass: string): Promise<{ message: string }> {
+    const tokenHash = hashResetToken(token);
     const user = await UserModel.findOne({
-      resetPasswordToken: token,
+      resetPasswordTokenHash: tokenHash,
       resetPasswordExpires: { $gt: new Date() },
     });
 
@@ -271,17 +323,111 @@ export class AuthService {
 
     const salt = await bcrypt.genSalt(10);
     user.passwordHash = await bcrypt.hash(newPass, salt);
-    user.resetPasswordToken = undefined;
+    user.resetPasswordTokenHash = undefined;
     user.resetPasswordExpires = undefined;
+    user.tokenVersion = (user.tokenVersion ?? 0) + 1;
     await user.save();
 
     return { message: 'Password has been successfully reset.' };
   }
 
+  public static async acceptInvite(dto: {
+    token: string;
+    password: string;
+    name?: string;
+    phone?: string;
+  }): Promise<AuthResult> {
+    const tokenHash = hashResetToken(dto.token);
+    const user = await UserModel.findOne({
+      inviteTokenHash: tokenHash,
+      inviteExpires: { $gt: new Date() },
+    });
+
+    if (!user) {
+      throw new AppError('Invite token is invalid or has expired', 400, 'INVALID_INVITE_TOKEN');
+    }
+
+    const membership = await MembershipModel.findOne({
+      userId: user._id,
+      status: { $in: ['invited', 'active'] },
+    });
+
+    if (!membership) {
+      throw new AppError('No pending staff invite found for this account', 404, 'NO_MEMBERSHIP');
+    }
+
+    const salt = await bcrypt.genSalt(10);
+    user.passwordHash = await bcrypt.hash(dto.password, salt);
+    user.inviteTokenHash = undefined;
+    user.inviteExpires = undefined;
+    user.isActive = true;
+    user.tokenVersion = (user.tokenVersion ?? 0) + 1;
+    if (dto.name?.trim()) user.name = dto.name.trim();
+    if (dto.phone?.trim()) user.phone = dto.phone.trim();
+    await user.save();
+
+    if (membership.status !== 'active') {
+      membership.status = 'active';
+      await membership.save();
+    }
+
+    const branchIds = membership.assignedBranchIds.map((b: any) => b.toString());
+    const activeBranchId = branchIds[0] || '';
+    const permissions: Permission[] =
+      DefaultRolePermissions[membership.role as keyof typeof DefaultRolePermissions] || [];
+
+    const scope: AuthScope = {
+      userId: user._id.toString(),
+      businessId: membership.businessId.toString(),
+      branchIds,
+      activeBranchId,
+      role: membership.role,
+      permissions,
+    };
+
+    const tokenVersion = user.tokenVersion ?? 0;
+    const accessToken = generateAccessToken({
+      userId: scope.userId,
+      businessId: scope.businessId,
+      activeBranchId: scope.activeBranchId,
+      role: scope.role,
+      tokenVersion,
+    });
+    const refreshToken = generateRefreshToken({
+      userId: scope.userId,
+      tokenVersion,
+      activeBranchId: scope.activeBranchId,
+    });
+
+    return {
+      user: {
+        id: user._id.toString(),
+        email: user.email,
+        name: user.name,
+        phone: user.phone,
+      },
+      scope,
+      tokens: {
+        accessToken,
+        refreshToken,
+      },
+    };
+  }
+
+  public static async logout(userId?: string): Promise<void> {
+    if (!userId) return;
+    await UserModel.updateOne({ _id: userId }, { $inc: { tokenVersion: 1 } });
+  }
+
   public static async switchBranch(
     userId: string,
     branchId: string
-  ): Promise<{ accessToken: string; activeBranchId: string; branch: any }> {
+  ): Promise<{ accessToken: string; refreshToken: string; activeBranchId: string; branch: any }> {
+    const user = await UserModel.findById(userId);
+    if (!user || user.isActive === false) {
+      throw new AppError('Account is suspended or inactive', 403, 'ACCOUNT_INACTIVE');
+    }
+
     const membership = await MembershipModel.findOne({
       userId,
       status: 'active',
@@ -301,15 +447,23 @@ export class AuthService {
       throw new AppError('Branch not found or inactive', 404, 'BRANCH_NOT_FOUND');
     }
 
+    const tokenVersion = user.tokenVersion ?? 0;
     const accessToken = generateAccessToken({
       userId,
       businessId: membership.businessId.toString(),
       activeBranchId: branchId,
       role: membership.role,
+      tokenVersion,
+    });
+    const refreshToken = generateRefreshToken({
+      userId,
+      tokenVersion,
+      activeBranchId: branchId,
     });
 
     return {
       accessToken,
+      refreshToken,
       activeBranchId: branchId,
       branch: {
         id: branch._id.toString(),

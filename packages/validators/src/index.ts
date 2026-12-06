@@ -19,7 +19,17 @@ import {
  * Common Helpers
  */
 export const mongoIdSchema = z.string().regex(/^[0-9a-fA-F]{24}$/, 'Invalid ID format');
-export const paiseSchema = z.number().int().nonnegative('Amount must be non-negative integer paise');
+export const paiseSchema = z.number().int().nonnegative('Amount must be non-negative integer paise').max(100_000_000, 'Amount exceeds maximum limit');
+export const idParamSchema = z.object({ id: mongoIdSchema });
+export const roomIdParamSchema = z.object({ roomId: mongoIdSchema });
+export const safeDateStringSchema = z.string().refine((val) => !Number.isNaN(Date.parse(val)), {
+  message: 'Invalid date format',
+});
+export const booleanQuerySchema = z.preprocess((val) => {
+  if (val === 'true' || val === true) return true;
+  if (val === 'false' || val === false) return false;
+  return val;
+}, z.boolean());
 
 /**
  * Pagination & Search Query Schema
@@ -27,7 +37,7 @@ export const paiseSchema = z.number().int().nonnegative('Amount must be non-nega
 export const paginationQuerySchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(20),
-  search: z.string().optional(),
+  search: z.string().max(100).optional(),
   status: z.string().optional(),
   categoryId: mongoIdSchema.optional(),
 });
@@ -58,12 +68,35 @@ export const forgotPasswordSchema = z.object({
 
 export const resetPasswordSchema = z.object({
   token: z.string().min(1, 'Reset token is required'),
-  newPassword: z.string().min(8, 'Password must be at least 8 characters long'),
+  newPassword: z.string().min(8, 'Password must be at least 8 characters long').max(72, 'Password too long'),
+});
+
+export const acceptInviteSchema = z.object({
+  token: z.string().min(1, 'Invite token is required'),
+  password: z.string().min(8, 'Password must be at least 8 characters long').max(72, 'Password too long'),
+  name: z.string().min(2).optional(),
+  phone: z.string().optional(),
 });
 
 /**
  * Business & Branch Schemas
  */
+const businessBaseSchema = z.object({
+  name: z.string().min(2),
+  currency: z.string(),
+  timezone: z.string(),
+  taxSettings: z.object({
+    gstin: z.string().optional(),
+    taxRatePercent: z.number().min(0).max(100),
+    serviceChargePercent: z.number().min(0).max(100),
+  }),
+  modules: z.object({
+    restaurant: z.boolean(),
+    hotel: z.boolean(),
+    cafe: z.boolean(),
+  }),
+});
+
 export const createBusinessSchema = z.object({
   name: z.string().min(2),
   currency: z.string().default('INR'),
@@ -80,7 +113,13 @@ export const createBusinessSchema = z.object({
   }).default({ restaurant: true, hotel: false, cafe: false }),
 });
 
-export const updateBusinessSchema = createBusinessSchema.partial();
+export const updateBusinessSchema = z.object({
+  name: z.string().min(2).optional(),
+  currency: z.string().optional(),
+  timezone: z.string().optional(),
+  taxSettings: businessBaseSchema.shape.taxSettings.partial().optional(),
+  modules: businessBaseSchema.shape.modules.partial().optional(),
+});
 
 export const createBranchSchema = z.object({
   name: z.string().min(2),
@@ -112,6 +151,24 @@ export const updateStaffRoleSchema = z.object({
   reason: z.string().min(3, 'Audit reason required for role modification'),
 });
 
+export const checkInAttendanceSchema = z.object({
+  photoUrl: z
+    .string()
+    .min(1, 'Selfie photo URL is required')
+    .refine(
+      (val) => val.startsWith('https://') || val.startsWith('http://') || val.startsWith('data:image/'),
+      'Invalid photo URL scheme'
+    ),
+  location: z
+    .object({
+      address: z.string().min(2).max(200).optional(),
+      latitude: z.number().min(-90).max(90).optional(),
+      longitude: z.number().min(-180).max(180).optional(),
+    })
+    .optional(),
+  notes: z.string().max(300).optional(),
+});
+
 /**
  * Category Schemas
  */
@@ -121,7 +178,12 @@ export const createCategorySchema = z.object({
   branchId: mongoIdSchema.optional(),
 });
 
-export const updateCategorySchema = createCategorySchema.partial();
+export const updateCategorySchema = z.object({
+  name: z.string().min(1, 'Category name is required').trim().optional(),
+  sortOrder: z.coerce.number().int().optional(),
+  branchId: mongoIdSchema.optional(),
+  isActive: z.boolean().optional(),
+});
 
 /**
  * Menu Item Schemas
@@ -133,12 +195,24 @@ export const createMenuItemSchema = z.object({
   description: z.string().optional(),
   priceInPaise: paiseSchema,
   taxCategory: z.enum(['standard', 'exempt', 'special']).default('standard'),
-  imageUrl: z.string().url().optional().or(z.literal('')),
+  station: z.string().min(1).max(60).trim().default('kitchen'),
+  imageUrl: z.string().url().refine((u) => /^https?:\/\//i.test(u), 'Image URL must use http/https').optional().or(z.literal('')),
   isAvailable: z.boolean().default(true),
   modifierGroupIds: z.array(mongoIdSchema).default([]),
 });
 
-export const updateMenuItemSchema = createMenuItemSchema.partial();
+export const updateMenuItemSchema = z.object({
+  categoryId: mongoIdSchema.optional(),
+  branchId: mongoIdSchema.optional(),
+  name: z.string().min(1, 'Item name is required').trim().optional(),
+  description: z.string().optional(),
+  priceInPaise: paiseSchema.optional(),
+  taxCategory: z.enum(['standard', 'exempt', 'special']).optional(),
+  station: z.string().min(1).max(60).trim().optional(),
+  imageUrl: z.string().url().refine((u) => /^https?:\/\//i.test(u), 'Image URL must use http/https').optional().or(z.literal('')),
+  isAvailable: z.boolean().optional(),
+  modifierGroupIds: z.array(mongoIdSchema).optional(),
+});
 
 export const updateAvailabilitySchema = z.object({
   isAvailable: z.boolean(),
@@ -162,15 +236,28 @@ export const createModifierGroupSchema = z.object({
   options: z.array(modifierOptionSchema).min(1, 'At least one option is required'),
 });
 
-export const updateModifierGroupSchema = createModifierGroupSchema.partial();
+export const updateModifierGroupSchema = z.object({
+  name: z.string().min(1, 'Modifier group name is required').trim().optional(),
+  branchId: mongoIdSchema.optional(),
+  selectionType: z.enum(['single', 'multiple']).optional(),
+  minSelections: z.coerce.number().int().min(0).optional(),
+  maxSelections: z.coerce.number().int().min(1).optional(),
+  options: z.array(modifierOptionSchema).min(1, 'At least one option is required').optional(),
+});
 
 /**
  * Table Schema
  */
 export const createTableSchema = z.object({
   number: z.string().min(1),
-  capacity: z.number().int().min(1),
+  capacity: z.number().int().min(1).max(50),
   floor: z.string().min(1).default('Main Floor'),
+});
+
+export const updateTableSchema = z.object({
+  number: z.string().min(1).optional(),
+  capacity: z.number().int().min(1).max(50).optional(),
+  floor: z.string().min(1).optional(),
 });
 
 export const updateTableStatusSchema = z.object({
@@ -181,16 +268,21 @@ export const updateTableStatusSchema = z.object({
  * Order Schemas
  */
 export const orderItemModifierSchema = z.object({
-  name: z.string(),
-  optionName: z.string(),
-  priceInPaise: paiseSchema,
-});
+  modifierGroupId: mongoIdSchema.optional(),
+  modifierOptionId: mongoIdSchema.optional(),
+  name: z.string().min(1).optional(),
+  optionName: z.string().min(1).optional(),
+  priceInPaise: paiseSchema.optional(),
+}).refine(
+  (m) => (Boolean(m.modifierGroupId) && Boolean(m.modifierOptionId)) || (Boolean(m.name) && Boolean(m.optionName)),
+  'Modifier must provide either (modifierGroupId, modifierOptionId) or (name, optionName)'
+);
 
 export const createOrderItemSchema = z.object({
   menuItemId: mongoIdSchema,
-  quantity: z.number().int().min(1),
+  quantity: z.number().int().min(1).max(1000),
   modifiers: z.array(orderItemModifierSchema).default([]),
-  notes: z.string().optional(),
+  notes: z.string().max(500).optional(),
 });
 
 export const createOrderSchema = z.object({
@@ -246,6 +338,31 @@ export const createRefundSchema = z.object({
   paymentId: mongoIdSchema,
   amount: paiseSchema.min(1, 'Refund amount must be greater than 0'),
   reason: z.string().min(3, 'Refund reason is mandatory for audit log (Rule #8)'),
+  idempotencyKey: z.string().min(1).optional(),
+});
+
+export const listOrdersQuerySchema = z.object({
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(20),
+  status: z.string().optional(),
+  orderType: z.enum(['dine_in', 'takeaway', 'delivery', 'room_service']).optional(),
+  tableId: mongoIdSchema.optional(),
+  search: z.string().max(100).optional(),
+});
+
+export const listKotQuerySchema = z.object({
+  status: z.string().optional(),
+  station: z.string().max(60).optional(),
+  orderId: mongoIdSchema.optional(),
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(50),
+});
+
+export const listAuditLogsQuerySchema = z.object({
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(20),
+  entityType: z.string().max(60).optional(),
+  action: z.string().max(80).optional(),
 });
 
 export const listInvoicesQuerySchema = z.object({
@@ -253,21 +370,21 @@ export const listInvoicesQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(100).default(20),
   status: z.nativeEnum(InvoiceStatus).optional(),
   orderId: mongoIdSchema.optional(),
-  search: z.string().optional(),
+  search: z.string().max(100).optional(),
 });
 
 /**
  * Sales & Reporting Schemas (Sunday 17)
  */
 export const salesReportQuerySchema = z.object({
-  startDate: z.string().optional(),
-  endDate: z.string().optional(),
+  startDate: safeDateStringSchema.optional(),
+  endDate: safeDateStringSchema.optional(),
   branchId: mongoIdSchema.optional(),
   groupBy: z.enum(['day', 'week', 'month']).default('day'),
 });
 
 export const dashboardKpiQuerySchema = z.object({
-  date: z.string().optional(),
+  date: safeDateStringSchema.optional(),
   branchId: mongoIdSchema.optional(),
 });
 
@@ -282,15 +399,25 @@ export const createRoomTypeSchema = z.object({
   maxAdults: z.number().int().min(1).default(2),
   maxChildren: z.number().int().min(0).default(0),
   amenities: z.array(z.string()).default([]),
-  photos: z.array(z.string()).optional(),
+  photos: z.array(z.string().url().refine((u) => /^https?:\/\//i.test(u), 'Photo URL must use http/https')).optional(),
   isActive: z.boolean().default(true),
 });
 
-export const updateRoomTypeSchema = createRoomTypeSchema.partial();
+export const updateRoomTypeSchema = z.object({
+  name: z.string().min(1, 'Name is required').optional(),
+  code: z.string().min(1, 'Code is required').optional(),
+  description: z.string().optional(),
+  basePriceInPaise: paiseSchema.min(1, 'Base price must be greater than zero').optional(),
+  maxAdults: z.number().int().min(1).optional(),
+  maxChildren: z.number().int().min(0).optional(),
+  amenities: z.array(z.string()).optional(),
+  photos: z.array(z.string().url().refine((u) => /^https?:\/\//i.test(u), 'Photo URL must use http/https')).optional(),
+  isActive: z.boolean().optional(),
+});
 
 export const listRoomTypesQuerySchema = z.object({
-  isActive: z.coerce.boolean().optional(),
-  search: z.string().optional(),
+  isActive: booleanQuerySchema.optional(),
+  search: z.string().max(100).optional(),
 });
 
 export const createRoomSchema = z.object({
@@ -303,7 +430,15 @@ export const createRoomSchema = z.object({
   isActive: z.boolean().default(true),
 });
 
-export const updateRoomSchema = createRoomSchema.partial();
+export const updateRoomSchema = z.object({
+  roomNumber: z.string().min(1, 'Room number is required').optional(),
+  floor: z.string().min(1, 'Floor is required').optional(),
+  roomTypeId: mongoIdSchema.optional(),
+  status: z.nativeEnum(RoomStatus).optional(),
+  keyCardCode: z.string().optional(),
+  notes: z.string().optional(),
+  isActive: z.boolean().optional(),
+});
 
 export const updateRoomStatusSchema = z.object({
   status: z.nativeEnum(RoomStatus),
@@ -314,7 +449,7 @@ export const listRoomsQuerySchema = z.object({
   roomTypeId: mongoIdSchema.optional(),
   floor: z.string().optional(),
   status: z.nativeEnum(RoomStatus).optional(),
-  search: z.string().optional(),
+  search: z.string().max(100).optional(),
 });
 
 /**
@@ -332,11 +467,25 @@ export const createGuestSchema = z.object({
   notes: z.string().optional(),
 });
 
-export const updateGuestSchema = createGuestSchema.partial();
+export const updateGuestSchema = z.object({
+  name: z.string().min(2, 'Guest name is required').optional(),
+  phone: z.string().min(10, 'Valid 10+ digit phone number is required').optional(),
+  email: z.string().email('Invalid email address').optional().or(z.literal('')),
+  idProofType: z.nativeEnum(GuestIdProofType).optional(),
+  idProofNumber: z.string().optional(),
+  address: z.string().optional(),
+  nationality: z.string().optional(),
+  vipStatus: z.boolean().optional(),
+  notes: z.string().optional(),
+});
 
 export const listGuestsQuerySchema = z.object({
-  search: z.string().optional(),
-  vipStatus: z.coerce.boolean().optional(),
+  search: z.string().max(100).optional(),
+  vipStatus: booleanQuerySchema.optional(),
+});
+
+export const cancelReservationSchema = z.object({
+  reason: z.string().min(2).max(300).optional(),
 });
 
 export const createReservationSchema = z.object({
@@ -381,8 +530,8 @@ export const checkOutReservationSchema = z.object({
 });
 
 export const checkAvailabilityQuerySchema = z.object({
-  checkInDate: z.string().min(1, 'Check-in date is required'),
-  checkOutDate: z.string().min(1, 'Check-out date is required'),
+  checkInDate: safeDateStringSchema,
+  checkOutDate: safeDateStringSchema,
   roomTypeId: mongoIdSchema.optional(),
 });
 
@@ -390,9 +539,9 @@ export const listReservationsQuerySchema = z.object({
   status: z.nativeEnum(ReservationStatus).optional(),
   roomTypeId: mongoIdSchema.optional(),
   roomId: mongoIdSchema.optional(),
-  startDate: z.string().optional(),
-  endDate: z.string().optional(),
-  search: z.string().optional(),
+  startDate: safeDateStringSchema.optional(),
+  endDate: safeDateStringSchema.optional(),
+  search: z.string().max(100).optional(),
 });
 
 /**

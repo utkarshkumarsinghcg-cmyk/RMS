@@ -23,9 +23,12 @@ export const Permissions = {
   BUSINESS_UPDATE: 'business.update',
   BRANCH_CREATE: 'branch.create',
   BRANCH_UPDATE: 'branch.update',
+  STAFF_VIEW: 'staff.view',
   STAFF_INVITE: 'staff.invite',
   STAFF_UPDATE_ROLE: 'staff.update_role',
   STAFF_REMOVE: 'staff.remove',
+  STAFF_ATTENDANCE_VIEW: 'staff.attendance.view',
+  STAFF_ATTENDANCE_MANAGE: 'staff.attendance.manage',
 
   // Menu & Catalog
   MENU_VIEW: 'menu.view',
@@ -49,13 +52,15 @@ export const Permissions = {
   KITCHEN_STATUS_UPDATE: 'kitchen.status_update',
 
   // Billing & Payments
+  INVOICE_VIEW: 'invoice.view',
   INVOICE_CREATE: 'invoice.create',
   PAYMENTS_RECORD: 'payments.record',
   PAYMENTS_REFUND: 'payments.refund',
   INVOICE_VOID: 'invoice.void',
 
-  // Reports
+  // Reports & Audit
   REPORTS_SALES_VIEW: 'reports.sales.view',
+  AUDIT_VIEW: 'audit.view',
 
   // Hotel (Release 2)
   ROOMS_VIEW: 'rooms.view',
@@ -77,7 +82,10 @@ export const DefaultRolePermissions: Record<SystemRole, Permission[]> = {
   [SystemRoles.OWNER]: Object.values(Permissions),
   [SystemRoles.BRANCH_MANAGER]: [
     Permissions.BRANCH_UPDATE,
+    Permissions.STAFF_VIEW,
     Permissions.STAFF_INVITE,
+    Permissions.STAFF_ATTENDANCE_VIEW,
+    Permissions.STAFF_ATTENDANCE_MANAGE,
     Permissions.MENU_VIEW,
     Permissions.MENU_MANAGE,
     Permissions.TABLE_VIEW,
@@ -91,6 +99,7 @@ export const DefaultRolePermissions: Record<SystemRole, Permission[]> = {
     Permissions.ORDERS_DISCOUNT_APPROVE,
     Permissions.KITCHEN_VIEW,
     Permissions.KITCHEN_STATUS_UPDATE,
+    Permissions.INVOICE_VIEW,
     Permissions.INVOICE_CREATE,
     Permissions.PAYMENTS_RECORD,
     Permissions.PAYMENTS_REFUND,
@@ -111,6 +120,7 @@ export const DefaultRolePermissions: Record<SystemRole, Permission[]> = {
     Permissions.ORDERS_CREATE,
     Permissions.ORDERS_UPDATE,
     Permissions.ORDERS_DISCOUNT_APPLY,
+    Permissions.INVOICE_VIEW,
     Permissions.INVOICE_CREATE,
     Permissions.PAYMENTS_RECORD,
   ],
@@ -121,11 +131,14 @@ export const DefaultRolePermissions: Record<SystemRole, Permission[]> = {
     Permissions.ORDERS_VIEW,
     Permissions.ORDERS_CREATE,
     Permissions.ORDERS_UPDATE,
+    Permissions.KITCHEN_VIEW,
+    Permissions.STAFF_ATTENDANCE_MANAGE,
   ],
   [SystemRoles.CHEF]: [
     Permissions.MENU_VIEW,
     Permissions.KITCHEN_VIEW,
     Permissions.KITCHEN_STATUS_UPDATE,
+    Permissions.STAFF_ATTENDANCE_MANAGE,
   ],
   [SystemRoles.RECEPTIONIST]: [
     Permissions.MENU_VIEW,
@@ -136,8 +149,10 @@ export const DefaultRolePermissions: Record<SystemRole, Permission[]> = {
     Permissions.RESERVATIONS_VIEW,
     Permissions.RESERVATIONS_MANAGE,
     Permissions.GUESTS_MANAGE,
+    Permissions.INVOICE_VIEW,
     Permissions.INVOICE_CREATE,
     Permissions.PAYMENTS_RECORD,
+    Permissions.STAFF_ATTENDANCE_MANAGE,
   ],
   [SystemRoles.HOUSEKEEPING]: [
     Permissions.ROOMS_VIEW,
@@ -170,6 +185,7 @@ export const KotStatus = {
   PREPARING: 'preparing',
   READY: 'ready',
   SERVED: 'served',
+  CANCELLED: 'cancelled',
 } as const;
 
 export type KotStatus = typeof KotStatus[keyof typeof KotStatus];
@@ -340,3 +356,16 @@ export const SocketEvents = {
 } as const;
 
 export type SocketEvent = typeof SocketEvents[keyof typeof SocketEvents];
+
+/**
+ * Shared integer-paise currency formatter (Rule #3).
+ */
+export function formatPaise(paise: number, options?: { showZeroDecimals?: boolean }): string {
+  const safePaise = Number.isFinite(paise) ? Math.round(paise) : 0;
+  const rupees = safePaise / 100;
+  const showDecimals = options?.showZeroDecimals ?? true;
+  return `₹${rupees.toLocaleString('en-IN', {
+    minimumFractionDigits: showDecimals ? 2 : safePaise % 100 === 0 ? 0 : 2,
+    maximumFractionDigits: 2,
+  })}`;
+}

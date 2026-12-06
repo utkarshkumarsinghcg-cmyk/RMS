@@ -7,6 +7,7 @@ import {
   createPaymentSchema,
   createRefundSchema,
   listInvoicesQuerySchema,
+  idParamSchema,
 } from '@rms/validators';
 
 const router: Router = Router();
@@ -33,17 +34,31 @@ function validateQuery(schema: any) {
   };
 }
 
+function validateParams(schema: any) {
+  return (req: Request, _res: Response, next: NextFunction) => {
+    const result = schema.safeParse(req.params);
+    if (!result.success) {
+      return next(result.error);
+    }
+    req.params = result.data;
+    next();
+  };
+}
+
 router.use(authenticate);
 
 // List & Get Invoices
 router.get(
   '/',
+  requirePermission(Permissions.INVOICE_VIEW),
   validateQuery(listInvoicesQuerySchema),
   BillingController.list
 );
 
 router.get(
   '/:id',
+  requirePermission(Permissions.INVOICE_VIEW),
+  validateParams(idParamSchema),
   BillingController.getById
 );
 
@@ -51,6 +66,7 @@ router.get(
 router.post(
   '/checkout/:id',
   requirePermission(Permissions.INVOICE_CREATE),
+  validateParams(idParamSchema),
   validateBody(checkoutOrderSchema),
   BillingController.checkout
 );
@@ -59,6 +75,7 @@ router.post(
 router.post(
   '/:id/payments',
   requirePermission(Permissions.PAYMENTS_RECORD),
+  validateParams(idParamSchema),
   validateBody(createPaymentSchema),
   BillingController.recordPayment
 );
@@ -67,6 +84,7 @@ router.post(
 router.post(
   '/:id/refunds',
   requirePermission(Permissions.PAYMENTS_REFUND),
+  validateParams(idParamSchema),
   validateBody(createRefundSchema),
   BillingController.refundPayment
 );

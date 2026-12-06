@@ -6,8 +6,11 @@ export interface IUser extends Document {
   name: string;
   phone?: string;
   isActive: boolean;
-  resetPasswordToken?: string;
+  tokenVersion: number;
+  resetPasswordTokenHash?: string;
   resetPasswordExpires?: Date;
+  inviteTokenHash?: string;
+  inviteExpires?: Date;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -39,11 +42,27 @@ const UserSchema = new Schema<IUser>(
       type: Boolean,
       default: true,
     },
-    resetPasswordToken: {
+    tokenVersion: {
+      type: Number,
+      default: 0,
+    },
+    resetPasswordTokenHash: {
       type: String,
+      select: false,
+      index: true,
     },
     resetPasswordExpires: {
       type: Date,
+      select: false,
+    },
+    inviteTokenHash: {
+      type: String,
+      select: false,
+      index: true,
+    },
+    inviteExpires: {
+      type: Date,
+      select: false,
     },
   },
   {

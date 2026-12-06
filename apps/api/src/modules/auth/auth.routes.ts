@@ -7,6 +7,7 @@ import {
   refreshTokenSchema,
   forgotPasswordSchema,
   resetPasswordSchema,
+  acceptInviteSchema,
   switchBranchSchema,
 } from '@rms/validators';
 import rateLimit from 'express-rate-limit';
@@ -37,13 +38,27 @@ function validateBody(schema: any) {
   };
 }
 
-router.post('/register', validateBody(registerSchema), AuthController.register);
+// Allow empty body when browser authenticates via HttpOnly refresh_token cookie.
+function validateOptionalRefreshBody(req: Request, _res: Response, next: NextFunction) {
+  if (!req.body?.refreshToken && req.cookies?.refresh_token) {
+    return next();
+  }
+  const result = refreshTokenSchema.safeParse(req.body);
+  if (!result.success) {
+    return next(result.error);
+  }
+  req.body = result.data;
+  next();
+}
+
+router.post('/register', authLimiter, validateBody(registerSchema), AuthController.register);
 router.post('/login', authLimiter, validateBody(loginSchema), AuthController.login);
 router.post('/logout', AuthController.logout);
-router.post('/refresh', validateBody(refreshTokenSchema), AuthController.refresh);
+router.post('/refresh', authLimiter, validateOptionalRefreshBody, AuthController.refresh);
 router.get('/me', authenticate, AuthController.getMe);
 router.post('/switch-branch', authenticate, validateBody(switchBranchSchema), AuthController.switchBranch);
 router.post('/forgot-password', authLimiter, validateBody(forgotPasswordSchema), AuthController.forgotPassword);
-router.post('/reset-password', validateBody(resetPasswordSchema), AuthController.resetPassword);
+router.post('/reset-password', authLimiter, validateBody(resetPasswordSchema), AuthController.resetPassword);
+router.post('/accept-invite', authLimiter, validateBody(acceptInviteSchema), AuthController.acceptInvite);
 
 export { router as authRouter };

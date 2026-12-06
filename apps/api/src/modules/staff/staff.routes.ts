@@ -2,7 +2,7 @@ import { Router, Request, Response, NextFunction } from 'express';
 import { StaffController } from './staff.controller';
 import { authenticate, requirePermission } from '../../middleware/auth';
 import { Permissions } from '@rms/constants';
-import { inviteStaffSchema, updateStaffRoleSchema } from '@rms/validators';
+import { inviteStaffSchema, updateStaffRoleSchema, checkInAttendanceSchema, idParamSchema } from '@rms/validators';
 
 const router: Router = Router();
 
@@ -17,15 +17,35 @@ function validateBody(schema: any) {
   };
 }
 
-// Attendance routes (open or authenticated)
-router.post('/attendance/check-in', StaffController.checkIn);
-router.get('/attendance', StaffController.listAttendance);
+function validateParams(schema: any) {
+  return (req: Request, _res: Response, next: NextFunction) => {
+    const result = schema.safeParse(req.params);
+    if (!result.success) {
+      return next(result.error);
+    }
+    req.params = result.data;
+    next();
+  };
+}
 
 router.use(authenticate);
 
-router.get('/', StaffController.list);
+// Authenticated & tenant-scoped attendance routes
+router.post(
+  '/attendance/check-in',
+  requirePermission(Permissions.STAFF_ATTENDANCE_MANAGE),
+  validateBody(checkInAttendanceSchema),
+  StaffController.checkIn
+);
+router.get(
+  '/attendance',
+  requirePermission(Permissions.STAFF_ATTENDANCE_VIEW),
+  StaffController.listAttendance
+);
+
+router.get('/', requirePermission(Permissions.STAFF_VIEW), StaffController.list);
 router.post('/invite', requirePermission(Permissions.STAFF_INVITE), validateBody(inviteStaffSchema), StaffController.invite);
-router.patch('/:id/role', requirePermission(Permissions.STAFF_UPDATE_ROLE), validateBody(updateStaffRoleSchema), StaffController.updateRole);
-router.delete('/:id', requirePermission(Permissions.STAFF_REMOVE), StaffController.remove);
+router.patch('/:id/role', requirePermission(Permissions.STAFF_UPDATE_ROLE), validateParams(idParamSchema), validateBody(updateStaffRoleSchema), StaffController.updateRole);
+router.delete('/:id', requirePermission(Permissions.STAFF_REMOVE), validateParams(idParamSchema), StaffController.remove);
 
 export { router as staffRouter };

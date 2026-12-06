@@ -3,10 +3,12 @@ import { UserModel } from '../../models/User.model';
 import { BranchModel } from '../../models/Branch.model';
 import { Attendance } from '../../models/Attendance.model';
 import { AuthScope } from '@rms/types';
-import { SystemRole } from '@rms/constants';
+import { SystemRole, SystemRoles } from '@rms/constants';
 import { AppError } from '../../utils/errors';
 import { AuditService } from '../../services/audit.service';
+import { env } from '../../config/env';
 import bcrypt from 'bcryptjs';
+import crypto from 'crypto';
 
 export interface InviteStaffDTO {
   email: string;
@@ -23,12 +25,30 @@ export interface UpdateStaffRoleDTO {
 }
 
 export class StaffService {
+  private static assertCanManageTargetRole(targetRole: SystemRole, actorScope: AuthScope) {
+    if (targetRole === SystemRoles.PLATFORM_ADMIN) {
+      throw new AppError('Platform admin role cannot be assigned through business staff APIs', 403, 'FORBIDDEN_ROLE_ESCALATION');
+    }
+    if (
+      targetRole === SystemRoles.OWNER &&
+      actorScope.role !== SystemRoles.OWNER &&
+      actorScope.role !== SystemRoles.PLATFORM_ADMIN
+    ) {
+      throw new AppError('Only business owners can invite or assign the owner role', 403, 'FORBIDDEN_ROLE_ESCALATION');
+    }
+  }
+
   public static async listStaff(scope: AuthScope) {
-    // Tenant isolation: strictly query by scope.businessId
-    const memberships = await MembershipModel.find({
+    // Tenant isolation: strictly query by scope.businessId (and branch scope for non-owners)
+    const query: Record<string, unknown> = {
       businessId: scope.businessId,
       status: { $ne: 'suspended' },
-    })
+    };
+    if (scope.role !== SystemRoles.OWNER && scope.role !== SystemRoles.PLATFORM_ADMIN) {
+      query.assignedBranchIds = { $in: scope.branchIds };
+    }
+
+    const memberships = await MembershipModel.find(query)
       .populate('userId', 'email name phone isActive')
       .populate('assignedBranchIds', 'name code')
       .sort({ createdAt: -1 });
@@ -53,6 +73,15 @@ export class StaffService {
   }
 
   public static async inviteStaff(dto: InviteStaffDTO, scope: AuthScope) {
+    StaffService.assertCanManageTargetRole(dto.role, scope);
+
+    if (scope.role !== SystemRoles.OWNER && scope.role !== SystemRoles.PLATFORM_ADMIN) {
+      const outsideBranch = dto.assignedBranchIds.some((id) => !scope.branchIds.includes(id));
+      if (outsideBranch) {
+        throw new AppError('You can only invite staff to branches assigned to you', 403, 'FORBIDDEN_BRANCH');
+      }
+    }
+
     // 1. Verify assigned branches belong to this business (cross-tenant safety)
     const validBranches = await BranchModel.find({
       _id: { $in: dto.assignedBranchIds },
@@ -63,19 +92,30 @@ export class StaffService {
       throw new AppError('One or more branch IDs are invalid or belong to another business', 400, 'INVALID_BRANCHES');
     }
 
-    // 2. Find or create user
+    // 2. Find or create user with high-entropy locked hash + invite token (no hardcoded TempPassword123!)
     let user = await UserModel.findOne({ email: dto.email.toLowerCase() });
+    let isNewInvitedUser = false;
     if (!user) {
-      const defaultPassword = 'TempPassword123!';
+      const lockedPassword = crypto.randomBytes(32).toString('hex');
       const salt = await bcrypt.genSalt(10);
-      const passwordHash = await bcrypt.hash(defaultPassword, salt);
+      const passwordHash = await bcrypt.hash(lockedPassword, salt);
+      const inviteToken = crypto.randomBytes(32).toString('hex');
+      const inviteTokenHash = crypto.createHash('sha256').update(inviteToken).digest('hex');
 
       user = await UserModel.create({
         email: dto.email.toLowerCase(),
         passwordHash,
         name: dto.name,
         phone: dto.phone,
+        inviteTokenHash,
+        inviteExpires: new Date(Date.now() + 72 * 60 * 60 * 1000),
       });
+      isNewInvitedUser = true;
+
+      if (env.NODE_ENV !== 'production') {
+        const base = (process.env.APP_URL || 'http://localhost:3000').replace(/\/$/, '');
+        console.info(`[staff] Invite link for ${user.email}: ${base}/accept-invite?token=${inviteToken}`);
+      }
     }
 
     // 3. Check existing membership in this business
@@ -88,13 +128,13 @@ export class StaffService {
       throw new AppError('User is already a staff member in this business', 409, 'STAFF_ALREADY_EXISTS');
     }
 
-    // 4. Create membership
+    // 4. Create membership ('invited' until new user sets password via accept-invite)
     const membership = await MembershipModel.create({
       userId: user._id,
       businessId: scope.businessId,
       role: dto.role,
       assignedBranchIds: dto.assignedBranchIds,
-      status: 'active',
+      status: isNewInvitedUser ? 'invited' : 'active',
     });
 
     // 5. Write audit log
@@ -130,6 +170,31 @@ export class StaffService {
       throw new AppError('Staff membership not found in this business', 404, 'STAFF_NOT_FOUND');
     }
 
+    StaffService.assertCanManageTargetRole(dto.role, scope);
+
+    if (
+      membership.role === SystemRoles.OWNER &&
+      scope.role !== SystemRoles.OWNER &&
+      scope.role !== SystemRoles.PLATFORM_ADMIN
+    ) {
+      throw new AppError('Only business owners can modify an owner membership', 403, 'FORBIDDEN_ROLE_ESCALATION');
+    }
+
+    if (membership.userId?.toString() === scope.userId && dto.role !== membership.role) {
+      throw new AppError('You cannot change your own role', 400, 'CANNOT_DEMOTE_SELF');
+    }
+
+    if (membership.role === SystemRoles.OWNER && dto.role !== SystemRoles.OWNER) {
+      const activeOwners = await MembershipModel.countDocuments({
+        businessId: scope.businessId,
+        role: SystemRoles.OWNER,
+        status: 'active',
+      });
+      if (activeOwners <= 1) {
+        throw new AppError('Business must have at least one active owner', 400, 'SOLE_OWNER_REQUIRED');
+      }
+    }
+
     const before = {
       role: membership.role,
       assignedBranchIds: membership.assignedBranchIds,
@@ -137,6 +202,12 @@ export class StaffService {
 
     membership.role = dto.role;
     if (dto.assignedBranchIds) {
+      if (scope.role !== SystemRoles.OWNER && scope.role !== SystemRoles.PLATFORM_ADMIN) {
+        const outsideBranch = dto.assignedBranchIds.some((id) => !scope.branchIds.includes(id));
+        if (outsideBranch) {
+          throw new AppError('You can only assign staff to your own branches', 403, 'FORBIDDEN_BRANCH');
+        }
+      }
       // Validate branches belong to this business
       const validBranches = await BranchModel.find({
         _id: { $in: dto.assignedBranchIds },
@@ -150,6 +221,9 @@ export class StaffService {
     }
 
     await membership.save();
+    if (membership.userId) {
+      await UserModel.updateOne({ _id: membership.userId }, { $inc: { tokenVersion: 1 } });
+    }
 
     // Sensitive action: Write audit log with before/after and actor (Rule #8)
     await AuditService.logAction({
@@ -184,9 +258,35 @@ export class StaffService {
       throw new AppError('Staff membership not found', 404, 'STAFF_NOT_FOUND');
     }
 
-    // Do not hard delete: mark suspended
+    if (membership.userId?.toString() === scope.userId) {
+      throw new AppError('You cannot suspend your own account', 400, 'CANNOT_REMOVE_SELF');
+    }
+
+    if (
+      membership.role === SystemRoles.OWNER &&
+      scope.role !== SystemRoles.OWNER &&
+      scope.role !== SystemRoles.PLATFORM_ADMIN
+    ) {
+      throw new AppError('Only business owners can suspend an owner membership', 403, 'FORBIDDEN_ROLE_ESCALATION');
+    }
+
+    if (membership.role === SystemRoles.OWNER) {
+      const activeOwners = await MembershipModel.countDocuments({
+        businessId: scope.businessId,
+        role: SystemRoles.OWNER,
+        status: 'active',
+      });
+      if (activeOwners <= 1) {
+        throw new AppError('Cannot suspend the sole active owner of the business', 400, 'SOLE_OWNER_REQUIRED');
+      }
+    }
+
+    // Do not hard delete: mark suspended & revoke active tokens
     membership.status = 'suspended';
     await membership.save();
+    if (membership.userId) {
+      await UserModel.updateOne({ _id: membership.userId }, { $inc: { tokenVersion: 1 } });
+    }
 
     await AuditService.logAction({
       businessId: scope.businessId,
@@ -200,20 +300,42 @@ export class StaffService {
     return { message: 'Staff member suspended successfully' };
   }
 
-  public static async checkIn(data: any, scope?: AuthScope) {
+  public static async checkIn(data: any, scope: AuthScope) {
+    const targetBranchId = data.branchId || scope.activeBranchId;
+    if (!targetBranchId) {
+      throw new AppError('Active branch is required for attendance check-in', 400, 'BRANCH_REQUIRED');
+    }
+
+    if (
+      scope.role !== SystemRoles.OWNER &&
+      scope.role !== SystemRoles.PLATFORM_ADMIN &&
+      !scope.branchIds.includes(targetBranchId)
+    ) {
+      throw new AppError('You cannot check in to an unassigned branch', 403, 'FORBIDDEN_BRANCH');
+    }
+
+    const [user, branch] = await Promise.all([
+      UserModel.findById(scope.userId).select('name email'),
+      BranchModel.findOne({ _id: targetBranchId, businessId: scope.businessId, isActive: true }),
+    ]);
+
+    if (!user) {
+      throw new AppError('Authenticated staff user not found', 404, 'USER_NOT_FOUND');
+    }
+    if (!branch) {
+      throw new AppError('Branch not found in this business', 404, 'BRANCH_NOT_FOUND');
+    }
+
     const record = await Attendance.create({
-      staffId: scope?.userId || data.staffId || 'staff-1',
-      staffName: data.staffName || 'Sara Connor',
-      staffEmail: data.staffEmail || 'waiter@rms.com',
-      staffRole: data.staffRole || 'waiter',
-      branchId: scope?.activeBranchId || data.branchId || 'main-branch',
-      branchName: data.branchName || 'Downtown Bistro',
+      businessId: scope.businessId,
+      branchId: branch._id,
+      branchName: branch.name,
+      staffId: user._id,
+      staffName: user.name,
+      staffEmail: user.email,
+      staffRole: scope.role,
       photoUrl: data.photoUrl || '',
-      location: data.location || {
-        address: '42 Gourmet Way, Floor 1 (Downtown Bistro)',
-        latitude: 19.076,
-        longitude: 72.8777,
-      },
+      location: data.location,
       punchInTime: new Date(),
       status: 'ON_DUTY',
       notes: data.notes,
@@ -221,10 +343,27 @@ export class StaffService {
     return record;
   }
 
-  public static async listAttendance(_scope?: AuthScope) {
-    const records = await Attendance.find()
+  public static async listAttendance(scope: AuthScope, branchId?: string) {
+    const query: Record<string, unknown> = {
+      businessId: scope.businessId,
+    };
+
+    if (branchId) {
+      if (
+        scope.role !== SystemRoles.OWNER &&
+        scope.role !== SystemRoles.PLATFORM_ADMIN &&
+        !scope.branchIds.includes(branchId)
+      ) {
+        throw new AppError('You cannot view attendance for an unassigned branch', 403, 'FORBIDDEN_BRANCH');
+      }
+      query.branchId = branchId;
+    } else if (scope.role !== SystemRoles.OWNER && scope.role !== SystemRoles.PLATFORM_ADMIN) {
+      query.branchId = { $in: scope.branchIds };
+    }
+
+    const records = await Attendance.find(query)
       .sort({ punchInTime: -1 })
-      .limit(50);
+      .limit(100);
     return records;
   }
 }

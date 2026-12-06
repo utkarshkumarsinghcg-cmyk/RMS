@@ -39,10 +39,14 @@ export async function authenticate(
 
     const payload = verifyAccessToken(token);
 
-    // Verify user is still active
+    // Verify user is still active and token has not been revoked
     const user = await UserModel.findById(payload.userId);
     if (!user || !user.isActive) {
       throw new AppError('User account is inactive or not found', 401, 'INACTIVE_USER');
+    }
+
+    if ((payload.tokenVersion ?? 0) !== (user.tokenVersion ?? 0)) {
+      throw new AppError('Session has been revoked. Please sign in again.', 401, 'TOKEN_REVOKED');
     }
 
     // Resolve membership

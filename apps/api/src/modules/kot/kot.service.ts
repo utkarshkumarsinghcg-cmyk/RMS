@@ -20,6 +20,7 @@ const VALID_KOT_TRANSITIONS: Record<KotStatus, KotStatus[]> = {
   [KotStatus.PREPARING]: [KotStatus.READY],
   [KotStatus.READY]: [KotStatus.SERVED],
   [KotStatus.SERVED]: [KotStatus.READY], // Chef recall capability (FR-KDS-03)
+  [KotStatus.CANCELLED]: [],
 };
 
 export class KotService {

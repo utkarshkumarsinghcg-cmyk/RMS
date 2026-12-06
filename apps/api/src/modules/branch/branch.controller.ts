@@ -1,6 +1,7 @@
 import { Request, Response, NextFunction } from 'express';
 import { BranchService } from './branch.service';
 import { ApiResponse } from '@rms/types';
+import { env } from '../../config/env';
 
 export class BranchController {
   public static async list(req: Request, res: Response<ApiResponse>, next: NextFunction) {
@@ -43,11 +44,19 @@ export class BranchController {
     try {
       const result = await BranchService.switchActiveBranch(req.body.branchId, req.authScope!);
 
-      // Also refresh the cookie for web clients
+      // Also refresh cookies for web clients
       res.cookie('access_token', result.accessToken, {
         httpOnly: true,
+        secure: env.NODE_ENV === 'production',
         sameSite: 'lax',
         maxAge: 15 * 60 * 1000,
+      });
+      res.cookie('refresh_token', result.refreshToken, {
+        httpOnly: true,
+        secure: env.NODE_ENV === 'production',
+        sameSite: 'lax',
+        path: '/api/v1/auth/refresh',
+        maxAge: 7 * 24 * 60 * 60 * 1000,
       });
 
       res.status(200).json({ success: true, data: result });

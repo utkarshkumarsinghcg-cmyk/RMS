@@ -1,8 +1,10 @@
 import { BranchModel } from '../../models/Branch.model';
+import { MembershipModel } from '../../models/Membership.model';
+import { UserModel } from '../../models/User.model';
 import { AuthScope } from '@rms/types';
 import { SystemRoles } from '@rms/constants';
 import { AppError } from '../../utils/errors';
-import { generateAccessToken } from '../../utils/token';
+import { generateAccessToken, generateRefreshToken } from '../../utils/token';
 
 export interface CreateBranchDTO {
   name: string;
@@ -42,6 +44,14 @@ export class BranchService {
 
   public static async getBranchById(id: string, scope: AuthScope) {
     // Cross-tenant protection: must match scope.businessId
+    if (
+      scope.role !== SystemRoles.OWNER &&
+      scope.role !== SystemRoles.PLATFORM_ADMIN &&
+      !scope.branchIds.includes(id)
+    ) {
+      throw new AppError('You are not assigned to this branch', 403, 'FORBIDDEN_BRANCH');
+    }
+
     const branch = await BranchModel.findOne({ _id: id, businessId: scope.businessId });
     if (!branch) {
       throw new AppError('Branch not found in this business', 404, 'BRANCH_NOT_FOUND');
@@ -76,6 +86,16 @@ export class BranchService {
       phone: dto.phone,
       isActive: true,
     });
+
+    // Ensure existing active owners immediately receive access to newly created branches
+    await MembershipModel.updateMany(
+      {
+        businessId: scope.businessId,
+        role: SystemRoles.OWNER,
+        status: 'active',
+      },
+      { $addToSet: { assignedBranchIds: branch._id } }
+    );
 
     return {
       id: branch._id.toString(),
@@ -133,12 +153,25 @@ export class BranchService {
       throw new AppError('You are not assigned to this branch', 403, 'FORBIDDEN_BRANCH');
     }
 
-    // 3. Issue updated access token with new activeBranchId
+    const user = await UserModel.findById(scope.userId).select('tokenVersion isActive');
+    if (!user || user.isActive === false) {
+      throw new AppError('Account is suspended or inactive', 403, 'ACCOUNT_INACTIVE');
+    }
+    const tokenVersion = user.tokenVersion ?? 0;
+
+    // 3. Issue updated tokens with new activeBranchId
     const accessToken = generateAccessToken({
       userId: scope.userId,
       businessId: scope.businessId,
       activeBranchId: branchId,
       role: scope.role,
+      tokenVersion,
+    });
+
+    const refreshToken = generateRefreshToken({
+      userId: scope.userId,
+      tokenVersion,
+      activeBranchId: branchId,
     });
 
     return {
@@ -148,6 +181,7 @@ export class BranchService {
         code: branch.code,
       },
       accessToken,
+      refreshToken,
     };
   }
 }

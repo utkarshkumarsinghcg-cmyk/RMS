@@ -1,13 +1,29 @@
 import { Server as HttpServer } from 'http';
 import { Server as SocketIOServer, Socket } from 'socket.io';
+import mongoose from 'mongoose';
 import { allowedOrigins } from '../config/env';
 import { verifyAccessToken, TokenPayload } from '../utils/token';
+import { UserModel } from '../models/User.model';
+import { MembershipModel } from '../models/Membership.model';
+import { SystemRoles } from '@rms/constants';
 
 export interface AuthenticatedSocket extends Socket {
   data: {
-    user?: TokenPayload;
+    user?: TokenPayload & { branchIds: string[] };
   };
 }
+
+const ALLOWED_SOCKET_SCOPES = new Set([
+  'orders',
+  'kitchen',
+  'tables',
+  'floor',
+  'waiter',
+  'dashboard',
+  'hotel',
+  'housekeeping',
+  'reservations',
+]);
 
 let io: SocketIOServer | null = null;
 
@@ -19,8 +35,8 @@ export function initSocketServer(server: HttpServer): SocketIOServer {
     },
   });
 
-  // Socket Authentication Middleware
-  io.use((socket: AuthenticatedSocket, next) => {
+  // Socket Authentication Middleware (verifies JWT signature, tokenVersion, active user & active membership)
+  io.use(async (socket: AuthenticatedSocket, next) => {
     try {
       const token =
         socket.handshake.auth?.token ||
@@ -32,7 +48,38 @@ export function initSocketServer(server: HttpServer): SocketIOServer {
       }
 
       const decoded = verifyAccessToken(token);
-      socket.data.user = decoded;
+
+      if (mongoose.connection.readyState === 1) {
+        const user = await UserModel.findById(decoded.userId).select('isActive tokenVersion');
+        if (!user || user.isActive === false) {
+          return next(new Error('Account is suspended or inactive'));
+        }
+        if ((decoded.tokenVersion ?? 0) !== (user.tokenVersion ?? 0)) {
+          return next(new Error('Socket session has been revoked'));
+        }
+
+        const membership = await MembershipModel.findOne({
+          userId: decoded.userId,
+          businessId: decoded.businessId,
+          status: 'active',
+        });
+
+        if (!membership) {
+          return next(new Error('No active business membership for socket session'));
+        }
+
+        const branchIds = (membership.assignedBranchIds || []).map((id: any) => id.toString());
+        socket.data.user = {
+          ...decoded,
+          role: membership.role,
+          branchIds,
+        };
+      } else {
+        socket.data.user = {
+          ...decoded,
+          branchIds: decoded.activeBranchId ? [decoded.activeBranchId] : [],
+        };
+      }
       next();
     } catch (err: any) {
       next(new Error(`Socket authentication failed: ${err.message}`));
@@ -56,6 +103,12 @@ export function initSocketServer(server: HttpServer): SocketIOServer {
         if (parts.length === 5 && parts[0] === 'business' && parts[2] === 'branch') {
           const roomBusinessId = parts[1];
           const roomBranchId = parts[3];
+          const roomScope = parts[4];
+
+          if (!ALLOWED_SOCKET_SCOPES.has(roomScope)) {
+            if (ack) ack({ success: false, error: 'Unauthorized: Unknown room scope' });
+            return;
+          }
 
           // Cross-tenant check: Socket can only join rooms belonging to its verified businessId
           if (roomBusinessId !== user.businessId) {
@@ -64,8 +117,12 @@ export function initSocketServer(server: HttpServer): SocketIOServer {
             return;
           }
 
-          // Active branch check (unless platform admin / owner)
-          if (user.activeBranchId && user.activeBranchId !== roomBranchId && user.role !== 'owner' && user.role !== 'platform_admin') {
+          // Assigned branch check against verified DB membership
+          if (
+            user.role !== SystemRoles.OWNER &&
+            user.role !== SystemRoles.PLATFORM_ADMIN &&
+            !user.branchIds.includes(roomBranchId)
+          ) {
             if (ack) ack({ success: false, error: 'Unauthorized: Cannot join unassigned branch room' });
             return;
           }

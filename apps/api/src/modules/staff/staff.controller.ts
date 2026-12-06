@@ -41,7 +41,7 @@ export class StaffController {
 
   public static async checkIn(req: Request, res: Response<ApiResponse>, next: NextFunction) {
     try {
-      const result = await StaffService.checkIn(req.body, req.authScope);
+      const result = await StaffService.checkIn(req.body, req.authScope!);
       res.status(201).json({ success: true, data: result });
     } catch (err) {
       next(err);
@@ -50,7 +50,8 @@ export class StaffController {
 
   public static async listAttendance(req: Request, res: Response<ApiResponse>, next: NextFunction) {
     try {
-      const records = await StaffService.listAttendance(req.authScope);
+      const branchId = typeof req.query.branchId === 'string' ? req.query.branchId : undefined;
+      const records = await StaffService.listAttendance(req.authScope!, branchId);
       res.status(200).json({ success: true, data: records });
     } catch (err) {
       next(err);

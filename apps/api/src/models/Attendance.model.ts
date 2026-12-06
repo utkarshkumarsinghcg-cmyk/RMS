@@ -1,11 +1,12 @@
-import { Schema, model, Document } from 'mongoose';
+import mongoose, { Schema, model, Document, Types } from 'mongoose';
 
 export interface IAttendance extends Document {
-  staffId: string;
+  businessId: Types.ObjectId;
+  branchId: Types.ObjectId;
+  staffId: Types.ObjectId;
   staffName: string;
   staffEmail: string;
   staffRole: string;
-  branchId: string;
   branchName: string;
   photoUrl: string;
   location: {
@@ -23,17 +24,18 @@ export interface IAttendance extends Document {
 
 const AttendanceSchema = new Schema<IAttendance>(
   {
-    staffId: { type: String, required: true, index: true },
+    businessId: { type: Schema.Types.ObjectId, ref: 'Business', required: true, index: true },
+    branchId: { type: Schema.Types.ObjectId, ref: 'Branch', required: true, index: true },
+    staffId: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true },
     staffName: { type: String, required: true },
     staffEmail: { type: String, required: true },
     staffRole: { type: String, default: 'waiter' },
-    branchId: { type: String, required: true, index: true },
     branchName: { type: String, required: true },
     photoUrl: { type: String, required: true },
     location: {
-      address: { type: String, default: '42 Gourmet Way, Floor 1 (Downtown Bistro)' },
-      latitude: { type: Number, default: 19.076 },
-      longitude: { type: Number, default: 72.8777 },
+      address: { type: String, default: '' },
+      latitude: { type: Number, default: 0 },
+      longitude: { type: Number, default: 0 },
     },
     punchInTime: { type: Date, default: Date.now },
     punchOutTime: { type: Date },
@@ -43,4 +45,7 @@ const AttendanceSchema = new Schema<IAttendance>(
   { timestamps: true }
 );
 
-export const Attendance = model<IAttendance>('Attendance', AttendanceSchema);
+AttendanceSchema.index({ businessId: 1, branchId: 1, punchInTime: -1 });
+
+export const Attendance =
+  mongoose.models.Attendance || model<IAttendance>('Attendance', AttendanceSchema);
