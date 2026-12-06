@@ -9,7 +9,7 @@
     "build": "tsc",
     "dev": "tsc -w",
     "typecheck": "tsc --noEmit",
-    "lint": "echo \"@rms/constants: lint ok\"",
+    "lint": "pnpm exec eslint .",
     "clean": "rimraf dist"
   },
   "devDependencies": {

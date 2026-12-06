@@ -6,7 +6,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "echo \"@rms/web: lint ok\"",
+    "lint": "pnpm exec eslint .",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

@@ -7,7 +7,7 @@
     "dev": "echo \"@rms/kitchen: dev placeholder (protected route)\"",
     "build": "tsc",
     "typecheck": "tsc --noEmit",
-    "lint": "echo \"@rms/kitchen: lint ok\""
+    "lint": "pnpm exec eslint ."
   },
   "dependencies": {
     "@rms/constants": "workspace:*",

@@ -18,7 +18,7 @@ export interface CreateRoomTypeDTO {
   isActive?: boolean;
 }
 
-export interface UpdateRoomTypeDTO extends Partial<CreateRoomTypeDTO> {}
+export type UpdateRoomTypeDTO = Partial<CreateRoomTypeDTO>;
 
 export interface CreateRoomDTO {
   roomNumber: string;
@@ -30,7 +30,7 @@ export interface CreateRoomDTO {
   isActive?: boolean;
 }
 
-export interface UpdateRoomDTO extends Partial<CreateRoomDTO> {}
+export type UpdateRoomDTO = Partial<CreateRoomDTO>;
 
 export class HotelService {
   /* ==========================================================================

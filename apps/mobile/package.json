@@ -13,7 +13,7 @@
     "build": "echo \"@rms/mobile: build placeholder\"",
     "eas-build-post-install": "pnpm --filter \"@rms/constants\" --filter \"@rms/types\" --filter \"@rms/validators\" build",
     "typecheck": "tsc --noEmit",
-    "lint": "echo \"@rms/mobile: lint ok\""
+    "lint": "pnpm exec eslint ."
   },
   "dependencies": {
     "@rms/constants": "workspace:*",

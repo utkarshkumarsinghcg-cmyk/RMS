@@ -2,6 +2,7 @@ import express, { Express } from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
 import morgan from 'morgan';
+import crypto from 'crypto';
 import cookieParser from 'cookie-parser';
 import { allowedOrigins, env } from './config/env';
 import { globalRateLimiter } from './middleware/rateLimiter';
@@ -45,7 +46,15 @@ export function createApp(): Express {
 
   // 2. Request Logging
   if (env.NODE_ENV !== 'test') {
-    app.use(morgan('dev'));
+    app.use((req, res, next) => {
+      const headerId = req.header('x-request-id');
+      const requestId = headerId && headerId.trim() ? headerId.trim() : crypto.randomUUID();
+      (req as any).requestId = requestId;
+      res.setHeader('x-request-id', requestId);
+      next();
+    });
+    morgan.token('request-id', (req) => (req as any).requestId || '-');
+    app.use(morgan(':method :url :status :res[content-length] - :response-time ms req_id=:request-id'));
   }
 
   // 3. Rate Limiting (exempt in test environment)

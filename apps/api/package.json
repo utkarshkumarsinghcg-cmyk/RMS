@@ -8,8 +8,9 @@
     "seed": "tsx src/seed.ts",
     "build": "tsc",
     "start": "node dist/server.js",
+    "check:env": "tsx -e \"import('./src/config/env.ts').then(() => console.log('Env OK'))\"",
     "typecheck": "tsc --noEmit",
-    "lint": "echo \"@rms/api: lint ok\"",
+    "lint": "pnpm exec eslint .",
     "test": "vitest run"
   },
   "dependencies": {

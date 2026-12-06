@@ -6,10 +6,11 @@ import { env } from '../config/env';
 
 export function errorHandler(
   err: Error | AppError | ZodError,
-  _req: Request,
-  res: Response<ApiErrorResponse>,
+  req: Request,
+  res: Response<ApiErrorResponse & { requestId?: string }>,
   _next: NextFunction
 ): void {
+  const requestId = (req as any).requestId;
   // 1. Zod Validation Errors
   if (err instanceof ZodError || (err as any).name === 'ZodError' || 'issues' in err) {
     const issues = (err as any).errors || (err as any).issues || [];
@@ -21,6 +22,7 @@ export function errorHandler(
 
     res.status(400).json({
       success: false,
+      requestId,
       error: {
         code: 'VALIDATION_ERROR',
         message: 'Invalid request input parameters or body',
@@ -34,6 +36,7 @@ export function errorHandler(
   if (err instanceof AppError) {
     res.status(err.statusCode).json({
       success: false,
+      requestId,
       error: {
         code: err.code,
         message: err.message,
@@ -44,10 +47,11 @@ export function errorHandler(
   }
 
   // 3. Unexpected Server Errors
-  console.error('[Unhandled Server Error]:', err);
+  console.error('[Unhandled Server Error]:', { requestId, err });
 
   res.status(500).json({
     success: false,
+    requestId,
     error: {
       code: 'INTERNAL_SERVER_ERROR',
       message: env.NODE_ENV === 'production' ? 'An unexpected internal error occurred' : err.message,
