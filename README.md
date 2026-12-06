@@ -77,12 +77,9 @@ Running a busy restaurant, hotel, or café is notoriously chaotic. Traditional r
 
 ## 🎯 Key Modules & Experiences
 
-### 1. 📱 Customer Table App (QR PWA) — `/t/[code]` & `/customer`
-- **Zero App Installation**: Diners scan an acrylic table tent card with their native phone camera to instantly launch the web app.
-- **Rich Food Photography**: High-resolution imagery, Veg/Non-Veg badges, calorie counts, preparation timers, and customizable modifiers.
-- **"Burger Stack Master" Arcade Mini-Game**: Built-in 60 FPS waiting mini-game keeping diners entertained while food is cooking. Reaching 150 points unlocks a 10% dessert coupon (`DESSERT10`).
-- **Real-Time Waiter Paging**: Dedicated 1-tap tiles for *"Water"*, *"Call Waiter"*, *"Cutlery"*, and *"Clean Table"*, which flash directly on the floor staff's phones.
-- **Smart Bill Splitting**: Real-time running order tab with a slider to split the bill evenly among up to 12 guests with zero math errors.
+### 1. 📱 Customer Table Showcase (QR PWA) — `/t/[code]` & `/customer`
+- **Zero App Installation**: Diners scan a table QR code to launch the mobile web menu for their table.
+- **Interactive Menu, Waiting Arcade & Bill Calculator**: Includes veg/non-veg filters, modifiers preview, `"Burger Stack Master"` mini-game, quick waiter call UI, and even bill split calculator (operated as a table-side preview UI without unauthenticated guest write credentials).
 
 ### 2. 🍽️ Dedicated Waiter Mobile App (`apps/mobile`)
 - **Android-First Tablet & Phone Client**: Built on React Native & Expo SDK 58.
@@ -97,7 +94,8 @@ Running a busy restaurant, hotel, or café is notoriously chaotic. Traditional r
 - **Combo & Chef Modifiers**: Displays nested sides and special culinary instructions (*"No mushrooms — they look suspicious"*).
 
 ### 4. 👑 Executive Web Dashboard (`apps/web`)
-- **Visual Floor & QR Manager**: View real-time floor occupancy and generate high-resolution QR tent cards for all tables in 1 click.
+- **Live Restaurant Operations Vertical Slice**: Authenticated session guard (`/login`, `/accept-invite`), live branch switcher, dashboard KPIs, Floor & Tables + QR tent cards, QSR POS, Orders dispatch, Invoices/Payments/Refunds ledger, Menu & Modifiers catalog, Staff invite/attendance roster, Sales Reports, Business Settings, and an honest deterministic **Operations KPI Copilot** (rule-based live DB query helper, non-LLM).
+- **Release 2 Hotel APIs & UI Previews**: Backend `/api/v1/hotel/*` modules (`room-types`, `rooms`, `guests`, `reservations`, `housekeeping`, room folios) are implemented and tested; corresponding `/guests`, `/reservations`, `/rooms`, `/room-types` web routes are currently labeled `Sample Preview Data`.
 - **Manager AI Copilot**: Natural language assistant powered by LLM workflows to handle reservation inquiries, floor table allocations, and KDS bottleneck diagnosis.
 - **Financial Rigor**: All calculations (Gross Sales, 5% GST, Discounts, Round-offs) are executed strictly in integer paise.
 
@@ -186,11 +184,11 @@ rms/
 ├── apps/
 │   ├── api/                  # Express REST backend + Socket.IO real-time engine
 │   │   ├── src/
-│   │   │   ├── config/       # Environment & database connection
-│   │   │   ├── controllers/  # Auth, Orders, Tables, KDS, Menu controllers
-│   │   │   ├── middleware/   # Multi-tenant scoping & RBAC verification
-│   │   │   ├── models/       # Mongoose Schemas (Integer paise financial fields)
-│   │   │   ├── socket/       # Socket.IO rooms and event handlers
+│   │   │   ├── config/       # Fail-fast env validation & database connection
+│   │   │   ├── modules/      # Auth, branch, business, staff, menu, modifier, table, order, kot, billing, report, hotel, audit
+│   │   │   ├── middleware/   # Multi-tenant scoping, RBAC, rate limit, centralized errors
+│   │   │   ├── models/       # Mongoose Schemas (Integer paise financial fields + partial unique indexes)
+│   │   │   ├── realtime/     # Socket.IO auth, membership check, and tenant/branch room isolation
 │   │   │   └── seed.ts       # Database seeder for demo accounts & floor layout
 │   ├── web/                  # Next.js 15 Web Dashboard & Customer QR PWA
 │   │   ├── src/
@@ -248,13 +246,22 @@ pnpm install
 ```
 
 ### 3. Environment Configuration
-Ensure `.env` files exist in root and `apps/api`:
+Ensure `.env` files exist in `apps/api` (never reuse placeholder dev secrets in production — `apps/api/src/config/env.ts` fails fast if `NODE_ENV=production` uses default secrets):
 ```bash
 # apps/api/.env
 PORT=5000
 MONGODB_URI=mongodb://localhost:27017/rms_dev
-JWT_SECRET=super_secret_rms_jwt_key_2026
-CLIENT_URL=http://localhost:3000
+JWT_SECRET=replace_with_32_plus_char_random_secret
+REFRESH_TOKEN_SECRET=replace_with_distinct_32_plus_char_random_secret
+ALLOWED_ORIGINS=http://localhost:3000
+```
+
+### 4. Quality & Test Verification
+```bash
+pnpm typecheck
+pnpm lint
+pnpm --filter "@rms/api" test
+pnpm build
 ```
 
 ### 4. Seed the Database

@@ -152,6 +152,7 @@ export const updateStaffRoleSchema = z.object({
 });
 
 export const checkInAttendanceSchema = z.object({
+  branchId: mongoIdSchema.optional(),
   photoUrl: z
     .string()
     .min(1, 'Selfie photo URL is required')

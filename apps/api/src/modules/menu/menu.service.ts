@@ -1,6 +1,6 @@
 import { MenuItemModel } from '../../models/MenuItem.model';
 import { CategoryModel } from '../../models/Category.model';
-import '../../models/ModifierGroup.model';
+import { ModifierGroupModel } from '../../models/ModifierGroup.model';
 import { AuthScope } from '@rms/types';
 import { AppError } from '../../utils/errors';
 import { escapeRegex } from '../../utils/regex';
@@ -155,6 +155,16 @@ export class MenuService {
       throw new AppError('Target category does not exist in this business', 400, 'INVALID_CATEGORY');
     }
 
+    if (dto.modifierGroupIds && dto.modifierGroupIds.length > 0) {
+      const validGroups = await ModifierGroupModel.find({
+        _id: { $in: dto.modifierGroupIds },
+        businessId: scope.businessId,
+      });
+      if (validGroups.length !== dto.modifierGroupIds.length) {
+        throw new AppError('One or more modifier groups do not belong to this business', 400, 'INVALID_MODIFIER_GROUP');
+      }
+    }
+
     const item = await MenuItemModel.create({
       businessId: scope.businessId,
       branchId: dto.branchId,
@@ -211,7 +221,18 @@ export class MenuService {
     if (dto.station) item.station = dto.station;
     if (dto.imageUrl !== undefined) item.imageUrl = dto.imageUrl;
     if (dto.isAvailable !== undefined) item.isAvailable = dto.isAvailable;
-    if (dto.modifierGroupIds) item.modifierGroupIds = dto.modifierGroupIds as any;
+    if (dto.modifierGroupIds) {
+      if (dto.modifierGroupIds.length > 0) {
+        const validGroups = await ModifierGroupModel.find({
+          _id: { $in: dto.modifierGroupIds },
+          businessId: scope.businessId,
+        });
+        if (validGroups.length !== dto.modifierGroupIds.length) {
+          throw new AppError('One or more modifier groups do not belong to this business', 400, 'INVALID_MODIFIER_GROUP');
+        }
+      }
+      item.modifierGroupIds = dto.modifierGroupIds as any;
+    }
 
     await item.save();
 
