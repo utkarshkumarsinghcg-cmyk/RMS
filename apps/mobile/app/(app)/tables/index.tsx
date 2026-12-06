@@ -13,26 +13,13 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { TableStatus } from '@rms/constants';
 import { useTablesQuery } from '../../../src/hooks/useRestaurantQueries';
 
-const fallbackTables = [
-  { _id: '1', number: 'T-01', capacity: 2, status: TableStatus.FREE, floor: 'Main Floor' },
-  { _id: '2', number: 'T-02', capacity: 4, status: TableStatus.OCCUPIED, floor: 'Main Floor' },
-  { _id: '3', number: 'T-03', capacity: 4, status: TableStatus.BILL_REQUESTED, floor: 'Main Floor' },
-  { _id: '4', number: 'T-04', capacity: 6, status: TableStatus.FREE, floor: 'Main Floor' },
-  { _id: '5', number: 'T-05', capacity: 2, status: TableStatus.FREE, floor: 'Terrace' },
-  { _id: '6', number: 'T-06', capacity: 4, status: TableStatus.OCCUPIED, floor: 'Terrace' },
-  { _id: '7', number: 'T-07', capacity: 8, status: TableStatus.FREE, floor: 'Patio' },
-];
-
 export default function TablesScreen() {
   const router = useRouter();
-  const { data: serverTables, isLoading, isError, refetch, isRefetching } = useTablesQuery();
+  const { data: serverTables, isLoading, isError, error, refetch, isRefetching } = useTablesQuery();
   const [selectedFloor, setSelectedFloor] = useState<string>('All');
 
   const tables = useMemo(() => {
-    if (Array.isArray(serverTables) && serverTables.length > 0) {
-      return serverTables;
-    }
-    return fallbackTables;
+    return Array.isArray(serverTables) ? serverTables : [];
   }, [serverTables]);
 
   const floors = useMemo(() => {
@@ -111,7 +98,7 @@ export default function TablesScreen() {
       ) : isError ? (
         <View style={styles.centerContainer}>
           <Text style={styles.errorTitle}>Could not load live tables</Text>
-          <Text style={styles.errorSubtitle}>Showing offline cached tables</Text>
+          <Text style={styles.errorSubtitle}>{(error as any)?.message || 'Check API connection'}</Text>
           <TouchableOpacity style={styles.retryBtn} onPress={() => refetch()}>
             <Text style={styles.retryBtnText}>Retry Connection</Text>
           </TouchableOpacity>

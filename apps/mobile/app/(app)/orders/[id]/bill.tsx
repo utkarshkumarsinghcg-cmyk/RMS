@@ -33,7 +33,7 @@ export default function BillPreviewScreen() {
     try {
       setIsRequesting(true);
       await updateTableMutation.mutateAsync({
-        tableId: typeof order.tableId === 'string' ? order.tableId : order.tableId._id,
+        tableId: typeof order.tableId === 'string' ? order.tableId : (order.tableId.id || order.tableId._id),
         status: 'bill_requested',
       });
       Alert.alert(
@@ -76,8 +76,8 @@ export default function BillPreviewScreen() {
   const discountPaise = invoice ? invoice.discountTotal || 0 : order.discountTotal || 0;
   const grandTotalPaise = invoice ? invoice.grandTotal : order.grandTotal || 0;
 
-  const paymentStatus = invoice?.status?.toUpperCase() || (order.status === 'closed' ? 'SETTLED' : 'UNPAID');
-  const isSettled = paymentStatus === 'SETTLED' || order.status === 'closed';
+  const paymentStatus = invoice?.status?.toUpperCase() || (order.status === 'closed' ? 'PAID' : 'UNPAID');
+  const isSettled = paymentStatus === 'PAID' || paymentStatus === 'SETTLED' || order.status === 'closed';
 
   return (
     <SafeAreaView style={styles.safeArea}>
@@ -90,7 +90,7 @@ export default function BillPreviewScreen() {
           <View style={styles.billMetaGrid}>
             <View style={styles.metaCol}>
               <Text style={styles.metaLabel}>ORDER NUMBER</Text>
-              <Text style={styles.metaValue}>{order.orderNumber || order._id?.slice(-6)}</Text>
+              <Text style={styles.metaValue}>{order.orderNumber || (order.id || order._id)?.slice(-6)}</Text>
             </View>
             <View style={styles.metaCol}>
               <Text style={styles.metaLabel}>TABLE</Text>
@@ -124,18 +124,19 @@ export default function BillPreviewScreen() {
           <View style={styles.divider} />
 
           {order.items?.map((item: any, idx: number) => {
-            const unitPrice = item.priceSnapshot || 0;
+            const unitPrice = item.priceInPaise ?? item.priceSnapshot ?? 0;
             const itemTotal = unitPrice * item.quantity;
+            const itemModifiers = item.modifiers ?? item.modifiersSnapshot ?? [];
 
             return (
-              <View key={item._id || idx} style={styles.lineItemRow}>
+              <View key={item.id || item._id || idx} style={styles.lineItemRow}>
                 <View style={styles.lineItemLeft}>
                   <Text style={styles.lineItemName}>
                     {item.quantity}x {item.nameSnapshot || item.name}
                   </Text>
-                  {item.modifiersSnapshot && item.modifiersSnapshot.length > 0 && (
+                  {itemModifiers.length > 0 && (
                     <Text style={styles.lineItemMods}>
-                      + {item.modifiersSnapshot.map((m: any) => m.name).join(', ')}
+                      + {itemModifiers.map((m: any) => m.optionName || m.name).join(', ')}
                     </Text>
                   )}
                   {item.notes ? (
@@ -205,7 +206,7 @@ export default function BillPreviewScreen() {
 
         <TouchableOpacity
           style={styles.secondaryBtn}
-          onPress={() => router.push(`/(app)/orders/${order._id}`)}
+          onPress={() => router.push(`/(app)/orders/${order.id || order._id}`)}
         >
           <Text style={styles.secondaryBtnText}>View KOT Tracking & Timeline</Text>
         </TouchableOpacity>

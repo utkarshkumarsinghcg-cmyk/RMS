@@ -38,73 +38,28 @@ interface WaiterOrderTicket {
   items: { name: string; quantity: number }[];
 }
 
-const fallbackTables: MobileTable[] = [
-  { id: '1', number: 'T-01', capacity: 2, status: TableStatus.FREE, floor: 'Main Floor' },
-  { id: '2', number: 'T-02', capacity: 4, status: TableStatus.OCCUPIED, floor: 'Main Floor' },
-  { id: '3', number: 'T-03', capacity: 4, status: TableStatus.BILL_REQUESTED, floor: 'Main Floor' },
-  { id: '4', number: 'T-04', capacity: 6, status: TableStatus.FREE, floor: 'Main Floor' },
-  { id: '5', number: 'T-05', capacity: 2, status: TableStatus.FREE, floor: 'Terrace' },
-  { id: '6', number: 'T-06', capacity: 4, status: TableStatus.OCCUPIED, floor: 'Terrace' },
-  { id: '7', number: 'T-07', capacity: 8, status: TableStatus.FREE, floor: 'Patio' },
-  { id: '8', number: 'T-08', capacity: 4, status: TableStatus.FREE, floor: 'Patio' },
-];
-
-const fallbackTickets: WaiterOrderTicket[] = [
-  {
-    id: 'w-1',
-    ticketNumber: 'KOT-MUM-8391',
-    tableNumber: 'T-02',
-    station: 'Burger / Grill',
-    elapsedMinutes: 5,
-    status: KotStatus.PREPARING,
-    items: [
-      { name: 'Truffle Burger', quantity: 2 },
-      { name: 'Belgian Crispy Fries', quantity: 1 },
-    ],
-  },
-  {
-    id: 'w-2',
-    ticketNumber: 'KOT-MUM-8392',
-    tableNumber: 'T-02',
-    station: 'Beverage',
-    elapsedMinutes: 2,
-    status: KotStatus.READY,
-    items: [{ name: 'Fresh Mint Mojito', quantity: 2 }],
-  },
-  {
-    id: 'w-3',
-    ticketNumber: 'KOT-MUM-8388',
-    tableNumber: 'T-06',
-    station: 'Pasta / Hot',
-    elapsedMinutes: 14,
-    status: KotStatus.PREPARING,
-    items: [{ name: 'Pasta Bolognese', quantity: 2 }],
-  },
-];
-
 export default function MobileHomeScreen() {
   const { user, scope, activeBranch, logout } = useAuth();
   const { isConnected, isConnecting, unreadCount } = useSocket();
   const router = useRouter();
 
-  // Dedicated Waiter Floor State
+  // Dedicated Waiter Floor State (no fake hardcoded floor/KOT fallback)
   const [waiterTab, setWaiterTab] = useState<'tables' | 'kds'>('tables');
   const [selectedFloor, setSelectedFloor] = useState<string>('all');
-  const [tables, setTables] = useState<MobileTable[]>(fallbackTables);
-  const [tickets, setTickets] = useState<WaiterOrderTicket[]>(fallbackTickets);
+  const [tables, setTables] = useState<MobileTable[]>([]);
+  const [tickets, setTickets] = useState<WaiterOrderTicket[]>([]);
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [syncError, setSyncError] = useState<string | null>(null);
 
-  // Mandatory Staff Shift Punch-In with Selfie & GPS Verification
-  const [hasPunchedIn, setHasPunchedIn] = useState<boolean>(true);
+  // Honest Shift Check-In State (starts unchecked until verified by API)
+  const [hasPunchedIn, setHasPunchedIn] = useState<boolean>(false);
   const [showPunchModal, setShowPunchModal] = useState<boolean>(false);
-  const [selfieUri, setSelfieUri] = useState<string>(
-    'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=400&auto=format&fit=crop&q=80'
-  );
-  const [punchTime, setPunchTime] = useState<string>('06:15 PM');
+  const [selfieUri, setSelfieUri] = useState<string>('');
+  const [punchTime, setPunchTime] = useState<string>('');
   const [punchAddress, setPunchAddress] = useState<string>(
-    '42 Gourmet Way, Floor 1 (Downtown Bistro)'
+    activeBranch?.address || 'On-premise Check-In (Manual branch confirmation)'
   );
-  const [punchCoords, setPunchCoords] = useState<string>('19.0760° N, 72.8777° E (Accuracy: 4m)');
+  const [punchCoords, setPunchCoords] = useState<string>('Branch GPS not captured (Manual mode)');
   const [isSubmittingPunch, setIsSubmittingPunch] = useState<boolean>(false);
 
   const handleTakeSelfie = async () => {
@@ -175,69 +130,63 @@ export default function MobileHomeScreen() {
 
     try {
       await MobileApi.checkInAttendance({
-        staffName: user?.name || 'Sara Connor',
-        staffEmail: user?.email || 'waiter@rms.com',
-        staffRole: 'waiter',
+        branchId: activeBranch?.id,
         photoUrl: selfieUri,
         location: {
-          address: '42 Gourmet Way, Floor 1 (Downtown Bistro)',
-          latitude: 19.076,
-          longitude: 72.8777,
+          address: activeBranch?.address || punchAddress,
         },
-        punchInTime: new Date().toISOString(),
+        notes: 'Checked in via Waiter Mobile App',
       });
-    } catch {
-      // Offline fallback
-    } finally {
-      setIsSubmittingPunch(false);
       setHasPunchedIn(true);
       setPunchTime(timeFormatted);
       setShowPunchModal(false);
       Alert.alert(
-        'Shift Verified! 🚀',
-        `Attendance recorded at ${timeFormatted}.\nGPS Location: 42 Gourmet Way, Floor 1.\nSynced with Manager Dashboard.`
+        'Shift Check-In Recorded',
+        `Attendance saved for ${activeBranch?.name || 'Active Branch'} at ${timeFormatted}.`
       );
+    } catch (err: any) {
+      Alert.alert(
+        'Check-In Failed',
+        err?.message || 'Unable to reach attendance API. Shift was not verified.'
+      );
+    } finally {
+      setIsSubmittingPunch(false);
     }
   };
 
   const fetchShiftData = useCallback(async () => {
     setIsRefreshing(true);
+    setSyncError(null);
     try {
       const [fetchedTables, fetchedTickets] = await Promise.allSettled([
         MobileApi.getTables(),
         MobileApi.getKotTickets(),
       ]);
 
-      if (
-        fetchedTables.status === 'fulfilled' &&
-        Array.isArray(fetchedTables.value) &&
-        fetchedTables.value.length > 0
-      ) {
+      if (fetchedTables.status === 'fulfilled' && Array.isArray(fetchedTables.value)) {
         setTables(
           fetchedTables.value.map((t: any) => ({
-            id: t._id || t.id,
-            number: t.number || `T-${t._id?.substring(0, 2)}`,
+            id: t.id || t._id,
+            number: t.number || `T-${(t.id || t._id)?.substring(0, 2)}`,
             capacity: t.capacity || 4,
             status: t.status || TableStatus.FREE,
             floor: t.floor || 'Main Floor',
           }))
         );
+      } else if (fetchedTables.status === 'rejected') {
+        setSyncError(fetchedTables.reason?.message || 'Failed to sync tables');
       }
 
-      if (
-        fetchedTickets.status === 'fulfilled' &&
-        Array.isArray(fetchedTickets.value) &&
-        fetchedTickets.value.length > 0
-      ) {
+      if (fetchedTickets.status === 'fulfilled' && Array.isArray(fetchedTickets.value)) {
         setTickets(
           fetchedTickets.value.map((k: any) => ({
-            id: k._id || k.id,
-            ticketNumber: k.ticketNumber || `KOT-${k._id?.substring(0, 4)}`,
-            tableNumber: k.tableNumber || (k.orderId ? `T-${k.orderId.substring(0, 2)}` : 'T-01'),
+            id: k.id || k._id,
+            ticketNumber: k.ticketNumber || `KOT-${(k.id || k._id)?.substring(0, 4)}`,
+            tableNumber: k.tableNumber || (k.orderId ? `T-${String(k.orderId).substring(0, 2)}` : 'Order'),
             station: k.station || 'Kitchen',
             elapsedMinutes: k.createdAt
               ? Math.max(1, Math.floor((Date.now() - new Date(k.createdAt).getTime()) / 60000))
-              : 5,
+              : 1,
             status: k.status || KotStatus.NEW,
             items: (k.items || []).map((it: any) => ({
               name: it.nameSnapshot || it.name || 'Menu Item',
@@ -246,8 +195,8 @@ export default function MobileHomeScreen() {
           }))
         );
       }
-    } catch {
-      // Retain fallback data
+    } catch (err: any) {
+      setSyncError(err?.message || 'Unable to reach server');
     } finally {
       setIsRefreshing(false);
     }
@@ -403,12 +352,23 @@ export default function MobileHomeScreen() {
         </View>
       </View>
 
-      {/* Realtime Live Sync Bar - Online Status */}
+      {/* Realtime Live Sync Bar */}
       <View style={styles.syncBar}>
         <View style={styles.syncLeft}>
-          <View style={[styles.syncDot, styles.dotConnected]} />
+          <View
+            style={[
+              styles.syncDot,
+              isConnected ? styles.dotConnected : isConnecting ? styles.amberDot : { backgroundColor: '#ef4444' },
+            ]}
+          />
           <Text style={styles.syncText}>
-            Online · Realtime Connected
+            {syncError
+              ? `Offline / Sync Error: ${syncError}`
+              : isConnected
+              ? 'Online · Realtime Socket Connected'
+              : isConnecting
+              ? 'Connecting to realtime server...'
+              : 'Disconnected from realtime'}
           </Text>
         </View>
 
@@ -453,9 +413,11 @@ export default function MobileHomeScreen() {
           >
             {/* Header: Title + Green Check Badge */}
             <View style={styles.showcaseShiftHeader}>
-              <Text style={styles.showcaseShiftTitle}>SHIFT VERIFIED</Text>
+              <Text style={styles.showcaseShiftTitle}>
+                {hasPunchedIn ? 'SHIFT VERIFIED' : 'SHIFT CHECK-IN REQUIRED'}
+              </Text>
               <View style={styles.showcaseCheckBadge}>
-                <Text style={styles.showcaseCheckText}>✓</Text>
+                <Text style={styles.showcaseCheckText}>{hasPunchedIn ? '✓' : '!'}</Text>
               </View>
             </View>
 
@@ -480,12 +442,14 @@ export default function MobileHomeScreen() {
 
               <View style={styles.showcaseDetailItem}>
                 <Text style={styles.showcaseDetailIcon}>🕒</Text>
-                <Text style={styles.showcaseDetailValue}>Today · {punchTime || '06:15 PM'}</Text>
+                <Text style={styles.showcaseDetailValue}>
+                  {hasPunchedIn && punchTime ? `Today · ${punchTime}` : 'Pending shift punch-in'}
+                </Text>
               </View>
 
               <View style={styles.showcaseZoneBadge}>
                 <Text style={styles.showcaseZoneBadgeText}>
-                  Downtown Bistro · Tables T-01 to T-08
+                  {activeBranch?.name || 'Active Branch'} · Floor Roster
                 </Text>
               </View>
             </View>

@@ -166,8 +166,9 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
 
         // If ticket is marked READY, alert the waiter
         if (payload?.status === KotStatus.READY || payload?.status === 'ready') {
+          const entityId = payload?.id || payload?._id;
           const station = payload?.station ? `[${payload.station}] ` : '';
-          const ticketNum = payload?.ticketNumber || payload?._id?.slice(-4) || 'KOT';
+          const ticketNum = payload?.ticketNumber || entityId?.slice(-4) || 'KOT';
           const tableNum = payload?.tableNumber ? `Table ${payload.tableNumber}` : 'Order';
 
           addNotification({
@@ -187,19 +188,20 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
       // 2. Order Updated (Status changes e.g. Preparing -> Ready -> Served)
       s.on(SocketEvents.ORDER_UPDATED, (payload: any) => {
         console.log('[Socket Mobile] ORDER_UPDATED:', payload);
+        const orderId = payload?.id || payload?._id;
         queryClient.invalidateQueries({ queryKey: ['orders'] });
         queryClient.invalidateQueries({ queryKey: ['tables', activeBranch.id] });
-        if (payload?._id) {
-          queryClient.invalidateQueries({ queryKey: ['order', payload._id] });
+        if (orderId) {
+          queryClient.invalidateQueries({ queryKey: ['order', orderId] });
         }
 
         if (payload?.status === OrderStatus.READY || payload?.status === 'ready') {
           addNotification({
-            title: `✅ Order Ready: #${payload?.orderNumber || payload?._id?.slice(-4)}`,
+            title: `✅ Order Ready: #${payload?.orderNumber || orderId?.slice(-4)}`,
             message: 'All kitchen tickets for this order are completed and ready to serve!',
             type: 'ORDER_UPDATE',
             metadata: {
-              orderId: payload?._id,
+              orderId,
               orderNumber: payload?.orderNumber,
               status: payload?.status,
             },
@@ -220,9 +222,10 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
       // 4. Table Status Changed
       s.on(SocketEvents.TABLE_STATUS_CHANGED, (payload: any) => {
         console.log('[Socket Mobile] TABLE_STATUS_CHANGED:', payload);
+        const tableId = payload?.id || payload?._id;
         queryClient.invalidateQueries({ queryKey: ['tables', activeBranch.id] });
-        if (payload?._id) {
-          queryClient.invalidateQueries({ queryKey: ['table', payload._id] });
+        if (tableId) {
+          queryClient.invalidateQueries({ queryKey: ['table', tableId] });
         }
 
         if (payload?.status === 'bill_requested') {
@@ -231,7 +234,7 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
             message: `Guests at Table ${payload?.number || ''} requested their bill checkout.`,
             type: 'TABLE_UPDATE',
             metadata: {
-              tableId: payload?._id,
+              tableId,
               status: payload?.status,
             },
           });

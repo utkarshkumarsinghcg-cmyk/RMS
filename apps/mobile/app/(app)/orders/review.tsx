@@ -56,9 +56,9 @@ export default function OrderReviewScreen() {
         menuItemId: it.menuItemId,
         quantity: it.quantity,
         modifiers: it.modifiers.map((m) => ({
+          modifierGroupId: m.groupId,
           name: m.groupName,
           optionName: m.optionName,
-          priceInPaise: m.priceInPaise,
         })),
         notes: it.notes || undefined,
       })),

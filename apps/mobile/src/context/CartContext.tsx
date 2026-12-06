@@ -46,10 +46,16 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const [activeTableNumber, setActiveTableNumber] = useState<string | null>(null);
   const [items, setItems] = useState<DraftOrderItem[]>([]);
 
-  const setActiveTable = useCallback((tableId: string | null, tableNumber: string | null) => {
-    setActiveTableId(tableId);
-    setActiveTableNumber(tableNumber);
-  }, []);
+  const setActiveTable = useCallback(
+    (tableId: string | null, tableNumber: string | null) => {
+      if (activeTableId && tableId && activeTableId !== tableId) {
+        setItems([]);
+      }
+      setActiveTableId(tableId);
+      setActiveTableNumber(tableNumber);
+    },
+    [activeTableId]
+  );
 
   const addItem = useCallback(
     (params: {

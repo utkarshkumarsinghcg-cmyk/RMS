@@ -139,7 +139,7 @@ export default function TableDetailScreen() {
             <Text style={styles.sectionTitle}>Active Order</Text>
             {activeOrder && (
               <Text style={styles.orderNumber}>
-                #{activeOrder.orderNumber || activeOrder._id?.substring(0, 6)}
+                #{activeOrder.orderNumber || (activeOrder.id || activeOrder._id)?.substring(0, 6)}
               </Text>
             )}
           </View>
@@ -166,7 +166,7 @@ export default function TableDetailScreen() {
                       <Text style={styles.itemQty}>{it.quantity}x</Text>
                       <View>
                         <Text style={styles.itemName}>{it.nameSnapshot || it.name}</Text>
-                        {(it.modifiersSnapshot || []).map((mod: any, mIdx: number) => (
+                        {(it.modifiers ?? it.modifiersSnapshot ?? []).map((mod: any, mIdx: number) => (
                           <Text key={mIdx} style={styles.itemMod}>
                             + {mod.optionName || mod.name}
                           </Text>
@@ -174,7 +174,7 @@ export default function TableDetailScreen() {
                       </View>
                     </View>
                     <Text style={styles.itemPrice}>
-                      ₹{(((it.priceSnapshot || 0) * it.quantity) / 100).toFixed(2)}
+                      ₹{(((it.priceInPaise ?? it.priceSnapshot ?? 0) * it.quantity) / 100).toFixed(2)}
                     </Text>
                   </View>
                 ))}
@@ -190,7 +190,7 @@ export default function TableDetailScreen() {
                   borderWidth: 1,
                   borderColor: '#bae6fd',
                 }}
-                onPress={() => router.push(`/(app)/orders/${activeOrder._id}/bill`)}
+                onPress={() => router.push(`/(app)/orders/${activeOrder.id || activeOrder._id}/bill`)}
               >
                 <Text style={{ color: '#0284c7', fontWeight: '700', fontSize: 13 }}>
                   🧾 View Bill & Request Checkout &rarr;

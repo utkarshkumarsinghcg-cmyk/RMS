@@ -43,7 +43,7 @@ export default function OrderHistoryScreen() {
       // 2. Search Filter
       if (searchQuery.trim()) {
         const query = searchQuery.trim().toLowerCase();
-        const orderNum = (order.orderNumber || order._id || '').toLowerCase();
+        const orderNum = (order.orderNumber || order.id || order._id || '').toLowerCase();
         const tableNum = (order.tableId?.number || '').toLowerCase();
         return orderNum.includes(query) || tableNum.includes(query);
       }
@@ -173,13 +173,14 @@ export default function OrderHistoryScreen() {
                   .slice(0, 3)
                   .join(', ');
 
+                const orderId = order.id || order._id;
                 return (
-                  <View key={order._id} style={styles.orderCard}>
+                  <View key={orderId} style={styles.orderCard}>
                     {/* Card Top Row */}
                     <View style={styles.cardHeader}>
                       <View style={styles.orderIdent}>
                         <Text style={styles.orderNumber}>
-                          {order.orderNumber || order._id?.slice(-6)}
+                          {order.orderNumber || orderId?.slice(-6)}
                         </Text>
                         <Text style={styles.tablePill}>
                           {order.tableId?.number ? `Table ${order.tableId.number}` : 'Dine-In'}
@@ -214,14 +215,14 @@ export default function OrderHistoryScreen() {
                       <View style={styles.cardActionBtns}>
                         <TouchableOpacity
                           style={styles.actionBtnOutline}
-                          onPress={() => router.push(`/(app)/orders/${order._id}/bill`)}
+                          onPress={() => router.push(`/(app)/orders/${orderId}/bill`)}
                         >
                           <Text style={styles.actionBtnOutlineText}>Bill</Text>
                         </TouchableOpacity>
 
                         <TouchableOpacity
                           style={styles.actionBtnPrimary}
-                          onPress={() => router.push(`/(app)/orders/${order._id}`)}
+                          onPress={() => router.push(`/(app)/orders/${orderId}`)}
                         >
                           <Text style={styles.actionBtnPrimaryText}>Status</Text>
                         </TouchableOpacity>

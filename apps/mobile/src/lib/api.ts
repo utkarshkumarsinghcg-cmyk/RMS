@@ -64,16 +64,19 @@ export function registerAuthFailureHandler(callback: () => void) {
 
 export async function getDefaultApiBaseUrl(): Promise<string> {
   const customUrl = await Storage.getApiUrl();
-  if (customUrl) {
-    return customUrl.trim().replace(/\/+$/, '');
-  }
-
   const envUrl = process.env.EXPO_PUBLIC_API_URL;
-  if (envUrl) {
-    return envUrl.trim().replace(/\/+$/, '');
+  const candidate = customUrl || envUrl;
+
+  if (candidate) {
+    const normalized = candidate.trim().replace(/\/+$/, '');
+    const isDev = typeof __DEV__ !== 'undefined' ? __DEV__ : process.env.NODE_ENV !== 'production';
+    if (!isDev && normalized.startsWith('http://')) {
+      throw new ApiError('Production mobile API URL must use HTTPS', 0, 'INSECURE_API_URL');
+    }
+    return normalized;
   }
 
-  // 1. Auto-detect host machine IP from Metro bundler's scriptURL (Physical device on Wi-Fi/LAN)
+  // In development, auto-detect Metro host or fall back cleanly to emulator/localhost
   try {
     const scriptURL = NativeModules.SourceCode?.scriptURL;
     if (scriptURL) {
@@ -87,14 +90,7 @@ export async function getDefaultApiBaseUrl(): Promise<string> {
     // ignore
   }
 
-  // 2. Default to current Wi-Fi host IP if available
-  const defaultWifiHost = '192.168.1.195';
-
-  if (Platform.OS === 'android') {
-    return `http://${defaultWifiHost}:5000`;
-  }
-
-  return `http://${defaultWifiHost}:5000`;
+  return Platform.OS === 'android' ? 'http://10.0.2.2:5000' : 'http://localhost:5000';
 }
 
 async function request<T>(
@@ -148,9 +144,12 @@ async function request<T>(
         });
 
         if (refreshRes.ok) {
-          const refreshData: ApiResponse<{ accessToken: string }> = await refreshRes.json();
+          const refreshData: ApiResponse<{ accessToken: string; refreshToken?: string }> = await refreshRes.json();
           if (refreshData.success && refreshData.data?.accessToken) {
             await Storage.setAccessToken(refreshData.data.accessToken);
+            if (refreshData.data.refreshToken) {
+              await Storage.setRefreshToken(refreshData.data.refreshToken);
+            }
             return request<T>(endpoint, options, true);
           }
         }
@@ -261,7 +260,8 @@ export const MobileApi = {
     if (query?.tableId) params.append('tableId', query.tableId);
     if (query?.status) params.append('status', query.status);
     const qs = params.toString();
-    return request<any[]>(`/api/v1/orders${qs ? `?${qs}` : ''}`, { method: 'GET' });
+    const res = await request<any>(`/api/v1/orders${qs ? `?${qs}` : ''}`, { method: 'GET' });
+    return Array.isArray(res) ? res : res?.orders || [];
   },
 
   async getOrderById(id: string): Promise<any> {
@@ -284,7 +284,8 @@ export const MobileApi = {
     if (query?.orderId) params.append('orderId', query.orderId);
     if (query?.status) params.append('status', query.status);
     const qs = params.toString();
-    return request<any[]>(`/api/v1/invoices${qs ? `?${qs}` : ''}`, { method: 'GET' });
+    const res = await request<any>(`/api/v1/invoices${qs ? `?${qs}` : ''}`, { method: 'GET' });
+    return Array.isArray(res) ? res : res?.invoices || [];
   },
 
   async getInvoiceById(id: string): Promise<any> {
@@ -299,17 +300,14 @@ export const MobileApi = {
   },
 
   async checkInAttendance(payload: {
-    staffId?: string;
-    staffName: string;
-    staffEmail: string;
-    staffRole: string;
-    photoUrl: string;
-    location: {
-      address: string;
-      latitude: number;
-      longitude: number;
+    branchId?: string;
+    photoUrl?: string;
+    location?: {
+      address?: string;
+      latitude?: number;
+      longitude?: number;
     };
-    punchInTime: string;
+    notes?: string;
   }): Promise<any> {
     return request<any>('/api/v1/staff/attendance/check-in', {
       method: 'POST',
