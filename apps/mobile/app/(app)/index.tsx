@@ -39,7 +39,7 @@ interface WaiterOrderTicket {
 }
 
 export default function MobileHomeScreen() {
-  const { user, scope, activeBranch, logout } = useAuth();
+  const { user, scope, business, activeBranch, logout } = useAuth();
   const { isConnected, isConnecting, unreadCount } = useSocket();
   const router = useRouter();
 
@@ -309,7 +309,7 @@ export default function MobileHomeScreen() {
           )}
           <View style={styles.profileTextCol}>
             <Text style={styles.userName} numberOfLines={1}>
-              {user?.name || 'Sara Connor'}
+              {user?.name || user?.email || 'Staff Member'}
             </Text>
             <View style={styles.waiterRoleRow}>
               <View style={[styles.onlineDot, !hasPunchedIn && styles.amberDot]} />
@@ -336,13 +336,13 @@ export default function MobileHomeScreen() {
           <Text style={styles.branchLocationIcon}>📍</Text>
           <View style={styles.branchTextCol}>
             <View style={styles.branchNameRow}>
-              <Text style={styles.branchLabel}>Operating Branch:</Text>
+              <Text style={styles.branchLabel}>{business?.name || 'Operating Branch'}:</Text>
               <Text style={styles.branchName} numberOfLines={1}>
-                {activeBranch ? `${activeBranch.name} (${activeBranch.code})` : 'Main Branch (Downtown)'}
+                {activeBranch ? `${activeBranch.name} (${activeBranch.code})` : 'Select Branch'}
               </Text>
             </View>
             <Text style={styles.branchAddressText} numberOfLines={1}>
-              42 Gourmet Way, Floor 1 • Assigned Zone: Dining Hall & Patio
+              {activeBranch?.address || 'On-premise service floor'}
             </Text>
           </View>
         </View>

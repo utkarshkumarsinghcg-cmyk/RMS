@@ -1,4 +1,5 @@
 import { Permissions, Permission } from '@rms/constants';
+import type { BusinessFeatures } from '@rms/types';
 import {
   LayoutDashboard,
   UtensilsCrossed,
@@ -8,10 +9,12 @@ import {
   BarChart3,
   Users,
   Settings,
-  Coffee,
   Layers,
   Zap,
   QrCode,
+  BedDouble,
+  CalendarCheck,
+  UserCheck,
 } from 'lucide-react';
 import React from 'react';
 
@@ -20,6 +23,7 @@ export interface NavItem {
   href: string;
   icon: React.ComponentType<{ className?: string }>;
   module: 'restaurant' | 'hotel' | 'cafe' | 'common' | 'admin';
+  featureKey?: keyof BusinessFeatures;
   requiredPermission?: Permission;
   badge?: string;
 }
@@ -31,7 +35,7 @@ export interface NavSection {
 
 export const navigationConfig: NavSection[] = [
   {
-    title: 'Owner & Manager Portal',
+    title: 'Operations Portal',
     items: [
       {
         title: 'Executive Overview',
@@ -44,6 +48,7 @@ export const navigationConfig: NavSection[] = [
         href: '/tables',
         icon: SquareSlash,
         module: 'restaurant',
+        featureKey: 'dineIn',
         requiredPermission: Permissions.TABLE_VIEW,
       },
       {
@@ -51,6 +56,7 @@ export const navigationConfig: NavSection[] = [
         href: '/qsr',
         icon: Zap,
         module: 'restaurant',
+        featureKey: 'qsr',
         requiredPermission: Permissions.ORDERS_CREATE,
         badge: 'Fast',
       },
@@ -59,6 +65,7 @@ export const navigationConfig: NavSection[] = [
         href: '/kitchen',
         icon: ChefHat,
         module: 'restaurant',
+        featureKey: 'kitchenDisplay',
       },
       {
         title: 'Orders & Takeaways',
@@ -73,6 +80,39 @@ export const navigationConfig: NavSection[] = [
         icon: Layers,
         module: 'restaurant',
         requiredPermission: Permissions.MENU_VIEW,
+      },
+      {
+        title: 'QR Ordering & Launch Hub',
+        href: '/qr',
+        icon: QrCode,
+        module: 'restaurant',
+        featureKey: 'qrOrdering',
+      },
+    ],
+  },
+  {
+    title: 'Hotel & Stays (PMS)',
+    items: [
+      {
+        title: 'Rooms & Housekeeping',
+        href: '/rooms',
+        icon: BedDouble,
+        module: 'hotel',
+        requiredPermission: Permissions.ROOMS_VIEW,
+      },
+      {
+        title: 'Reservations',
+        href: '/reservations',
+        icon: CalendarCheck,
+        module: 'hotel',
+        requiredPermission: Permissions.RESERVATIONS_VIEW,
+      },
+      {
+        title: 'Guests',
+        href: '/guests',
+        icon: UserCheck,
+        module: 'hotel',
+        requiredPermission: Permissions.GUESTS_MANAGE,
       },
     ],
   },
@@ -91,6 +131,7 @@ export const navigationConfig: NavSection[] = [
         href: '/reports',
         icon: BarChart3,
         module: 'restaurant',
+        featureKey: 'reports',
         requiredPermission: Permissions.REPORTS_SALES_VIEW,
       },
     ],
@@ -103,10 +144,10 @@ export const navigationConfig: NavSection[] = [
         href: '/staff',
         icon: Users,
         module: 'admin',
-        requiredPermission: Permissions.STAFF_INVITE,
+        requiredPermission: Permissions.STAFF_VIEW,
       },
       {
-        title: 'Settings',
+        title: 'Customize & Settings',
         href: '/settings',
         icon: Settings,
         module: 'common',

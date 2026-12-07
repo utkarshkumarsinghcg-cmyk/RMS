@@ -72,9 +72,31 @@ export interface User {
 /**
  * Business Entity
  */
+export interface BusinessBranding {
+  tagline?: string;
+  logoUrl?: string;
+  primaryColor?: string;
+  receiptFooter?: string;
+}
+
+export interface BusinessFeatures {
+  dineIn: boolean;
+  qsr: boolean;
+  qrOrdering: boolean;
+  kitchenDisplay: boolean;
+  reservations: boolean;
+  reports: boolean;
+}
+
+export interface BusinessKitchenStation {
+  id: string;
+  label: string;
+}
+
 export interface Business {
   id: string;
   name: string;
+  usageType?: 'dine_in' | 'qsr' | 'cafe' | 'cloud_kitchen' | 'hotel_restaurant';
   currency: string;
   timezone: string;
   taxSettings: {
@@ -87,6 +109,9 @@ export interface Business {
     hotel: boolean;
     cafe: boolean;
   };
+  branding?: BusinessBranding;
+  features?: BusinessFeatures;
+  kitchenStations?: BusinessKitchenStation[];
   createdAt: Date;
   updatedAt: Date;
 }
@@ -168,6 +193,11 @@ export interface MenuItem {
   description?: string;
   priceInPaise: number;
   taxCategory: 'standard' | 'exempt' | 'special';
+  station?: string;
+  isVeg?: boolean;
+  prepTimeMinutes?: number;
+  calories?: number;
+  isPopular?: boolean;
   imageUrl?: string;
   isAvailable: boolean;
   modifierGroupIds?: string[];

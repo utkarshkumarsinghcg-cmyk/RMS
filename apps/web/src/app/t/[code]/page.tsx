@@ -1,8 +1,13 @@
 'use client';
 
-import React from 'react';
-import CustomerTablePage from '../../customer/page';
+import React, { use } from 'react';
+import { CustomerDiningView } from '@/components/customer/CustomerDiningView';
 
-export default function TableQrRedirectPage() {
-  return <CustomerTablePage />;
+export default function TableQrRedirectPage({
+  params,
+}: {
+  params: Promise<{ code: string }>;
+}) {
+  const { code } = use(params);
+  return <CustomerDiningView initialTableCode={code} />;
 }

@@ -24,7 +24,7 @@ import {
   LayoutGrid,
   RefreshCw,
 } from 'lucide-react';
-import { KotStatus } from '@rms/constants';
+import { KotStatus, DefaultKitchenStations } from '@rms/constants';
 
 interface KotItem {
   id?: string;
@@ -58,15 +58,42 @@ function KitchenKdsContent() {
   const [isLoading, setIsLoading] = useState(true);
   const [authRequired, setAuthRequired] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [businessName, setBusinessName] = useState<string>('KDS');
+  const [customStations, setCustomStations] = useState<{ id: string; label: string }[]>([
+    ...DefaultKitchenStations,
+  ]);
   const { toast } = useToast();
+
+  const stationIconFor = (id: string) => {
+    if (id.includes('bar') || id.includes('drink') || id.includes('bev') || id.includes('espresso')) return Wine;
+    if (id.includes('grill') || id.includes('tandoor') || id.includes('wok')) return Flame;
+    if (id.includes('bak') || id.includes('pastry') || id.includes('dessert')) return Sparkles;
+    return ChefHat;
+  };
 
   const stations = [
     { id: 'all', label: 'All Stations', icon: Utensils },
-    { id: 'kitchen', label: 'Main Kitchen', icon: ChefHat },
-    { id: 'bar', label: 'Bar & Drinks', icon: Wine },
-    { id: 'grill', label: 'Grill / Tandoor', icon: Flame },
-    { id: 'bakery', label: 'Bakery / Dessert', icon: Sparkles },
+    ...customStations.map((s) => ({
+      id: s.id,
+      label: s.label,
+      icon: stationIconFor(s.id),
+    })),
   ];
+
+  useEffect(() => {
+    apiFetch<any>('/auth/me')
+      .then((me) => {
+        if (me?.business?.name) {
+          setBusinessName(me.business.name);
+        }
+        if (Array.isArray(me?.business?.kitchenStations) && me.business.kitchenStations.length > 0) {
+          setCustomStations(me.business.kitchenStations);
+        }
+      })
+      .catch(() => {
+        // Keep defaults if auth fails cleanly in loadTickets
+      });
+  }, []);
 
   const loadTickets = useCallback(async () => {
     try {
@@ -276,7 +303,7 @@ function KitchenKdsContent() {
         <div className="flex items-center gap-2">
           <ChefHat className="w-5 h-5 text-indigo-600" />
           <h1 className="text-xl sm:text-2xl font-black tracking-wider text-slate-900 uppercase">
-            KDS
+            {businessName} · KDS
           </h1>
         </div>
 

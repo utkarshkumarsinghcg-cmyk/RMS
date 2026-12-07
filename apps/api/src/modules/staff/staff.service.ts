@@ -16,6 +16,7 @@ export interface InviteStaffDTO {
   phone?: string;
   role: SystemRole;
   assignedBranchIds: string[];
+  initialPassword?: string;
 }
 
 export interface UpdateStaffRoleDTO {
@@ -92,29 +93,41 @@ export class StaffService {
       throw new AppError('One or more branch IDs are invalid or belong to another business', 400, 'INVALID_BRANCHES');
     }
 
-    // 2. Find or create user with high-entropy locked hash + invite token (no hardcoded TempPassword123!)
+    // 2. Find or create user (either with inviter-chosen password or high-entropy locked hash + invite token)
     let user = await UserModel.findOne({ email: dto.email.toLowerCase() });
     let isNewInvitedUser = false;
+    let inviteUrl: string | undefined;
     if (!user) {
-      const lockedPassword = crypto.randomBytes(32).toString('hex');
       const salt = await bcrypt.genSalt(10);
-      const passwordHash = await bcrypt.hash(lockedPassword, salt);
-      const inviteToken = crypto.randomBytes(32).toString('hex');
-      const inviteTokenHash = crypto.createHash('sha256').update(inviteToken).digest('hex');
+      if (dto.initialPassword) {
+        const passwordHash = await bcrypt.hash(dto.initialPassword, salt);
+        user = await UserModel.create({
+          email: dto.email.toLowerCase(),
+          passwordHash,
+          name: dto.name,
+          phone: dto.phone,
+        });
+      } else {
+        const lockedPassword = crypto.randomBytes(32).toString('hex');
+        const passwordHash = await bcrypt.hash(lockedPassword, salt);
+        const inviteToken = crypto.randomBytes(32).toString('hex');
+        const inviteTokenHash = crypto.createHash('sha256').update(inviteToken).digest('hex');
 
-      user = await UserModel.create({
-        email: dto.email.toLowerCase(),
-        passwordHash,
-        name: dto.name,
-        phone: dto.phone,
-        inviteTokenHash,
-        inviteExpires: new Date(Date.now() + 72 * 60 * 60 * 1000),
-      });
-      isNewInvitedUser = true;
+        user = await UserModel.create({
+          email: dto.email.toLowerCase(),
+          passwordHash,
+          name: dto.name,
+          phone: dto.phone,
+          inviteTokenHash,
+          inviteExpires: new Date(Date.now() + 72 * 60 * 60 * 1000),
+        });
+        isNewInvitedUser = true;
 
-      if (env.NODE_ENV !== 'production') {
         const base = (process.env.APP_URL || 'http://localhost:3000').replace(/\/$/, '');
-        console.info(`[staff] Invite link for ${user.email}: ${base}/accept-invite?token=${inviteToken}`);
+        inviteUrl = `${base}/accept-invite?token=${inviteToken}`;
+        if (env.NODE_ENV !== 'production') {
+          console.info(`[staff] Invite link for ${user.email}: ${inviteUrl}`);
+        }
       }
     }
 
@@ -156,6 +169,7 @@ export class StaffService {
       role: membership.role,
       assignedBranchIds: membership.assignedBranchIds,
       status: membership.status,
+      ...(inviteUrl ? { inviteUrl } : {}),
     };
   }
 

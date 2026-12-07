@@ -12,6 +12,10 @@ export interface IMenuItem extends Document {
   isAvailable: boolean;
   modifierGroupIds: Types.ObjectId[];
   station?: string;
+  isVeg: boolean;
+  prepTimeMinutes: number;
+  calories?: number;
+  isPopular: boolean;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -77,6 +81,23 @@ const MenuItemSchema = new Schema<IMenuItem>(
       type: String,
       trim: true,
       default: 'kitchen',
+    },
+    isVeg: {
+      type: Boolean,
+      default: true,
+    },
+    prepTimeMinutes: {
+      type: Number,
+      default: 15,
+      min: 1,
+    },
+    calories: {
+      type: Number,
+      min: 0,
+    },
+    isPopular: {
+      type: Boolean,
+      default: false,
     },
   },
   {

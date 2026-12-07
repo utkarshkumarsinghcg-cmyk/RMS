@@ -11,10 +11,12 @@ import {
 } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useOrderDetailQuery, useOrderInvoiceQuery, useUpdateTableStatusMutation } from '../../../../src/hooks/useRestaurantQueries';
+import { useAuth } from '../../../../src/context/AuthContext';
 
 export default function BillPreviewScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
+  const { business, formatMoney } = useAuth();
 
   const { data: order, isLoading: isOrderLoading, refetch: refetchOrder } = useOrderDetailQuery(id || null);
   const { data: invoice, isLoading: isInvoiceLoading, refetch: refetchInvoice } = useOrderInvoiceQuery(id || null);
@@ -143,7 +145,7 @@ export default function BillPreviewScreen() {
                     <Text style={styles.lineItemNotes}>Note: {item.notes}</Text>
                   ) : null}
                 </View>
-                <Text style={styles.lineItemPrice}>₹{(itemTotal / 100).toFixed(2)}</Text>
+                <Text style={styles.lineItemPrice}>{formatMoney(itemTotal)}</Text>
               </View>
             );
           })}
@@ -151,30 +153,30 @@ export default function BillPreviewScreen() {
 
         {/* Server Authoritative Totals (Rule #1, Rule #3) */}
         <View style={styles.sectionCard}>
-          <Text style={styles.sectionTitle}>Authoritative Totals (INR)</Text>
+          <Text style={styles.sectionTitle}>Authoritative Totals ({business?.currency || 'INR'})</Text>
           <View style={styles.divider} />
 
           <View style={styles.calcRow}>
-            <Text style={styles.calcLabel}>Food & Beverage Subtotal</Text>
-            <Text style={styles.calcValue}>₹{(subtotalPaise / 100).toFixed(2)}</Text>
+            <Text style={styles.calcLabel}>Food &amp; Beverage Subtotal</Text>
+            <Text style={styles.calcValue}>{formatMoney(subtotalPaise)}</Text>
           </View>
 
           <View style={styles.calcRow}>
             <Text style={styles.calcLabel}>GST / Applicable Taxes</Text>
-            <Text style={styles.calcValue}>₹{(taxPaise / 100).toFixed(2)}</Text>
+            <Text style={styles.calcValue}>{formatMoney(taxPaise)}</Text>
           </View>
 
           {serviceChargePaise > 0 && (
             <View style={styles.calcRow}>
               <Text style={styles.calcLabel}>Service Charge</Text>
-              <Text style={styles.calcValue}>₹{(serviceChargePaise / 100).toFixed(2)}</Text>
+              <Text style={styles.calcValue}>{formatMoney(serviceChargePaise)}</Text>
             </View>
           )}
 
           {discountPaise > 0 && (
             <View style={styles.calcRow}>
               <Text style={styles.calcLabelDiscount}>Discounts Applied</Text>
-              <Text style={styles.calcValueDiscount}>-₹{(discountPaise / 100).toFixed(2)}</Text>
+              <Text style={styles.calcValueDiscount}>-{formatMoney(discountPaise)}</Text>
             </View>
           )}
 
@@ -182,7 +184,7 @@ export default function BillPreviewScreen() {
 
           <View style={styles.grandTotalRow}>
             <Text style={styles.grandTotalLabel}>GRAND TOTAL</Text>
-            <Text style={styles.grandTotalAmount}>₹{(grandTotalPaise / 100).toFixed(2)}</Text>
+            <Text style={styles.grandTotalAmount}>{formatMoney(grandTotalPaise)}</Text>
           </View>
           <Text style={styles.integerPaiseNotice}>
             Stored accurately as {grandTotalPaise} integer paise (Rule #3)

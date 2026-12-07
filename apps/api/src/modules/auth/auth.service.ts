@@ -4,7 +4,13 @@ import { UserModel } from '../../models/User.model';
 import { BusinessModel } from '../../models/Business.model';
 import { BranchModel } from '../../models/Branch.model';
 import { MembershipModel } from '../../models/Membership.model';
-import { SystemRoles, DefaultRolePermissions, Permission } from '@rms/constants';
+import {
+  SystemRoles,
+  DefaultRolePermissions,
+  Permission,
+  RestaurantUsageType,
+  RestaurantUsagePresets,
+} from '@rms/constants';
 import { AuthScope } from '@rms/types';
 import { AppError } from '../../utils/errors';
 import { generateAccessToken, generateRefreshToken, verifyRefreshToken } from '../../utils/token';
@@ -20,6 +26,13 @@ export interface RegisterDTO {
   name: string;
   phone?: string;
   businessName?: string;
+  usageType?: RestaurantUsageType;
+  currency?: string;
+  timezone?: string;
+  tagline?: string;
+  branchName?: string;
+  branchAddress?: string;
+  branchPhone?: string;
 }
 
 export interface LoginDTO {
@@ -59,21 +72,34 @@ export class AuthService {
       phone: dto.phone,
     });
 
-    // 2. Create Business Profile
+    const usageType: RestaurantUsageType = dto.usageType || RestaurantUsageType.DINE_IN;
+    const preset = RestaurantUsagePresets[usageType] || RestaurantUsagePresets[RestaurantUsageType.DINE_IN];
+
+    // 2. Create Business Profile configured for the tenant's usage preset
     const business = await BusinessModel.create({
       name: dto.businessName || `${dto.name}'s Restaurant`,
-      currency: 'INR',
-      timezone: 'Asia/Kolkata',
-      modules: { restaurant: true, hotel: false, cafe: false },
+      usageType,
+      currency: dto.currency || 'INR',
+      timezone: dto.timezone || 'Asia/Kolkata',
+      modules: preset.modules,
+      features: preset.features,
+      kitchenStations: preset.kitchenStations,
+      branding: {
+        tagline: dto.tagline || preset.label,
+        primaryColor: '#4f46e5',
+        receiptFooter: 'Thank you for dining with us!',
+      },
     });
 
     // 3. Create Default Main Branch
+    const branchName = dto.branchName?.trim() || 'Main Branch';
+    const rawCode = branchName.replace(/[^a-zA-Z0-9]/g, '').toUpperCase().slice(0, 6) || 'MAIN';
     const branch = await BranchModel.create({
       businessId: business._id,
-      name: 'Main Branch',
-      code: 'MAIN',
-      address: 'Central Floor, Main Road',
-      phone: dto.phone || '0000000000',
+      name: branchName,
+      code: rawCode,
+      address: dto.branchAddress?.trim() || 'Central Floor, Main Road',
+      phone: dto.branchPhone?.trim() || dto.phone || '0000000000',
     });
 
     // 4. Create Membership as Owner
@@ -274,10 +300,14 @@ export class AuthService {
       business: business ? {
         id: business._id.toString(),
         name: business.name,
+        usageType: business.usageType,
         currency: business.currency,
         timezone: business.timezone,
         taxSettings: business.taxSettings,
         modules: business.modules,
+        branding: business.branding,
+        features: business.features,
+        kitchenStations: business.kitchenStations,
       } : null,
       branches: branches.map((b) => ({
         id: b._id.toString(),

@@ -14,80 +14,11 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { useOrderingMenuQuery, useCategoriesQuery } from '../../../src/hooks/useRestaurantQueries';
 import { useCart, SelectedModifier } from '../../../src/context/CartContext';
-
-const fallbackMenuItems = [
-  {
-    id: 'm-1',
-    name: 'Paneer Butter Masala',
-    description: 'Cottage cheese cubes in rich creamy tomato butter gravy',
-    priceInPaise: 35000,
-    categoryName: 'Main Course',
-    categoryId: 'c-1',
-    taxCategory: 'standard',
-    isAvailable: true,
-    modifierGroups: [
-      {
-        id: 'g-1',
-        name: 'Spice Level',
-        selectionType: 'single',
-        minSelections: 1,
-        maxSelections: 1,
-        options: [
-          { name: 'Mild', priceInPaise: 0 },
-          { name: 'Medium', priceInPaise: 0 },
-          { name: 'Extra Spicy', priceInPaise: 0 },
-        ],
-      },
-      {
-        id: 'g-2',
-        name: 'Add Extra Cheese / Cream',
-        selectionType: 'multiple',
-        minSelections: 0,
-        maxSelections: 2,
-        options: [
-          { name: 'Grated Amul Cheese', priceInPaise: 4000 },
-          { name: 'Fresh Malai Cream', priceInPaise: 3000 },
-        ],
-      },
-    ],
-  },
-  {
-    id: 'm-2',
-    name: 'Garlic Butter Naan',
-    description: 'Leavened flatbread brushed with garlic and butter',
-    priceInPaise: 8000,
-    categoryName: 'Breads',
-    categoryId: 'c-2',
-    taxCategory: 'standard',
-    isAvailable: true,
-    modifierGroups: [],
-  },
-  {
-    id: 'm-3',
-    name: 'Fresh Mint Mojito',
-    description: 'Chilled soda with fresh garden mint, lime, and crushed ice',
-    priceInPaise: 16000,
-    categoryName: 'Beverages',
-    categoryId: 'c-3',
-    taxCategory: 'standard',
-    isAvailable: true,
-    modifierGroups: [],
-  },
-  {
-    id: 'm-4',
-    name: 'Gulab Jamun with Ice Cream',
-    description: 'Warm berry dumplings paired with vanilla ice cream',
-    priceInPaise: 14000,
-    categoryName: 'Desserts',
-    categoryId: 'c-4',
-    taxCategory: 'standard',
-    isAvailable: true,
-    modifierGroups: [],
-  },
-];
+import { useAuth } from '../../../src/context/AuthContext';
 
 export default function MenuSelectionScreen() {
   const router = useRouter();
+  const { formatMoney } = useAuth();
   const { activeTableNumber, items: cartItems, addItem, itemCount, subtotalInPaise, updateQuantity, removeItem, clearCart } = useCart();
 
   const { data: serverMenu, isLoading, refetch } = useOrderingMenuQuery();
@@ -106,10 +37,10 @@ export default function MenuSelectionScreen() {
   const [showCartModal, setShowCartModal] = useState<boolean>(false);
 
   const menuItems = useMemo(() => {
-    if (Array.isArray(serverMenu) && serverMenu.length > 0) {
+    if (Array.isArray(serverMenu)) {
       return serverMenu;
     }
-    return fallbackMenuItems;
+    return [];
   }, [serverMenu]);
 
   const categories = useMemo(() => {
@@ -321,7 +252,7 @@ export default function MenuSelectionScreen() {
                     </Text>
                   ) : null}
 
-                  <Text style={styles.itemPrice}>₹{(item.priceInPaise / 100).toFixed(2)}</Text>
+                  <Text style={styles.itemPrice}>{formatMoney(item.priceInPaise)}</Text>
                 </View>
 
                 <View style={styles.itemAction}>
@@ -366,7 +297,7 @@ export default function MenuSelectionScreen() {
             </View>
             <View>
               <Text style={styles.cartSubtotal}>
-                ₹{(subtotalInPaise / 100).toFixed(2)}
+                {formatMoney(subtotalInPaise)}
               </Text>
               <Text style={styles.cartTapHint}>Tap to view draft order</Text>
             </View>
@@ -395,7 +326,7 @@ export default function MenuSelectionScreen() {
               <View>
                 <Text style={styles.sheetTitle}>{customizingItem?.name}</Text>
                 <Text style={styles.sheetBasePrice}>
-                  Base: ₹{((customizingItem?.priceInPaise || 0) / 100).toFixed(2)}
+                  Base: {formatMoney(customizingItem?.priceInPaise || 0)}
                 </Text>
               </View>
               <TouchableOpacity
@@ -441,7 +372,7 @@ export default function MenuSelectionScreen() {
                             </View>
                             <Text style={styles.optPrice}>
                               {opt.priceInPaise > 0
-                                ? `+₹${(opt.priceInPaise / 100).toFixed(2)}`
+                                ? `+${formatMoney(opt.priceInPaise)}`
                                 : 'Free'}
                             </Text>
                           </TouchableOpacity>
@@ -489,7 +420,7 @@ export default function MenuSelectionScreen() {
                 activeOpacity={0.8}
               >
                 <Text style={styles.confirmAddBtnText}>
-                  Add • ₹{((calculatedUnitPrice * itemQuantity) / 100).toFixed(2)}
+                  Add • {formatMoney(calculatedUnitPrice * itemQuantity)}
                 </Text>
               </TouchableOpacity>
             </View>
@@ -528,14 +459,14 @@ export default function MenuSelectionScreen() {
                     <Text style={styles.draftItemName}>{it.name}</Text>
                     {it.modifiers.map((m, idx) => (
                       <Text key={idx} style={styles.draftModText}>
-                        • {m.optionName} {m.priceInPaise > 0 ? `(+₹${(m.priceInPaise / 100).toFixed(2)})` : ''}
+                        • {m.optionName} {m.priceInPaise > 0 ? `(+${formatMoney(m.priceInPaise)})` : ''}
                       </Text>
                     ))}
                     {it.notes ? (
                       <Text style={styles.draftNotesText}>Note: {it.notes}</Text>
                     ) : null}
                     <Text style={styles.draftItemPrice}>
-                      ₹{(it.lineTotalInPaise / 100).toFixed(2)}
+                      {formatMoney(it.lineTotalInPaise)}
                     </Text>
                   </View>
 
@@ -572,7 +503,7 @@ export default function MenuSelectionScreen() {
               <View style={styles.cartModalSubtotalRow}>
                 <Text style={styles.cartModalTotalLabel}>Subtotal</Text>
                 <Text style={styles.cartModalTotalAmount}>
-                  ₹{(subtotalInPaise / 100).toFixed(2)}
+                  {formatMoney(subtotalInPaise)}
                 </Text>
               </View>
               <TouchableOpacity

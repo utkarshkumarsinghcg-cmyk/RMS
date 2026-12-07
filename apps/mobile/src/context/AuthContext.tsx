@@ -2,6 +2,7 @@ import React, { createContext, useContext, useState, useEffect, useCallback, use
 import { User, AuthScope } from '@rms/types';
 import { MobileApi, MobileMeResponse, getDefaultApiBaseUrl, registerAuthFailureHandler } from '../lib/api';
 import { Storage } from '../lib/storage';
+import { formatPaise } from '@rms/constants';
 
 export interface MobileBranch {
   id: string;
@@ -26,6 +27,7 @@ interface AuthContextType {
   setCustomApiUrl: (url: string) => Promise<void>;
   refreshSession: () => Promise<void>;
   clearError: () => void;
+  formatMoney: (paise: number, options?: { showZeroDecimals?: boolean }) => string;
 }
 
 const AuthContext = createContext<AuthContextType | null>(null);
@@ -180,6 +182,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setError(null);
   }, []);
 
+  const formatMoney = useCallback(
+    (paise: number, options?: { showZeroDecimals?: boolean }) =>
+      formatPaise(paise, { ...options, currency: business?.currency || 'INR' }),
+    [business?.currency]
+  );
+
   const value = useMemo(
     () => ({
       user,
@@ -197,6 +205,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setCustomApiUrl,
       refreshSession,
       clearError,
+      formatMoney,
     }),
     [
       user,
@@ -213,6 +222,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setCustomApiUrl,
       refreshSession,
       clearError,
+      formatMoney,
     ]
   );
 

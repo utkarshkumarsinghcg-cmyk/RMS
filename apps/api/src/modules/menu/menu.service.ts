@@ -12,7 +12,11 @@ export interface CreateMenuItemDTO {
   description?: string;
   priceInPaise: number;
   taxCategory?: 'standard' | 'exempt' | 'special';
-  station?: 'kitchen' | 'bar' | 'grill' | 'bakery' | 'beverage';
+  station?: string;
+  isVeg?: boolean;
+  prepTimeMinutes?: number;
+  calories?: number;
+  isPopular?: boolean;
   imageUrl?: string;
   isAvailable?: boolean;
   modifierGroupIds?: string[];
@@ -25,7 +29,11 @@ export interface UpdateMenuItemDTO {
   description?: string;
   priceInPaise?: number;
   taxCategory?: 'standard' | 'exempt' | 'special';
-  station?: 'kitchen' | 'bar' | 'grill' | 'bakery' | 'beverage';
+  station?: string;
+  isVeg?: boolean;
+  prepTimeMinutes?: number;
+  calories?: number;
+  isPopular?: boolean;
   imageUrl?: string;
   isAvailable?: boolean;
   modifierGroupIds?: string[];
@@ -68,6 +76,10 @@ export class MenuService {
       priceInPaise: item.priceInPaise,
       taxCategory: item.taxCategory,
       station: item.station || 'kitchen',
+      isVeg: item.isVeg !== false,
+      prepTimeMinutes: item.prepTimeMinutes ?? 15,
+      calories: item.calories,
+      isPopular: Boolean(item.isPopular),
       imageUrl: item.imageUrl,
       isAvailable: item.isAvailable,
       modifierGroupIds: (item.modifierGroupIds || []).map((m: any) => m.toString()),
@@ -97,6 +109,11 @@ export class MenuService {
       description: item.description,
       priceInPaise: item.priceInPaise,
       taxCategory: item.taxCategory,
+      station: item.station || 'kitchen',
+      isVeg: item.isVeg !== false,
+      prepTimeMinutes: item.prepTimeMinutes ?? 15,
+      calories: item.calories,
+      isPopular: Boolean(item.isPopular),
       imageUrl: item.imageUrl,
       isAvailable: true,
       modifierGroupIds: (item.modifierGroupIds || []).map((m: any) =>
@@ -174,6 +191,10 @@ export class MenuService {
       priceInPaise: dto.priceInPaise,
       taxCategory: dto.taxCategory || 'standard',
       station: dto.station || 'kitchen',
+      isVeg: dto.isVeg !== undefined ? dto.isVeg : true,
+      prepTimeMinutes: dto.prepTimeMinutes ?? 15,
+      calories: dto.calories,
+      isPopular: dto.isPopular ?? false,
       imageUrl: dto.imageUrl,
       isAvailable: dto.isAvailable !== undefined ? dto.isAvailable : true,
       modifierGroupIds: dto.modifierGroupIds || [],
@@ -187,6 +208,10 @@ export class MenuService {
       priceInPaise: item.priceInPaise,
       taxCategory: item.taxCategory,
       station: item.station || 'kitchen',
+      isVeg: item.isVeg !== false,
+      prepTimeMinutes: item.prepTimeMinutes ?? 15,
+      calories: item.calories,
+      isPopular: Boolean(item.isPopular),
       imageUrl: item.imageUrl,
       isAvailable: item.isAvailable,
       modifierGroupIds: item.modifierGroupIds,
@@ -219,6 +244,10 @@ export class MenuService {
     if (dto.priceInPaise !== undefined) item.priceInPaise = dto.priceInPaise;
     if (dto.taxCategory) item.taxCategory = dto.taxCategory;
     if (dto.station) item.station = dto.station;
+    if (dto.isVeg !== undefined) item.isVeg = dto.isVeg;
+    if (dto.prepTimeMinutes !== undefined) item.prepTimeMinutes = dto.prepTimeMinutes;
+    if (dto.calories !== undefined) item.calories = dto.calories;
+    if (dto.isPopular !== undefined) item.isPopular = dto.isPopular;
     if (dto.imageUrl !== undefined) item.imageUrl = dto.imageUrl;
     if (dto.isAvailable !== undefined) item.isAvailable = dto.isAvailable;
     if (dto.modifierGroupIds) {
@@ -244,8 +273,13 @@ export class MenuService {
       priceInPaise: item.priceInPaise,
       taxCategory: item.taxCategory,
       station: item.station || 'kitchen',
+      isVeg: item.isVeg !== false,
+      prepTimeMinutes: item.prepTimeMinutes ?? 15,
+      calories: item.calories,
+      isPopular: Boolean(item.isPopular),
       imageUrl: item.imageUrl,
       isAvailable: item.isAvailable,
+      modifierGroupIds: (item.modifierGroupIds || []).map((m: any) => m.toString()),
     };
   }
 
@@ -267,5 +301,18 @@ export class MenuService {
       name: item.name,
       isAvailable: item.isAvailable,
     };
+  }
+
+  public static async deleteMenuItem(id: string, scope: AuthScope) {
+    const deleted = await MenuItemModel.findOneAndDelete({
+      _id: id,
+      businessId: scope.businessId,
+    });
+
+    if (!deleted) {
+      throw new AppError('Menu item not found in this business', 404, 'ITEM_NOT_FOUND');
+    }
+
+    return { deleted: true, id };
   }
 }

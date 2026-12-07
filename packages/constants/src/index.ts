@@ -358,13 +358,117 @@ export const SocketEvents = {
 export type SocketEvent = typeof SocketEvents[keyof typeof SocketEvents];
 
 /**
- * Shared integer-paise currency formatter (Rule #3).
+ * Multi-Tenant Restaurant Usage Presets, Currencies & Default Kitchen Stations
  */
-export function formatPaise(paise: number, options?: { showZeroDecimals?: boolean }): string {
+export const RestaurantUsageType = {
+  DINE_IN: 'dine_in',
+  QSR: 'qsr',
+  CAFE: 'cafe',
+  CLOUD_KITCHEN: 'cloud_kitchen',
+  HOTEL_RESTAURANT: 'hotel_restaurant',
+} as const;
+
+export type RestaurantUsageType = typeof RestaurantUsageType[keyof typeof RestaurantUsageType];
+
+export const SupportedCurrencies = [
+  { code: 'INR', symbol: '₹', locale: 'en-IN', label: 'Indian Rupee (INR ₹)' },
+  { code: 'USD', symbol: '$', locale: 'en-US', label: 'US Dollar (USD $)' },
+  { code: 'EUR', symbol: '€', locale: 'en-IE', label: 'Euro (EUR €)' },
+  { code: 'GBP', symbol: '£', locale: 'en-GB', label: 'British Pound (GBP £)' },
+  { code: 'AED', symbol: 'AED ', locale: 'en-AE', label: 'UAE Dirham (AED)' },
+  { code: 'SGD', symbol: 'S$', locale: 'en-SG', label: 'Singapore Dollar (SGD S$)' },
+  { code: 'AUD', symbol: 'A$', locale: 'en-AU', label: 'Australian Dollar (AUD A$)' },
+  { code: 'CAD', symbol: 'C$', locale: 'en-CA', label: 'Canadian Dollar (CAD C$)' },
+] as const;
+
+export type CurrencyCode = (typeof SupportedCurrencies)[number]['code'];
+
+export const DefaultKitchenStations = [
+  { id: 'kitchen', label: 'Main Kitchen' },
+  { id: 'bar', label: 'Bar & Drinks' },
+  { id: 'grill', label: 'Grill / Tandoor' },
+  { id: 'bakery', label: 'Bakery / Dessert' },
+] as const;
+
+export const RestaurantUsagePresets: Record<
+  RestaurantUsageType,
+  {
+    label: string;
+    description: string;
+    modules: { restaurant: boolean; hotel: boolean; cafe: boolean };
+    features: {
+      dineIn: boolean;
+      qsr: boolean;
+      qrOrdering: boolean;
+      kitchenDisplay: boolean;
+      reservations: boolean;
+      reports: boolean;
+    };
+    kitchenStations: { id: string; label: string }[];
+  }
+> = {
+  [RestaurantUsageType.DINE_IN]: {
+    label: 'Full-Service Restaurant',
+    description: 'Table floor, waiter ordering, QR dine-in menu, KDS, and invoices.',
+    modules: { restaurant: true, hotel: false, cafe: false },
+    features: { dineIn: true, qsr: true, qrOrdering: true, kitchenDisplay: true, reservations: false, reports: true },
+    kitchenStations: [...DefaultKitchenStations],
+  },
+  [RestaurantUsageType.QSR]: {
+    label: 'QSR / Fast Food Counter',
+    description: 'High-speed counter POS, takeaways, KDS queue, and QR pickup.',
+    modules: { restaurant: true, hotel: false, cafe: false },
+    features: { dineIn: false, qsr: true, qrOrdering: true, kitchenDisplay: true, reservations: false, reports: true },
+    kitchenStations: [
+      { id: 'kitchen', label: 'Main Prep Line' },
+      { id: 'grill', label: 'Fryer & Grill' },
+      { id: 'bar', label: 'Beverages & Shakes' },
+    ],
+  },
+  [RestaurantUsageType.CAFE]: {
+    label: 'Café, Bakery & Bistro',
+    description: 'Counter POS, cozy tables, barista & pastry stations, QR self-order.',
+    modules: { restaurant: true, hotel: false, cafe: true },
+    features: { dineIn: true, qsr: true, qrOrdering: true, kitchenDisplay: true, reservations: false, reports: true },
+    kitchenStations: [
+      { id: 'bar', label: 'Espresso & Barista' },
+      { id: 'bakery', label: 'Bakery & Pastry' },
+      { id: 'kitchen', label: 'Hot Kitchen' },
+    ],
+  },
+  [RestaurantUsageType.CLOUD_KITCHEN]: {
+    label: 'Cloud Kitchen / Delivery',
+    description: 'Zero floor tables — focused on QSR/delivery dispatch, KDS, and reports.',
+    modules: { restaurant: true, hotel: false, cafe: false },
+    features: { dineIn: false, qsr: true, qrOrdering: false, kitchenDisplay: true, reservations: false, reports: true },
+    kitchenStations: [
+      { id: 'kitchen', label: 'Hot Kitchen' },
+      { id: 'grill', label: 'Tandoor / Wok' },
+      { id: 'bakery', label: 'Packing & Desserts' },
+    ],
+  },
+  [RestaurantUsageType.HOTEL_RESTAURANT]: {
+    label: 'Hotel + Restaurant & Room Service',
+    description: 'All restaurant features plus hotel rooms, reservations, and guests.',
+    modules: { restaurant: true, hotel: true, cafe: true },
+    features: { dineIn: true, qsr: true, qrOrdering: true, kitchenDisplay: true, reservations: true, reports: true },
+    kitchenStations: [...DefaultKitchenStations],
+  },
+};
+
+/**
+ * Shared integer-paise / minor-unit currency formatter (Rule #3).
+ */
+export function formatPaise(
+  paise: number,
+  options?: { showZeroDecimals?: boolean; currency?: string }
+): string {
   const safePaise = Number.isFinite(paise) ? Math.round(paise) : 0;
-  const rupees = safePaise / 100;
+  const major = safePaise / 100;
   const showDecimals = options?.showZeroDecimals ?? true;
-  return `₹${rupees.toLocaleString('en-IN', {
+  const code = (options?.currency || 'INR').toUpperCase();
+  const currencyMeta = SupportedCurrencies.find((c) => c.code === code) || SupportedCurrencies[0];
+  return `${currencyMeta.symbol}${major.toLocaleString(currencyMeta.locale, {
     minimumFractionDigits: showDecimals ? 2 : safePaise % 100 === 0 ? 0 : 2,
     maximumFractionDigits: 2,
   })}`;

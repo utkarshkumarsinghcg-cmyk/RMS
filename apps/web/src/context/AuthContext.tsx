@@ -2,7 +2,9 @@
 
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { apiFetch, ApiClientError } from '@/lib/api';
+import { apiFetch, ApiClientError, setDefaultCurrency } from '@/lib/api';
+import { formatPaise } from '@rms/constants';
+import type { BusinessBranding, BusinessFeatures, BusinessKitchenStation } from '@rms/types';
 
 export interface SessionUser {
   id: string;
@@ -30,6 +32,7 @@ export interface SessionBranch {
 export interface SessionBusiness {
   id: string;
   name: string;
+  usageType?: string;
   currency?: string;
   timezone?: string;
   taxSettings?: {
@@ -42,6 +45,9 @@ export interface SessionBusiness {
     hotel: boolean;
     cafe: boolean;
   };
+  branding?: BusinessBranding;
+  features?: BusinessFeatures;
+  kitchenStations?: BusinessKitchenStation[];
 }
 
 interface AuthContextValue {
@@ -56,6 +62,7 @@ interface AuthContextValue {
   switchBranch: (branchId: string) => Promise<void>;
   logout: () => Promise<void>;
   hasPermission: (permission?: string) => boolean;
+  formatMoney: (paise: number, options?: { showZeroDecimals?: boolean }) => string;
 }
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
@@ -82,6 +89,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setUser(data.user);
       setScope(data.scope);
       setBusiness(data.business);
+      setDefaultCurrency(data.business?.currency);
       setBranches(data.branches || []);
     } catch (err: any) {
       if (err instanceof ApiClientError && err.status === 401) {
@@ -150,6 +158,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     [scope]
   );
 
+  const formatMoney = useCallback(
+    (paise: number, options?: { showZeroDecimals?: boolean }) =>
+      formatPaise(paise, { ...options, currency: business?.currency || 'INR' }),
+    [business?.currency]
+  );
+
   const activeBranch =
     branches.find((b) => b.id === scope?.activeBranchId) || branches[0] || null;
 
@@ -167,6 +181,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         switchBranch,
         logout,
         hasPermission,
+        formatMoney,
       }}
     >
       {children}

@@ -13,6 +13,7 @@ import {
   HousekeepingTaskPriority,
   HousekeepingTaskStatus,
   SystemRoles,
+  RestaurantUsageType,
 } from '@rms/constants';
 
 /**
@@ -45,12 +46,52 @@ export const paginationQuerySchema = z.object({
 /**
  * Auth Schemas
  */
+const currencyCodeSchema = z.enum(['INR', 'USD', 'EUR', 'GBP', 'AED', 'SGD', 'AUD', 'CAD']);
+const usageTypeSchema = z.nativeEnum(RestaurantUsageType);
+const brandingSchema = z.object({
+  tagline: z.string().max(120).trim().optional(),
+  logoUrl: z
+    .string()
+    .url()
+    .refine((u) => /^https?:\/\//i.test(u), 'Logo URL must use http/https')
+    .optional()
+    .or(z.literal('')),
+  primaryColor: z
+    .string()
+    .regex(/^#[0-9a-fA-F]{6}$/, 'Primary color must be a valid 6-digit hex color')
+    .optional(),
+  receiptFooter: z.string().max(200).trim().optional(),
+});
+const businessFeaturesSchema = z.object({
+  dineIn: z.boolean(),
+  qsr: z.boolean(),
+  qrOrdering: z.boolean(),
+  kitchenDisplay: z.boolean(),
+  reservations: z.boolean(),
+  reports: z.boolean(),
+});
+const kitchenStationSchema = z.object({
+  id: z
+    .string()
+    .min(2)
+    .max(30)
+    .regex(/^[a-z0-9_-]+$/, 'Station ID must contain lowercase letters, numbers, - or _'),
+  label: z.string().min(1).max(40).trim(),
+});
+
 export const registerSchema = z.object({
   email: z.string().email(),
   password: z.string().min(8, 'Password must be at least 8 characters long'),
   name: z.string().min(2, 'Name must be at least 2 characters'),
   phone: z.string().optional(),
   businessName: z.string().min(2, 'Business name must be at least 2 characters').optional(),
+  usageType: usageTypeSchema.optional(),
+  currency: currencyCodeSchema.optional(),
+  timezone: z.string().min(2).max(60).optional(),
+  tagline: z.string().max(120).trim().optional(),
+  branchName: z.string().min(2).max(80).trim().optional(),
+  branchAddress: z.string().min(3).max(200).trim().optional(),
+  branchPhone: z.string().min(5).max(30).trim().optional(),
 });
 
 export const loginSchema = z.object({
@@ -99,7 +140,8 @@ const businessBaseSchema = z.object({
 
 export const createBusinessSchema = z.object({
   name: z.string().min(2),
-  currency: z.string().default('INR'),
+  usageType: usageTypeSchema.default(RestaurantUsageType.DINE_IN),
+  currency: currencyCodeSchema.default('INR'),
   timezone: z.string().default('Asia/Kolkata'),
   taxSettings: z.object({
     gstin: z.string().optional(),
@@ -111,14 +153,21 @@ export const createBusinessSchema = z.object({
     hotel: z.boolean().default(false),
     cafe: z.boolean().default(false),
   }).default({ restaurant: true, hotel: false, cafe: false }),
+  branding: brandingSchema.optional(),
+  features: businessFeaturesSchema.optional(),
+  kitchenStations: z.array(kitchenStationSchema).min(1).max(12).optional(),
 });
 
 export const updateBusinessSchema = z.object({
   name: z.string().min(2).optional(),
-  currency: z.string().optional(),
+  usageType: usageTypeSchema.optional(),
+  currency: currencyCodeSchema.optional(),
   timezone: z.string().optional(),
   taxSettings: businessBaseSchema.shape.taxSettings.partial().optional(),
   modules: businessBaseSchema.shape.modules.partial().optional(),
+  branding: brandingSchema.partial().optional(),
+  features: businessFeaturesSchema.partial().optional(),
+  kitchenStations: z.array(kitchenStationSchema).min(1).max(12).optional(),
 });
 
 export const createBranchSchema = z.object({
@@ -143,6 +192,7 @@ export const inviteStaffSchema = z.object({
   phone: z.string().optional(),
   role: z.nativeEnum(SystemRoles),
   assignedBranchIds: z.array(mongoIdSchema).min(1, 'Must assign at least one branch'),
+  initialPassword: z.string().min(8, 'Password must be at least 8 characters').max(72).optional(),
 });
 
 export const updateStaffRoleSchema = z.object({
@@ -197,6 +247,10 @@ export const createMenuItemSchema = z.object({
   priceInPaise: paiseSchema,
   taxCategory: z.enum(['standard', 'exempt', 'special']).default('standard'),
   station: z.string().min(1).max(60).trim().default('kitchen'),
+  isVeg: z.boolean().default(true),
+  prepTimeMinutes: z.coerce.number().int().min(1).max(180).default(15),
+  calories: z.coerce.number().int().min(0).max(5000).optional(),
+  isPopular: z.boolean().default(false),
   imageUrl: z.string().url().refine((u) => /^https?:\/\//i.test(u), 'Image URL must use http/https').optional().or(z.literal('')),
   isAvailable: z.boolean().default(true),
   modifierGroupIds: z.array(mongoIdSchema).default([]),
@@ -210,6 +264,10 @@ export const updateMenuItemSchema = z.object({
   priceInPaise: paiseSchema.optional(),
   taxCategory: z.enum(['standard', 'exempt', 'special']).optional(),
   station: z.string().min(1).max(60).trim().optional(),
+  isVeg: z.boolean().optional(),
+  prepTimeMinutes: z.coerce.number().int().min(1).max(180).optional(),
+  calories: z.coerce.number().int().min(0).max(5000).optional(),
+  isPopular: z.boolean().optional(),
   imageUrl: z.string().url().refine((u) => /^https?:\/\//i.test(u), 'Image URL must use http/https').optional().or(z.literal('')),
   isAvailable: z.boolean().optional(),
   modifierGroupIds: z.array(mongoIdSchema).optional(),
@@ -589,4 +647,38 @@ export const listHousekeepingTasksQuerySchema = z.object({
   priority: z.nativeEnum(HousekeepingTaskPriority).optional(),
   roomId: mongoIdSchema.optional(),
   assignedTo: mongoIdSchema.optional(),
+});
+
+/**
+ * Public QR Dining Schemas (Tenant-Scoped by Table / Branch)
+ */
+export const publicCreateOrderSchema = z.object({
+  customerName: z.string().min(1).max(80).trim().optional(),
+  customerPhone: z.string().min(7).max(20).trim().optional(),
+  notes: z.string().max(300).trim().optional(),
+  items: z
+    .array(
+      z.object({
+        menuItemId: mongoIdSchema,
+        quantity: z.number().int().min(1).max(50),
+        modifiers: z
+          .array(
+            z.object({
+              modifierGroupId: mongoIdSchema.optional(),
+              modifierOptionId: mongoIdSchema.optional(),
+              name: z.string().optional(),
+              optionName: z.string().optional(),
+            })
+          )
+          .default([]),
+        notes: z.string().max(200).optional(),
+      })
+    )
+    .min(1, 'Order must contain at least one item'),
+});
+
+export const publicServiceRequestSchema = z.object({
+  type: z.enum(['water', 'call_waiter', 'bill', 'cutlery', 'clean', 'other']),
+  label: z.string().min(1).max(80).trim(),
+  note: z.string().max(200).trim().optional(),
 });

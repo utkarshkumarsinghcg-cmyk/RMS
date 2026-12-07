@@ -10,11 +10,13 @@ import {
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useOrderDetailQuery } from '../../../src/hooks/useRestaurantQueries';
+import { useAuth } from '../../../src/context/AuthContext';
 import { OrderStatus } from '@rms/constants';
 
 export default function OrderStatusScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
+  const { formatMoney } = useAuth();
 
   const { data: order, isLoading, isError, refetch } = useOrderDetailQuery(id || null);
 
@@ -93,20 +95,20 @@ export default function OrderStatusScreen() {
           <View style={styles.financeRow}>
             <Text style={styles.financeLabel}>Items Subtotal</Text>
             <Text style={styles.financeValue}>
-              ₹{((order.subtotal || 0) / 100).toFixed(2)}
+              {formatMoney(order.subtotal || 0)}
             </Text>
           </View>
           <View style={styles.financeRow}>
             <Text style={styles.financeLabel}>GST / Taxes</Text>
             <Text style={styles.financeValue}>
-              ₹{((order.taxTotal || 0) / 100).toFixed(2)}
+              {formatMoney(order.taxTotal || 0)}
             </Text>
           </View>
           {order.serviceCharge ? (
             <View style={styles.financeRow}>
               <Text style={styles.financeLabel}>Service Charge</Text>
               <Text style={styles.financeValue}>
-                ₹{(order.serviceCharge / 100).toFixed(2)}
+                {formatMoney(order.serviceCharge)}
               </Text>
             </View>
           ) : null}
@@ -114,7 +116,7 @@ export default function OrderStatusScreen() {
           <View style={styles.grandTotalRow}>
             <Text style={styles.grandTotalLabel}>Grand Total</Text>
             <Text style={styles.grandTotalValue}>
-              ₹{((order.grandTotal || 0) / 100).toFixed(2)}
+              {formatMoney(order.grandTotal || 0)}
             </Text>
           </View>
           <Text style={styles.authoritativeStamp}>
@@ -145,7 +147,7 @@ export default function OrderStatusScreen() {
                   </View>
                 </View>
                 <Text style={styles.itemPrice}>
-                  ₹{(((it.priceSnapshot || it.priceInPaise || 0) * it.quantity) / 100).toFixed(2)}
+                  {formatMoney((it.priceSnapshot || it.priceInPaise || 0) * it.quantity)}
                 </Text>
               </View>
             ))}

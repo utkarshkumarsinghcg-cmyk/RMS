@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { navigationConfig, NavItem } from '@/config/navigation';
 import { cn } from '@/components/ui/Button';
+import type { BusinessBranding, BusinessFeatures } from '@rms/types';
 import { X, Building2 } from 'lucide-react';
 
 export interface SidebarProps {
@@ -12,6 +13,8 @@ export interface SidebarProps {
   onClose: () => void;
   userPermissions?: string[];
   enabledModules?: { restaurant: boolean; hotel: boolean; cafe: boolean };
+  enabledFeatures?: BusinessFeatures;
+  branding?: BusinessBranding;
   businessName?: string;
 }
 
@@ -19,16 +22,20 @@ export function Sidebar({
   isOpen,
   onClose,
   userPermissions,
-  enabledModules = { restaurant: true, hotel: false, cafe: true },
+  enabledModules = { restaurant: true, hotel: false, cafe: false },
+  enabledFeatures,
+  branding,
   businessName = 'RMS Hospitality',
 }: SidebarProps) {
   const pathname = usePathname();
+  const accentColor = branding?.primaryColor || '#4f46e5';
 
   const isItemVisible = (item: NavItem) => {
-    // If the item belongs to an unenabled module (other than common/admin)
     if (item.module === 'hotel' && !enabledModules.hotel) return false;
     if (item.module === 'cafe' && !enabledModules.cafe) return false;
-    // If permission check is active
+    if (item.featureKey && enabledFeatures && enabledFeatures[item.featureKey] === false) {
+      return false;
+    }
     if (item.requiredPermission && userPermissions) {
       return userPermissions.includes(item.requiredPermission);
     }
@@ -54,16 +61,23 @@ export function Sidebar({
       >
         {/* Brand Header */}
         <div className="h-16 flex items-center justify-between px-6 border-b border-slate-100">
-          <Link href="/dashboard" className="flex items-center gap-2.5">
+          <Link href="/dashboard" className="flex items-center gap-2.5 min-w-0">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src="/logo.svg"
-              alt="RMS Logo"
-              className="w-8 h-8 rounded-lg shadow-sm border border-slate-200"
+              src={branding?.logoUrl || '/logo.svg'}
+              alt={`${businessName} Logo`}
+              className="w-8 h-8 rounded-lg shadow-sm border border-slate-200 object-cover shrink-0"
             />
-            <div className="flex flex-col">
-              <span className="font-bold text-slate-900 leading-tight text-sm">RMS Restaurant</span>
-              <span className="text-[11px] text-slate-500 font-medium">Dine-in · Fast Casual · QSR</span>
+            <div className="flex flex-col min-w-0">
+              <span className="font-bold text-slate-900 leading-tight text-sm truncate">
+                {businessName}
+              </span>
+              <span
+                className="text-[11px] font-medium truncate"
+                style={{ color: accentColor }}
+              >
+                {branding?.tagline || 'Dine-in · QSR · Kitchen'}
+              </span>
             </div>
           </Link>
           <button

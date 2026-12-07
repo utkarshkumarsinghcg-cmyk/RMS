@@ -97,8 +97,16 @@ export default function LoginPage() {
         Sign In
       </Button>
 
-      <div className="pt-2 text-center text-xs text-slate-400">
-        Seeded Demo Owner: <code className="bg-slate-100 px-1 py-0.5 rounded text-slate-700">owner@rms.dev</code>
+      <div className="pt-3 border-t border-slate-100 text-center space-y-2">
+        <p className="text-xs text-slate-600">
+          Setting up a new restaurant, café, or cloud kitchen?{' '}
+          <Link href="/register" className="font-bold text-brand-600 hover:text-brand-700">
+            Create Your Restaurant Account
+          </Link>
+        </p>
+        <p className="text-[11px] text-slate-400">
+          Seeded Demo Owner: <code className="bg-slate-100 px-1 py-0.5 rounded text-slate-700">owner@rms.dev</code>
+        </p>
       </div>
     </form>
   );

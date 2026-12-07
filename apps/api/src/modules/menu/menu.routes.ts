@@ -84,5 +84,11 @@ router.patch(
   validateBody(updateAvailabilitySchema),
   MenuController.toggleAvailability
 );
+router.delete(
+  '/items/:id',
+  requirePermission(Permissions.MENU_MANAGE),
+  validateParams(idParamSchema),
+  MenuController.deleteItem
+);
 
 export { router as menuRouter };

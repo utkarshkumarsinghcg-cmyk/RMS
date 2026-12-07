@@ -17,11 +17,13 @@ import {
   useUpdateTableStatusMutation,
 } from '../../../src/hooks/useRestaurantQueries';
 import { useCart } from '../../../src/context/CartContext';
+import { useAuth } from '../../../src/context/AuthContext';
 
 export default function TableDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const { setActiveTable } = useCart();
+  const { formatMoney } = useAuth();
 
   const { data: table, isLoading: isTableLoading, refetch: refetchTable } = useTableDetailQuery(id || null);
   const { data: orders, isLoading: isOrdersLoading, refetch: refetchOrders } = useTableOrdersQuery(id || null);
@@ -153,7 +155,7 @@ export default function TableDetailScreen() {
                   {activeOrder.status?.toUpperCase() || 'PLACED'}
                 </Text>
                 <Text style={styles.orderTotal}>
-                  ₹{((activeOrder.grandTotal || 0) / 100).toFixed(2)}
+                  {formatMoney(activeOrder.grandTotal || 0)}
                 </Text>
               </View>
 
@@ -174,7 +176,7 @@ export default function TableDetailScreen() {
                       </View>
                     </View>
                     <Text style={styles.itemPrice}>
-                      ₹{(((it.priceInPaise ?? it.priceSnapshot ?? 0) * it.quantity) / 100).toFixed(2)}
+                      {formatMoney((it.priceInPaise ?? it.priceSnapshot ?? 0) * it.quantity)}
                     </Text>
                   </View>
                 ))}

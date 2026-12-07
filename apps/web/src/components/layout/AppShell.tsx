@@ -42,7 +42,9 @@ export function AppShell({ children }: AppShellProps) {
         isOpen={isSidebarOpen}
         onClose={() => setIsSidebarOpen(false)}
         userPermissions={scope.permissions}
-        enabledModules={business?.modules || { restaurant: true, hotel: false, cafe: true }}
+        enabledModules={business?.modules || { restaurant: true, hotel: false, cafe: false }}
+        enabledFeatures={business?.features}
+        branding={business?.branding}
         businessName={business?.name}
       />
 

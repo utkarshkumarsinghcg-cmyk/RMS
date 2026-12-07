@@ -12,10 +12,12 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { useCart } from '../../../src/context/CartContext';
+import { useAuth } from '../../../src/context/AuthContext';
 import { useCreateOrderMutation } from '../../../src/hooks/useRestaurantQueries';
 
 export default function OrderReviewScreen() {
   const router = useRouter();
+  const { formatMoney } = useAuth();
   const {
     activeTableId,
     activeTableNumber,
@@ -160,7 +162,7 @@ export default function OrderReviewScreen() {
                     <Text key={mIdx} style={styles.itemModifier}>
                       + {m.optionName}{' '}
                       {m.priceInPaise > 0
-                        ? `(₹${(m.priceInPaise / 100).toFixed(2)})`
+                        ? `(${formatMoney(m.priceInPaise)})`
                         : ''}
                     </Text>
                   ))}
@@ -168,7 +170,7 @@ export default function OrderReviewScreen() {
                     <Text style={styles.itemNotes}>Note: {it.notes}</Text>
                   ) : null}
                   <Text style={styles.itemLineTotal}>
-                    ₹{(it.lineTotalInPaise / 100).toFixed(2)}
+                    {formatMoney(it.lineTotalInPaise)}
                   </Text>
                 </View>
 
@@ -221,7 +223,7 @@ export default function OrderReviewScreen() {
           <View style={styles.pricingRow}>
             <Text style={styles.pricingLabel}>Estimated Items Subtotal</Text>
             <Text style={styles.pricingValue}>
-              ₹{(subtotalInPaise / 100).toFixed(2)}
+              {formatMoney(subtotalInPaise)}
             </Text>
           </View>
           <Text style={styles.serverAuthorityNote}>

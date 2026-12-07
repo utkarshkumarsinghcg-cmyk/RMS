@@ -18,10 +18,26 @@ export interface MobileMeResponse {
   business: {
     id: string;
     name: string;
+    usageType?: string;
     currency: string;
     timezone: string;
     taxSettings?: any;
     modules?: any;
+    branding?: {
+      tagline?: string;
+      logoUrl?: string;
+      primaryColor?: string;
+      receiptFooter?: string;
+    };
+    features?: {
+      dineIn?: boolean;
+      qsr?: boolean;
+      qrOrdering?: boolean;
+      kitchenDisplay?: boolean;
+      reservations?: boolean;
+      reports?: boolean;
+    };
+    kitchenStations?: { id: string; label: string }[];
   } | null;
   branches: {
     id: string;

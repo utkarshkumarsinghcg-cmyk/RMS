@@ -18,7 +18,7 @@ import { OrderStatus } from '@rms/constants';
 
 export default function OrderHistoryScreen() {
   const router = useRouter();
-  const { activeBranch } = useAuth();
+  const { activeBranch, formatMoney } = useAuth();
 
   const [statusFilter, setStatusFilter] = useState<'ALL' | 'ACTIVE' | 'SERVED' | 'CLOSED'>('ALL');
   const [searchQuery, setSearchQuery] = useState('');
@@ -166,7 +166,7 @@ export default function OrderHistoryScreen() {
             ) : (
               filteredOrders.map((order: any) => {
                 const badge = getStatusBadge(order.status);
-                const grandTotal = (order.grandTotal || 0) / 100;
+                const grandTotalPaise = order.grandTotal || 0;
                 const itemsCount = order.items?.reduce((sum: number, it: any) => sum + (it.quantity || 1), 0) || 0;
                 const itemsSummary = order.items
                   ?.map((it: any) => `${it.quantity}x ${it.nameSnapshot || it.name}`)
@@ -209,7 +209,7 @@ export default function OrderHistoryScreen() {
                     <View style={styles.cardFooter}>
                       <View>
                         <Text style={styles.totalLabel}>Grand Total ({itemsCount} items)</Text>
-                        <Text style={styles.totalAmount}>₹{grandTotal.toFixed(2)}</Text>
+                        <Text style={styles.totalAmount}>{formatMoney(grandTotalPaise)}</Text>
                       </View>
 
                       <View style={styles.cardActionBtns}>

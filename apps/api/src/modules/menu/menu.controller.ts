@@ -101,6 +101,15 @@ export class MenuController {
     }
   }
 
+  public static async deleteItem(req: Request, res: Response<ApiResponse>, next: NextFunction) {
+    try {
+      const result = await MenuService.deleteMenuItem(req.params.id as string, req.authScope!);
+      res.status(200).json({ success: true, data: result });
+    } catch (err) {
+      next(err);
+    }
+  }
+
   public static async getSignedUploadUrl(req: Request, res: Response<ApiResponse>, next: NextFunction) {
     try {
       const fileName = (req.query.fileName as string) || 'menu-item.jpg';

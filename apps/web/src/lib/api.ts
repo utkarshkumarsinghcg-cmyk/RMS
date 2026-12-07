@@ -1,6 +1,22 @@
-import { formatPaise } from '@rms/constants';
+import { formatPaise as baseFormatPaise } from '@rms/constants';
 
-export { formatPaise };
+let activeCurrencyCode = 'INR';
+
+export function setDefaultCurrency(currency?: string) {
+  if (currency && currency.trim()) {
+    activeCurrencyCode = currency.trim().toUpperCase();
+  }
+}
+
+export function formatPaise(
+  paise: number,
+  options?: { showZeroDecimals?: boolean; currency?: string }
+): string {
+  return baseFormatPaise(paise, {
+    ...options,
+    currency: options?.currency || activeCurrencyCode,
+  });
+}
 
 export class ApiClientError extends Error {
   public readonly status: number;

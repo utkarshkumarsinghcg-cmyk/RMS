@@ -7,9 +7,10 @@ import { Table, Column } from '@/components/ui/Table';
 import { Modal } from '@/components/ui/Modal';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { useToast } from '@/components/ui/Toast';
-import { apiFetch, formatPaise } from '@/lib/api';
+import { apiFetch } from '@/lib/api';
 import { useAuth } from '@/context/AuthContext';
-import { Plus, Search, CheckCircle2, XCircle, RefreshCw } from 'lucide-react';
+import { DefaultKitchenStations } from '@rms/constants';
+import { Plus, Search, CheckCircle2, XCircle, RefreshCw, Edit2, Trash2 } from 'lucide-react';
 
 interface MenuItemRow {
   id: string;
@@ -20,7 +21,13 @@ interface MenuItemRow {
   priceInPaise: number;
   taxCategory: 'standard' | 'exempt' | 'special';
   station?: string;
+  isVeg?: boolean;
+  prepTimeMinutes?: number;
+  calories?: number;
+  isPopular?: boolean;
+  imageUrl?: string;
   isAvailable: boolean;
+  modifierGroupIds?: string[];
 }
 
 interface CategoryRow {
@@ -39,9 +46,19 @@ interface ModifierGroupRow {
   options: { id?: string; name: string; priceInPaise: number; isAvailable?: boolean }[];
 }
 
+interface ModifierOptionDraft {
+  name: string;
+  priceMajor: string;
+}
+
 export default function MenuPage() {
-  const { activeBranch } = useAuth();
+  const { activeBranch, business, formatMoney } = useAuth();
   const { toast } = useToast();
+
+  const stations =
+    business?.kitchenStations && business.kitchenStations.length > 0
+      ? business.kitchenStations
+      : [...DefaultKitchenStations];
 
   const [activeTab, setActiveTab] = useState<'items' | 'categories' | 'modifiers'>('items');
   const [items, setItems] = useState<MenuItemRow[]>([]);
@@ -51,22 +68,35 @@ export default function MenuPage() {
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-
-  const [isItemModalOpen, setIsItemModalOpen] = useState(false);
-  const [itemName, setItemName] = useState('');
-  const [itemCategoryId, setItemCategoryId] = useState('');
-  const [itemPriceRupees, setItemPriceRupees] = useState('');
-  const [itemTaxCategory, setItemTaxCategory] = useState<'standard' | 'exempt' | 'special'>('standard');
-  const [itemStation, setItemStation] = useState('kitchen');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const [isCatModalOpen, setIsCatModalOpen] = useState(false);
-  const [catName, setCatName] = useState('');
+  // Item Modal state (Create & Edit)
+  const [isItemModalOpen, setIsItemModalOpen] = useState(false);
+  const [editingItem, setEditingItem] = useState<MenuItemRow | null>(null);
+  const [itemName, setItemName] = useState('');
+  const [itemDescription, setItemDescription] = useState('');
+  const [itemCategoryId, setItemCategoryId] = useState('');
+  const [itemPriceMajor, setItemPriceMajor] = useState('');
+  const [itemTaxCategory, setItemTaxCategory] = useState<'standard' | 'exempt' | 'special'>('standard');
+  const [itemStation, setItemStation] = useState(stations[0]?.id || 'kitchen');
+  const [itemIsVeg, setItemIsVeg] = useState(true);
+  const [itemPrepTime, setItemPrepTime] = useState('15');
+  const [itemImageUrl, setItemImageUrl] = useState('');
+  const [itemIsPopular, setItemIsPopular] = useState(false);
+  const [itemModifierGroupIds, setItemModifierGroupIds] = useState<string[]>([]);
 
+  // Category Modal state (Create & Edit)
+  const [isCatModalOpen, setIsCatModalOpen] = useState(false);
+  const [editingCat, setEditingCat] = useState<CategoryRow | null>(null);
+  const [catName, setCatName] = useState('');
+  const [catSortOrder, setCatSortOrder] = useState('0');
+
+  // Modifier Modal state (Create & Edit)
   const [isModModalOpen, setIsModModalOpen] = useState(false);
+  const [editingMod, setEditingMod] = useState<ModifierGroupRow | null>(null);
   const [modName, setModName] = useState('');
-  const [modOptionName, setModOptionName] = useState('');
-  const [modOptionPriceRupees, setModOptionPriceRupees] = useState('0');
+  const [modSelectionType, setModSelectionType] = useState<'single' | 'multiple'>('multiple');
+  const [modOptions, setModOptions] = useState<ModifierOptionDraft[]>([{ name: '', priceMajor: '0' }]);
 
   const loadCatalog = useCallback(async () => {
     setIsLoading(true);
@@ -93,6 +123,38 @@ export default function MenuPage() {
     loadCatalog();
   }, [loadCatalog]);
 
+  const openCreateItem = () => {
+    setEditingItem(null);
+    setItemName('');
+    setItemDescription('');
+    setItemCategoryId(categories[0]?.id || '');
+    setItemPriceMajor('');
+    setItemTaxCategory('standard');
+    setItemStation(stations[0]?.id || 'kitchen');
+    setItemIsVeg(true);
+    setItemPrepTime('15');
+    setItemImageUrl('');
+    setItemIsPopular(false);
+    setItemModifierGroupIds([]);
+    setIsItemModalOpen(true);
+  };
+
+  const openEditItem = (row: MenuItemRow) => {
+    setEditingItem(row);
+    setItemName(row.name);
+    setItemDescription(row.description || '');
+    setItemCategoryId(row.categoryId);
+    setItemPriceMajor((row.priceInPaise / 100).toFixed(2));
+    setItemTaxCategory(row.taxCategory || 'standard');
+    setItemStation(row.station || stations[0]?.id || 'kitchen');
+    setItemIsVeg(row.isVeg !== false);
+    setItemPrepTime(String(row.prepTimeMinutes ?? 15));
+    setItemImageUrl(row.imageUrl || '');
+    setItemIsPopular(Boolean(row.isPopular));
+    setItemModifierGroupIds(row.modifierGroupIds || []);
+    setIsItemModalOpen(true);
+  };
+
   const toggleAvailability = async (item: MenuItemRow) => {
     try {
       const updated = await apiFetch<{ isAvailable: boolean }>(`/menu/items/${item.id}/availability`, {
@@ -105,92 +167,195 @@ export default function MenuPage() {
       toast({
         type: 'success',
         title: updated.isAvailable ? 'Item Back in Stock' : 'Item Marked 86 (Out of Stock)',
-        message: `${item.name} availability updated across POS & KDS.`,
+        message: `${item.name} availability updated across POS, QR & KDS.`,
       });
     } catch (err: any) {
       toast({ type: 'error', title: 'Update Failed', message: err?.message || 'Unable to update stock' });
     }
   };
 
-  const handleCreateItem = async (e: React.FormEvent) => {
+  const handleSaveItem = async (e: React.FormEvent) => {
     e.preventDefault();
-    const priceInPaise = Math.round(Number(itemPriceRupees) * 100);
+    const priceInPaise = Math.round(Number(itemPriceMajor) * 100);
     if (!Number.isFinite(priceInPaise) || priceInPaise < 0) {
-      toast({ type: 'error', title: 'Invalid Price', message: 'Enter a valid price in INR.' });
+      toast({ type: 'error', title: 'Invalid Price', message: 'Enter a valid non-negative price.' });
       return;
     }
 
     setIsSubmitting(true);
     try {
-      await apiFetch('/menu/items', {
-        method: 'POST',
-        body: JSON.stringify({
-          categoryId: itemCategoryId,
-          name: itemName.trim(),
-          priceInPaise,
-          taxCategory: itemTaxCategory,
-          station: itemStation,
-          isAvailable: true,
-        }),
-      });
+      const payload = {
+        categoryId: itemCategoryId,
+        name: itemName.trim(),
+        description: itemDescription.trim() || undefined,
+        priceInPaise,
+        taxCategory: itemTaxCategory,
+        station: itemStation,
+        isVeg: itemIsVeg,
+        prepTimeMinutes: Math.max(1, Number(itemPrepTime) || 15),
+        isPopular: itemIsPopular,
+        imageUrl: itemImageUrl.trim(),
+        modifierGroupIds: itemModifierGroupIds,
+      };
+
+      if (editingItem) {
+        await apiFetch(`/menu/items/${editingItem.id}`, {
+          method: 'PATCH',
+          body: JSON.stringify(payload),
+        });
+        toast({ type: 'success', title: 'Menu Item Updated', message: `${itemName} changes saved.` });
+      } else {
+        await apiFetch('/menu/items', {
+          method: 'POST',
+          body: JSON.stringify({ ...payload, isAvailable: true }),
+        });
+        toast({ type: 'success', title: 'Menu Item Created', message: `${itemName} added to catalog.` });
+      }
+
       setIsItemModalOpen(false);
-      setItemName('');
-      setItemPriceRupees('');
       await loadCatalog();
-      toast({ type: 'success', title: 'Menu Item Created', message: `${itemName} added to catalog.` });
     } catch (err: any) {
-      toast({ type: 'error', title: 'Create Failed', message: err?.message || 'Unable to create menu item' });
+      toast({ type: 'error', title: 'Save Failed', message: err?.message || 'Unable to save menu item' });
     } finally {
       setIsSubmitting(false);
     }
   };
 
-  const handleCreateCategory = async (e: React.FormEvent) => {
+  const handleDeleteItem = async (row: MenuItemRow) => {
+    try {
+      await apiFetch(`/menu/items/${row.id}`, { method: 'DELETE' });
+      setItems((prev) => prev.filter((i) => i.id !== row.id));
+      toast({ type: 'success', title: 'Menu Item Deleted', message: `${row.name} removed.` });
+    } catch (err: any) {
+      toast({ type: 'error', title: 'Delete Failed', message: err?.message || 'Unable to delete item' });
+    }
+  };
+
+  const openCreateCategory = () => {
+    setEditingCat(null);
+    setCatName('');
+    setCatSortOrder(String(categories.length + 1));
+    setIsCatModalOpen(true);
+  };
+
+  const openEditCategory = (cat: CategoryRow) => {
+    setEditingCat(cat);
+    setCatName(cat.name);
+    setCatSortOrder(String(cat.sortOrder ?? 0));
+    setIsCatModalOpen(true);
+  };
+
+  const handleSaveCategory = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!catName.trim()) return;
     setIsSubmitting(true);
     try {
-      await apiFetch('/menu/categories', {
-        method: 'POST',
-        body: JSON.stringify({ name: catName.trim(), sortOrder: categories.length + 1 }),
-      });
+      const payload = { name: catName.trim(), sortOrder: Number(catSortOrder) || 0 };
+      if (editingCat) {
+        await apiFetch(`/menu/categories/${editingCat.id}`, {
+          method: 'PATCH',
+          body: JSON.stringify(payload),
+        });
+        toast({ type: 'success', title: 'Category Updated', message: `${catName} saved.` });
+      } else {
+        await apiFetch('/menu/categories', {
+          method: 'POST',
+          body: JSON.stringify(payload),
+        });
+        toast({ type: 'success', title: 'Category Created', message: `${catName} added.` });
+      }
       setIsCatModalOpen(false);
-      setCatName('');
       await loadCatalog();
-      toast({ type: 'success', title: 'Category Created', message: `${catName} added.` });
     } catch (err: any) {
-      toast({ type: 'error', title: 'Create Failed', message: err?.message || 'Unable to create category' });
+      toast({ type: 'error', title: 'Save Failed', message: err?.message || 'Unable to save category' });
     } finally {
       setIsSubmitting(false);
     }
   };
 
-  const handleCreateModifier = async (e: React.FormEvent) => {
+  const handleDeleteCategory = async (cat: CategoryRow) => {
+    try {
+      await apiFetch(`/menu/categories/${cat.id}`, { method: 'DELETE' });
+      setCategories((prev) => prev.filter((c) => c.id !== cat.id));
+      toast({ type: 'success', title: 'Category Removed', message: `${cat.name} deleted.` });
+    } catch (err: any) {
+      toast({ type: 'error', title: 'Delete Failed', message: err?.message || 'Ensure category has no items first' });
+    }
+  };
+
+  const openCreateModifier = () => {
+    setEditingMod(null);
+    setModName('');
+    setModSelectionType('multiple');
+    setModOptions([{ name: '', priceMajor: '0' }]);
+    setIsModModalOpen(true);
+  };
+
+  const openEditModifier = (group: ModifierGroupRow) => {
+    setEditingMod(group);
+    setModName(group.name);
+    setModSelectionType(group.selectionType || 'multiple');
+    setModOptions(
+      (group.options || []).map((opt) => ({
+        name: opt.name,
+        priceMajor: (opt.priceInPaise / 100).toFixed(2),
+      }))
+    );
+    setIsModModalOpen(true);
+  };
+
+  const handleSaveModifier = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!modName.trim() || !modOptionName.trim()) return;
-    const priceInPaise = Math.round(Number(modOptionPriceRupees || '0') * 100);
+    const cleanedOptions = modOptions
+      .filter((o) => o.name.trim())
+      .map((o) => ({
+        name: o.name.trim(),
+        priceInPaise: Math.max(0, Math.round(Number(o.priceMajor || '0') * 100)),
+        isAvailable: true,
+      }));
+    if (!modName.trim() || cleanedOptions.length === 0) {
+      toast({ type: 'error', title: 'Validation Error', message: 'Enter group name and at least one option.' });
+      return;
+    }
+
     setIsSubmitting(true);
     try {
-      await apiFetch('/modifiers', {
-        method: 'POST',
-        body: JSON.stringify({
-          name: modName.trim(),
-          selectionType: 'multiple',
-          minSelections: 0,
-          maxSelections: 3,
-          options: [{ name: modOptionName.trim(), priceInPaise, isAvailable: true }],
-        }),
-      });
+      const payload = {
+        name: modName.trim(),
+        selectionType: modSelectionType,
+        minSelections: modSelectionType === 'single' ? 1 : 0,
+        maxSelections: modSelectionType === 'single' ? 1 : cleanedOptions.length,
+        options: cleanedOptions,
+      };
+      if (editingMod) {
+        await apiFetch(`/modifiers/${editingMod.id}`, {
+          method: 'PATCH',
+          body: JSON.stringify(payload),
+        });
+        toast({ type: 'success', title: 'Modifier Group Updated', message: `${modName} updated.` });
+      } else {
+        await apiFetch('/modifiers', {
+          method: 'POST',
+          body: JSON.stringify(payload),
+        });
+        toast({ type: 'success', title: 'Modifier Group Created', message: `${modName} saved.` });
+      }
       setIsModModalOpen(false);
-      setModName('');
-      setModOptionName('');
-      setModOptionPriceRupees('0');
       await loadCatalog();
-      toast({ type: 'success', title: 'Modifier Group Created', message: `${modName} saved.` });
     } catch (err: any) {
-      toast({ type: 'error', title: 'Create Failed', message: err?.message || 'Unable to create modifier group' });
+      toast({ type: 'error', title: 'Save Failed', message: err?.message || 'Unable to save modifier group' });
     } finally {
       setIsSubmitting(false);
+    }
+  };
+
+  const handleDeleteModifier = async (group: ModifierGroupRow) => {
+    try {
+      await apiFetch(`/modifiers/${group.id}`, { method: 'DELETE' });
+      setModifierGroups((prev) => prev.filter((g) => g.id !== group.id));
+      toast({ type: 'success', title: 'Modifier Deleted', message: `${group.name} deleted.` });
+    } catch (err: any) {
+      toast({ type: 'error', title: 'Delete Failed', message: err?.message || 'Unable to delete modifier group' });
     }
   };
 
@@ -205,10 +370,26 @@ export default function MenuPage() {
       key: 'name',
       header: 'Dish Name',
       render: (row) => (
-        <div>
-          <div className="font-semibold text-slate-900">{row.name}</div>
-          <div className="text-xs text-slate-500 capitalize">
-            {row.categoryName} · {row.station || 'kitchen'}
+        <div className="flex items-start gap-2.5">
+          <span
+            className={`mt-1 w-2.5 h-2.5 rounded-full shrink-0 ${
+              row.isVeg !== false ? 'bg-emerald-500' : 'bg-rose-500'
+            }`}
+            title={row.isVeg !== false ? 'Vegetarian' : 'Non-Vegetarian'}
+          />
+          <div>
+            <div className="font-semibold text-slate-900">
+              {row.name}
+              {row.isPopular && (
+                <span className="ml-2 text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-100 text-amber-800">
+                  Popular
+                </span>
+              )}
+            </div>
+            <div className="text-xs text-slate-500 capitalize">
+              {row.categoryName} · {stations.find((s) => s.id === row.station)?.label || row.station || 'kitchen'} ·{' '}
+              {row.prepTimeMinutes ?? 15}m
+            </div>
           </div>
         </div>
       ),
@@ -216,7 +397,7 @@ export default function MenuPage() {
     {
       key: 'priceInPaise',
       header: 'Price',
-      render: (row) => <span className="font-bold text-slate-900">{formatPaise(row.priceInPaise)}</span>,
+      render: (row) => <span className="font-bold text-slate-900">{formatMoney(row.priceInPaise)}</span>,
     },
     {
       key: 'taxCategory',
@@ -241,6 +422,27 @@ export default function MenuPage() {
         </button>
       ),
     },
+    {
+      key: 'id',
+      header: 'Actions',
+      className: 'text-right',
+      render: (row) => (
+        <div className="inline-flex items-center gap-1.5">
+          <Button variant="outline" size="sm" onClick={() => openEditItem(row)} title="Edit item">
+            <Edit2 className="w-3.5 h-3.5" />
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => handleDeleteItem(row)}
+            className="text-rose-600 border-rose-200 hover:bg-rose-50"
+            title="Delete item"
+          >
+            <Trash2 className="w-3.5 h-3.5" />
+          </Button>
+        </div>
+      ),
+    },
   ];
 
   return (
@@ -249,7 +451,7 @@ export default function MenuPage() {
         <div>
           <h1 className="text-2xl font-bold text-slate-900">Menu Catalog &amp; Modifiers</h1>
           <p className="text-sm text-slate-500">
-            Integer-paise pricing, kitchen station routing, categories &amp; live 86 toggles.
+            Create your categories, dishes, add-on modifiers, prep stations &amp; live 86 toggles.
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -258,19 +460,19 @@ export default function MenuPage() {
             Refresh
           </Button>
           {activeTab === 'items' && (
-            <Button variant="primary" onClick={() => setIsItemModalOpen(true)}>
+            <Button variant="primary" onClick={openCreateItem}>
               <Plus className="w-4 h-4 mr-1.5" />
               Add Menu Item
             </Button>
           )}
           {activeTab === 'categories' && (
-            <Button variant="primary" onClick={() => setIsCatModalOpen(true)}>
+            <Button variant="primary" onClick={openCreateCategory}>
               <Plus className="w-4 h-4 mr-1.5" />
               Add Category
             </Button>
           )}
           {activeTab === 'modifiers' && (
-            <Button variant="primary" onClick={() => setIsModModalOpen(true)}>
+            <Button variant="primary" onClick={openCreateModifier}>
               <Plus className="w-4 h-4 mr-1.5" />
               Add Modifier Group
             </Button>
@@ -343,7 +545,7 @@ export default function MenuPage() {
             data={filteredItems}
             isLoading={isLoading}
             emptyTitle="No menu items found"
-            emptyDescription="Create categories first, then add your menu dishes."
+            emptyDescription="Create categories first, then add your restaurant's dishes."
           />
         </>
       )}
@@ -351,9 +553,24 @@ export default function MenuPage() {
       {!error && activeTab === 'categories' && (
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
           {categories.map((cat) => (
-            <div key={cat.id} className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
-              <div className="font-bold text-slate-900">{cat.name}</div>
-              <div className="text-xs text-slate-500 mt-1">Sort Order: {cat.sortOrder}</div>
+            <div key={cat.id} className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs flex items-center justify-between gap-2">
+              <div>
+                <div className="font-bold text-slate-900">{cat.name}</div>
+                <div className="text-xs text-slate-500 mt-1">Sort Order: {cat.sortOrder}</div>
+              </div>
+              <div className="flex items-center gap-1">
+                <Button variant="outline" size="sm" onClick={() => openEditCategory(cat)}>
+                  <Edit2 className="w-3.5 h-3.5" />
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => handleDeleteCategory(cat)}
+                  className="text-rose-600 border-rose-200 hover:bg-rose-50"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                </Button>
+              </div>
             </div>
           ))}
         </div>
@@ -362,12 +579,27 @@ export default function MenuPage() {
       {!error && activeTab === 'modifiers' && (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {modifierGroups.map((group) => (
-            <div key={group.id} className="bg-white p-5 rounded-xl border border-slate-200 shadow-xs space-y-2">
-              <div className="flex items-center justify-between">
-                <h3 className="font-bold text-slate-900">{group.name}</h3>
-                <span className="text-xs px-2 py-0.5 rounded bg-slate-100 text-slate-700 uppercase">
-                  {group.selectionType} ({group.minSelections}–{group.maxSelections})
-                </span>
+            <div key={group.id} className="bg-white p-5 rounded-xl border border-slate-200 shadow-xs space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <h3 className="font-bold text-slate-900">{group.name}</h3>
+                  <span className="text-[11px] text-slate-500 uppercase">
+                    {group.selectionType} ({group.minSelections}–{group.maxSelections})
+                  </span>
+                </div>
+                <div className="flex items-center gap-1">
+                  <Button variant="outline" size="sm" onClick={() => openEditModifier(group)}>
+                    <Edit2 className="w-3.5 h-3.5" />
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => handleDeleteModifier(group)}
+                    className="text-rose-600 border-rose-200 hover:bg-rose-50"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </Button>
+                </div>
               </div>
               <div className="flex flex-wrap gap-2">
                 {group.options.map((opt, idx) => (
@@ -375,7 +607,7 @@ export default function MenuPage() {
                     key={opt.id || idx}
                     className="text-xs bg-slate-50 border border-slate-200 px-2.5 py-1 rounded-lg font-medium"
                   >
-                    {opt.name} · {formatPaise(opt.priceInPaise)}
+                    {opt.name} · {formatMoney(opt.priceInPaise)}
                   </span>
                 ))}
               </div>
@@ -384,14 +616,19 @@ export default function MenuPage() {
         </div>
       )}
 
-      {/* Add Item Modal */}
-      <Modal isOpen={isItemModalOpen} onClose={() => setIsItemModalOpen(false)} title="Add Menu Item">
-        <form onSubmit={handleCreateItem} className="space-y-4">
+      {/* Add / Edit Item Modal */}
+      <Modal
+        isOpen={isItemModalOpen}
+        onClose={() => setIsItemModalOpen(false)}
+        title={editingItem ? `Edit Dish: ${editingItem.name}` : 'Add Menu Item'}
+      >
+        <form onSubmit={handleSaveItem} className="space-y-3.5 max-h-[75vh] overflow-y-auto pr-1">
+          <Input label="Dish Name" value={itemName} onChange={(e) => setItemName(e.target.value)} required />
           <Input
-            label="Dish Name"
-            value={itemName}
-            onChange={(e) => setItemName(e.target.value)}
-            required
+            label="Description (shown on QR & Customer Menu)"
+            placeholder="Ingredients, taste notes, portion size..."
+            value={itemDescription}
+            onChange={(e) => setItemDescription(e.target.value)}
           />
           <div>
             <label className="block text-sm font-medium text-slate-700 mb-1">Category</label>
@@ -410,61 +647,138 @@ export default function MenuPage() {
           </div>
           <div className="grid grid-cols-2 gap-3">
             <Input
-              label="Price (₹)"
+              label={`Price (${business?.currency || 'INR'})`}
               type="number"
               step="0.01"
               min="0"
-              value={itemPriceRupees}
-              onChange={(e) => setItemPriceRupees(e.target.value)}
+              value={itemPriceMajor}
+              onChange={(e) => setItemPriceMajor(e.target.value)}
               required
             />
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">Station</label>
+              <label className="block text-sm font-medium text-slate-700 mb-1">Preparation Station</label>
               <select
                 value={itemStation}
                 onChange={(e) => setItemStation(e.target.value)}
                 className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500"
               >
-                <option value="kitchen">Main Kitchen</option>
-                <option value="bar">Bar &amp; Drinks</option>
-                <option value="grill">Grill</option>
-                <option value="bakery">Bakery</option>
-                <option value="beverage">Beverage</option>
+                {stations.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.label}
+                  </option>
+                ))}
               </select>
             </div>
           </div>
-          <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">Tax Category</label>
-            <select
-              value={itemTaxCategory}
-              onChange={(e) => setItemTaxCategory(e.target.value as any)}
-              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500"
-            >
-              <option value="standard">Standard (5% GST)</option>
-              <option value="exempt">Exempt (0%)</option>
-              <option value="special">Special</option>
-            </select>
+          <div className="grid grid-cols-3 gap-3">
+            <div>
+              <label className="block text-sm font-medium text-slate-700 mb-1">Tax</label>
+              <select
+                value={itemTaxCategory}
+                onChange={(e) => setItemTaxCategory(e.target.value as any)}
+                className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs text-slate-900"
+              >
+                <option value="standard">Standard</option>
+                <option value="exempt">Exempt</option>
+                <option value="special">Special</option>
+              </select>
+            </div>
+            <Input
+              label="Prep Time (m)"
+              type="number"
+              min="1"
+              max="180"
+              value={itemPrepTime}
+              onChange={(e) => setItemPrepTime(e.target.value)}
+            />
+            <div>
+              <label className="block text-sm font-medium text-slate-700 mb-1">Dietary</label>
+              <select
+                value={itemIsVeg ? 'veg' : 'non_veg'}
+                onChange={(e) => setItemIsVeg(e.target.value === 'veg')}
+                className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs text-slate-900"
+              >
+                <option value="veg">Veg</option>
+                <option value="non_veg">Non-Veg</option>
+              </select>
+            </div>
           </div>
+
+          <Input
+            label="Photo URL (optional)"
+            placeholder="https://images.unsplash.com/..."
+            value={itemImageUrl}
+            onChange={(e) => setItemImageUrl(e.target.value)}
+          />
+
+          <label className="flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={itemIsPopular}
+              onChange={(e) => setItemIsPopular(e.target.checked)}
+              className="rounded border-slate-300 text-brand-600"
+            />
+            Highlight as Bestseller / Popular on QR Menu
+          </label>
+
+          {modifierGroups.length > 0 && (
+            <div className="pt-2 border-t border-slate-100">
+              <div className="text-xs font-bold text-slate-700 mb-1.5">Attach Modifier Groups</div>
+              <div className="grid grid-cols-2 gap-2">
+                {modifierGroups.map((g) => {
+                  const checked = itemModifierGroupIds.includes(g.id);
+                  return (
+                    <label
+                      key={g.id}
+                      className="flex items-center gap-2 text-xs p-2 rounded-lg border border-slate-200 bg-slate-50 cursor-pointer"
+                    >
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        onChange={(e) => {
+                          setItemModifierGroupIds((prev) =>
+                            e.target.checked ? [...prev, g.id] : prev.filter((id) => id !== g.id)
+                          );
+                        }}
+                      />
+                      <span className="truncate font-medium">{g.name}</span>
+                    </label>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
           <div className="flex justify-end gap-2 pt-3 border-t border-slate-100">
             <Button type="button" variant="outline" onClick={() => setIsItemModalOpen(false)}>
               Cancel
             </Button>
             <Button type="submit" isLoading={isSubmitting}>
-              Create Item
+              {editingItem ? 'Save Changes' : 'Create Item'}
             </Button>
           </div>
         </form>
       </Modal>
 
-      {/* Add Category Modal */}
-      <Modal isOpen={isCatModalOpen} onClose={() => setIsCatModalOpen(false)} title="Add Category">
-        <form onSubmit={handleCreateCategory} className="space-y-4">
+      {/* Add / Edit Category Modal */}
+      <Modal
+        isOpen={isCatModalOpen}
+        onClose={() => setIsCatModalOpen(false)}
+        title={editingCat ? 'Edit Category' : 'Add Category'}
+      >
+        <form onSubmit={handleSaveCategory} className="space-y-4">
           <Input
             label="Category Name"
             placeholder="e.g. Desserts, Mocktails"
             value={catName}
             onChange={(e) => setCatName(e.target.value)}
             required
+          />
+          <Input
+            label="Display Sort Order"
+            type="number"
+            value={catSortOrder}
+            onChange={(e) => setCatSortOrder(e.target.value)}
           />
           <div className="flex justify-end gap-2 pt-3 border-t border-slate-100">
             <Button type="button" variant="outline" onClick={() => setIsCatModalOpen(false)}>
@@ -477,20 +791,81 @@ export default function MenuPage() {
         </form>
       </Modal>
 
-      {/* Add Modifier Group Modal */}
-      <Modal isOpen={isModModalOpen} onClose={() => setIsModModalOpen(false)} title="Add Modifier Group">
-        <form onSubmit={handleCreateModifier} className="space-y-4">
-          <Input label="Group Name" placeholder="e.g. Add-ons" value={modName} onChange={(e) => setModName(e.target.value)} required />
-          <div className="grid grid-cols-2 gap-3">
-            <Input label="Option Name" placeholder="e.g. Extra Cheese" value={modOptionName} onChange={(e) => setModOptionName(e.target.value)} required />
-            <Input label="Price (₹)" type="number" step="0.01" min="0" value={modOptionPriceRupees} onChange={(e) => setModOptionPriceRupees(e.target.value)} required />
+      {/* Add / Edit Modifier Group Modal */}
+      <Modal
+        isOpen={isModModalOpen}
+        onClose={() => setIsModModalOpen(false)}
+        title={editingMod ? `Edit Modifier Group: ${editingMod.name}` : 'Add Modifier Group'}
+      >
+        <form onSubmit={handleSaveModifier} className="space-y-4">
+          <Input label="Group Name" placeholder="e.g. Crust Size / Add-ons" value={modName} onChange={(e) => setModName(e.target.value)} required />
+          <div>
+            <label className="block text-sm font-medium text-slate-700 mb-1">Selection Type</label>
+            <select
+              value={modSelectionType}
+              onChange={(e) => setModSelectionType(e.target.value as 'single' | 'multiple')}
+              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900"
+            >
+              <option value="single">Single Choice (Radio)</option>
+              <option value="multiple">Multiple Choices (Checkboxes)</option>
+            </select>
           </div>
+
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-bold text-slate-700">Options</span>
+              <button
+                type="button"
+                onClick={() => setModOptions((prev) => [...prev, { name: '', priceMajor: '0' }])}
+                className="text-xs font-bold text-brand-600 hover:text-brand-700"
+              >
+                + Add Option
+              </button>
+            </div>
+            {modOptions.map((opt, idx) => (
+              <div key={idx} className="flex items-center gap-2">
+                <Input
+                  placeholder="Option name (e.g. Extra Cheese)"
+                  value={opt.name}
+                  onChange={(e) =>
+                    setModOptions((prev) => prev.map((r, i) => (i === idx ? { ...r, name: e.target.value } : r)))
+                  }
+                  required
+                />
+                <div className="w-28 shrink-0">
+                  <Input
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    placeholder="Price"
+                    value={opt.priceMajor}
+                    onChange={(e) =>
+                      setModOptions((prev) =>
+                        prev.map((r, i) => (i === idx ? { ...r, priceMajor: e.target.value } : r))
+                      )
+                    }
+                    required
+                  />
+                </div>
+                {modOptions.length > 1 && (
+                  <button
+                    type="button"
+                    onClick={() => setModOptions((prev) => prev.filter((_, i) => i !== idx))}
+                    className="p-2 text-rose-500 hover:bg-rose-50 rounded-lg"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                )}
+              </div>
+            ))}
+          </div>
+
           <div className="flex justify-end gap-2 pt-3 border-t border-slate-100">
             <Button type="button" variant="outline" onClick={() => setIsModModalOpen(false)}>
               Cancel
             </Button>
             <Button type="submit" isLoading={isSubmitting}>
-              Save Modifier
+              Save Modifier Group
             </Button>
           </div>
         </form>
