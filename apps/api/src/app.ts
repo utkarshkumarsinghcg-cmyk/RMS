@@ -27,6 +27,7 @@ import { Permissions } from '@rms/constants';
 
 export function createApp(): Express {
   const app: Express = express();
+  app.set('trust proxy', 1);
 
   // 1. Security & Body Parsers
   app.use(helmet());

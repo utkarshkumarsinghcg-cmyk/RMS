@@ -1,0 +1,50 @@
+{
+  "module": "Public QR Dining (No Staff Login Required, Strictly Table/Branch Scoped)",
+  "baseUrl": "http://localhost:5000",
+  "endpoints": [
+    {
+      "name": "Get Table Menu & Restaurant Branding",
+      "method": "GET",
+      "path": "/api/v1/public/table/{{tableId}}",
+      "auth": false
+    },
+    {
+      "name": "Place Live Dine-In Order via QR",
+      "method": "POST",
+      "path": "/api/v1/public/table/{{tableId}}/orders",
+      "auth": false,
+      "headers": {
+        "Idempotency-Key": "qr-ord-sample-001"
+      },
+      "body": {
+        "customerName": "Priya",
+        "customerPhone": "+91 98765 00001",
+        "notes": "Less spicy please",
+        "items": [
+          {
+            "menuItemId": "{{menuItemId}}",
+            "quantity": 1,
+            "modifiers": []
+          }
+        ]
+      }
+    },
+    {
+      "name": "Send Waiter / Bill / Water Service Request",
+      "method": "POST",
+      "path": "/api/v1/public/table/{{tableId}}/service-request",
+      "auth": false,
+      "body": {
+        "type": "water",
+        "label": "Chilled Water",
+        "note": "2 glasses please"
+      }
+    },
+    {
+      "name": "Track Live QR Order Status",
+      "method": "GET",
+      "path": "/api/v1/public/orders/{{orderId}}?branchId={{branchId}}",
+      "auth": false
+    }
+  ]
+}

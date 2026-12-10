@@ -1,0 +1,2557 @@
+{
+  "info": {
+    "_postman_id": "rms-api-v1-collection",
+    "name": "RMS Multi-Tenant Platform API",
+    "description": "Complete Postman v2.1.0 collection covering all 94 REST endpoints of RMS.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{accessToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:5000"
+    },
+    {
+      "key": "accessToken",
+      "value": ""
+    },
+    {
+      "key": "refreshToken",
+      "value": ""
+    },
+    {
+      "key": "branchId",
+      "value": ""
+    },
+    {
+      "key": "membershipId",
+      "value": ""
+    },
+    {
+      "key": "categoryId",
+      "value": ""
+    },
+    {
+      "key": "modifierGroupId",
+      "value": ""
+    },
+    {
+      "key": "modifierOptionId",
+      "value": ""
+    },
+    {
+      "key": "menuItemId",
+      "value": ""
+    },
+    {
+      "key": "tableId",
+      "value": ""
+    },
+    {
+      "key": "orderId",
+      "value": ""
+    },
+    {
+      "key": "kotId",
+      "value": ""
+    },
+    {
+      "key": "invoiceId",
+      "value": ""
+    },
+    {
+      "key": "paymentId",
+      "value": ""
+    },
+    {
+      "key": "roomTypeId",
+      "value": ""
+    },
+    {
+      "key": "roomId",
+      "value": ""
+    },
+    {
+      "key": "guestId",
+      "value": ""
+    },
+    {
+      "key": "reservationId",
+      "value": ""
+    },
+    {
+      "key": "taskId",
+      "value": ""
+    },
+    {
+      "key": "resetToken",
+      "value": ""
+    },
+    {
+      "key": "inviteToken",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Health & Authentication",
+      "item": [
+        {
+          "name": "Health Check (Root)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/health",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "health"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "Health Check (API v1)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/health",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "health"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "Register Restaurant & Owner",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "register"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Aarav Patel\",\n  \"email\": \"owner@spicegarden.test\",\n  \"password\": \"Password123!\",\n  \"phone\": \"+91 98765 43210\",\n  \"businessName\": \"Spice Garden Bistro\",\n  \"tagline\": \"Wood-Fired Kitchen & Craft Drinks\",\n  \"usageType\": \"dine_in\",\n  \"currency\": \"INR\",\n  \"timezone\": \"Asia/Kolkata\",\n  \"branchName\": \"Main Branch\",\n  \"branchAddress\": \"12 High Street, Mumbai\",\n  \"branchPhone\": \"+91 98765 43210\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Staff / Owner Login",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "login"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"owner@rms.dev\",\n  \"password\": \"Password123!\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Logout",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/logout",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "logout"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "Refresh Access Token",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/refresh",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "refresh"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Get Current Authenticated Session",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "me"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Switch Active Branch (Auth Router)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/switch-branch",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "switch-branch"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"branchId\": \"{{branchId}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Forgot Password",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/forgot-password",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "forgot-password"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"owner@rms.dev\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Reset Password",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/reset-password",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "reset-password"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"token\": \"{{resetToken}}\",\n  \"newPassword\": \"NewStrongPassword123!\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Accept Staff Invite",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/accept-invite",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "accept-invite"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"token\": \"{{inviteToken}}\",\n  \"password\": \"StaffPassword123!\",\n  \"name\": \"Sara Connor\",\n  \"phone\": \"+91 98765 11111\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Business Customization & Branches",
+      "item": [
+        {
+          "name": "Get Current Business Profile & Customization",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/businesses/current",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "businesses",
+                "current"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Customize Business (Branding, Modules, Features, Kitchen Stations, Currency & Tax)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/businesses/current",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "businesses",
+                "current"
+              ]
+            },
+            "description": "Required Permission: business.update",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Spice Garden Bistro\",\n  \"usageType\": \"cafe\",\n  \"currency\": \"INR\",\n  \"timezone\": \"Asia/Kolkata\",\n  \"taxSettings\": {\n    \"gstin\": \"27AABCU9603R1ZM\",\n    \"taxRatePercent\": 5,\n    \"serviceChargePercent\": 0\n  },\n  \"modules\": {\n    \"restaurant\": true,\n    \"hotel\": false,\n    \"cafe\": true\n  },\n  \"branding\": {\n    \"tagline\": \"Wood-Fired Kitchen & Espresso Bar\",\n    \"logoUrl\": \"\",\n    \"primaryColor\": \"#4f46e5\",\n    \"receiptFooter\": \"Thank you for dining with us!\"\n  },\n  \"features\": {\n    \"dineIn\": true,\n    \"qsr\": true,\n    \"qrOrdering\": true,\n    \"kitchenDisplay\": true,\n    \"reservations\": false,\n    \"reports\": true\n  },\n  \"kitchenStations\": [\n    {\n      \"id\": \"kitchen\",\n      \"label\": \"Main Kitchen\"\n    },\n    {\n      \"id\": \"bar\",\n      \"label\": \"Bar & Espresso\"\n    },\n    {\n      \"id\": \"tandoor\",\n      \"label\": \"Tandoor & Grill\"\n    }\n  ]\n}"
+            }
+          }
+        },
+        {
+          "name": "List Assigned Branches",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/branches",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "branches"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Create New Branch / Outlet",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/branches",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "branches"
+              ]
+            },
+            "description": "Required Permission: branch.create",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Bandra West Outlet\",\n  \"code\": \"BANDRA\",\n  \"address\": \"14 Chapel Road, Bandra West\",\n  \"phone\": \"+91 98765 22222\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Switch Active Branch",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/branches/switch",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "branches",
+                "switch"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"branchId\": \"{{branchId}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Get Branch by ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/branches/{{branchId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "branches",
+                "{{branchId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Update Branch",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/branches/{{branchId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "branches",
+                "{{branchId}}"
+              ]
+            },
+            "description": "Required Permission: branch.update",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Bandra Flagship\",\n  \"phone\": \"+91 98765 33333\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Staff & Attendance",
+      "item": [
+        {
+          "name": "List Staff Members",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/staff",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "staff"
+              ]
+            },
+            "description": "Required Permission: staff.view"
+          }
+        },
+        {
+          "name": "Invite Staff (Generates Invite Link) or Create with Initial Password",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/staff/invite",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "staff",
+                "invite"
+              ]
+            },
+            "description": "Required Permission: staff.invite",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Rohan Chef\",\n  \"email\": \"rohan.chef@spicegarden.test\",\n  \"phone\": \"+91 98765 44444\",\n  \"role\": \"chef\",\n  \"assignedBranchIds\": [\n    \"{{branchId}}\"\n  ],\n  \"initialPassword\": \"StaffPassword123!\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Update Staff Role & Branches",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/staff/{{membershipId}}/role",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "staff",
+                "{{membershipId}}",
+                "role"
+              ]
+            },
+            "description": "Required Permission: staff.update_role",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"role\": \"branch_manager\",\n  \"assignedBranchIds\": [\n    \"{{branchId}}\"\n  ],\n  \"reason\": \"Promoted to branch manager for evening shift\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Suspend / Remove Staff Membership",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/staff/{{membershipId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "staff",
+                "{{membershipId}}"
+              ]
+            },
+            "description": "Required Permission: staff.remove"
+          }
+        },
+        {
+          "name": "Record Staff Shift Check-In",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/staff/attendance/check-in",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "staff",
+                "attendance",
+                "check-in"
+              ]
+            },
+            "description": "Required Permission: staff.attendance.manage",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"branchId\": \"{{branchId}}\",\n  \"photoUrl\": \"https://example.com/selfie.jpg\",\n  \"location\": {\n    \"address\": \"12 High Street Floor 1\",\n    \"latitude\": 19.076,\n    \"longitude\": 72.8777\n  },\n  \"notes\": \"Morning shift start\"\n}"
+            }
+          }
+        },
+        {
+          "name": "List Branch Attendance Logs",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/staff/attendance",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "staff",
+                "attendance"
+              ]
+            },
+            "description": "Required Permission: staff.attendance.view"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Menu Catalog & Modifiers",
+      "item": [
+        {
+          "name": "List Categories",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/menu/categories",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "menu",
+                "categories"
+              ]
+            },
+            "description": "Required Permission: menu.view"
+          }
+        },
+        {
+          "name": "Create Category",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/menu/categories",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "menu",
+                "categories"
+              ]
+            },
+            "description": "Required Permission: menu.manage",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Chef Specials\",\n  \"sortOrder\": 1\n}"
+            }
+          }
+        },
+        {
+          "name": "Update Category",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/menu/categories/{{categoryId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "menu",
+                "categories",
+                "{{categoryId}}"
+              ]
+            },
+            "description": "Required Permission: menu.manage",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Signature Specials\",\n  \"sortOrder\": 2,\n  \"isActive\": true\n}"
+            }
+          }
+        },
+        {
+          "name": "Delete Category",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/menu/categories/{{categoryId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "menu",
+                "categories",
+                "{{categoryId}}"
+              ]
+            },
+            "description": "Required Permission: menu.manage"
+          }
+        },
+        {
+          "name": "List Menu Items (Management View)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/menu/items",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "menu",
+                "items"
+              ]
+            },
+            "description": "Required Permission: menu.view"
+          }
+        },
+        {
+          "name": "Get Ordering Menu (Available Items + Populated Modifiers)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/menu/ordering",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "menu",
+                "ordering"
+              ]
+            },
+            "description": "Required Permission: menu.view"
+          }
+        },
+        {
+          "name": "Get Signed Upload URL",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/menu/items/upload-url?fileName=dish.jpg&contentType=image/jpeg",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "menu",
+                "items",
+                "upload-url"
+              ],
+              "query": [
+                {
+                  "key": "fileName",
+                  "value": "dish.jpg"
+                },
+                {
+                  "key": "contentType",
+                  "value": "image/jpeg"
+                }
+              ]
+            },
+            "description": "Required Permission: menu.manage"
+          }
+        },
+        {
+          "name": "Get Menu Item by ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/menu/items/{{menuItemId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "menu",
+                "items",
+                "{{menuItemId}}"
+              ]
+            },
+            "description": "Required Permission: menu.view"
+          }
+        },
+        {
+          "name": "Create Menu Item",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/menu/items",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "menu",
+                "items"
+              ]
+            },
+            "description": "Required Permission: menu.manage",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"categoryId\": \"{{categoryId}}\",\n  \"name\": \"Truffle Paneer Tikka\",\n  \"description\": \"Char-grilled cottage cheese with black truffle marinade\",\n  \"priceInPaise\": 38000,\n  \"taxCategory\": \"standard\",\n  \"station\": \"tandoor\",\n  \"isVeg\": true,\n  \"prepTimeMinutes\": 14,\n  \"isPopular\": true,\n  \"imageUrl\": \"\",\n  \"isAvailable\": true,\n  \"modifierGroupIds\": [\n    \"{{modifierGroupId}}\"\n  ]\n}"
+            }
+          }
+        },
+        {
+          "name": "Update Menu Item",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/menu/items/{{menuItemId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "menu",
+                "items",
+                "{{menuItemId}}"
+              ]
+            },
+            "description": "Required Permission: menu.manage",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"priceInPaise\": 42000,\n  \"station\": \"kitchen\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Toggle Menu Item Stock Availability (86)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/menu/items/{{menuItemId}}/availability",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "menu",
+                "items",
+                "{{menuItemId}}",
+                "availability"
+              ]
+            },
+            "description": "Required Permission: menu.manage",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"isAvailable\": false\n}"
+            }
+          }
+        },
+        {
+          "name": "Delete Menu Item",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/menu/items/{{menuItemId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "menu",
+                "items",
+                "{{menuItemId}}"
+              ]
+            },
+            "description": "Required Permission: menu.manage"
+          }
+        },
+        {
+          "name": "List Modifier Groups",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/modifiers",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "modifiers"
+              ]
+            },
+            "description": "Required Permission: menu.view"
+          }
+        },
+        {
+          "name": "Create Modifier Group",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/modifiers",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "modifiers"
+              ]
+            },
+            "description": "Required Permission: menu.manage",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Spice Level\",\n  \"selectionType\": \"single\",\n  \"minSelections\": 1,\n  \"maxSelections\": 1,\n  \"options\": [\n    {\n      \"name\": \"Mild\",\n      \"priceInPaise\": 0,\n      \"isAvailable\": true\n    },\n    {\n      \"name\": \"Medium\",\n      \"priceInPaise\": 0,\n      \"isAvailable\": true\n    },\n    {\n      \"name\": \"Extra Fiery\",\n      \"priceInPaise\": 2000,\n      \"isAvailable\": true\n    }\n  ]\n}"
+            }
+          }
+        },
+        {
+          "name": "Get Modifier Group by ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/modifiers/{{modifierGroupId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "modifiers",
+                "{{modifierGroupId}}"
+              ]
+            },
+            "description": "Required Permission: menu.view"
+          }
+        },
+        {
+          "name": "Update Modifier Group",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/modifiers/{{modifierGroupId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "modifiers",
+                "{{modifierGroupId}}"
+              ]
+            },
+            "description": "Required Permission: menu.manage",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Spice Preference\",\n  \"selectionType\": \"single\",\n  \"minSelections\": 1,\n  \"maxSelections\": 1\n}"
+            }
+          }
+        },
+        {
+          "name": "Delete Modifier Group",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/modifiers/{{modifierGroupId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "modifiers",
+                "{{modifierGroupId}}"
+              ]
+            },
+            "description": "Required Permission: menu.manage"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Tables, Orders & Kitchen Display (KDS)",
+      "item": [
+        {
+          "name": "List Branch Tables",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/tables",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "tables"
+              ]
+            },
+            "description": "Required Permission: table.view"
+          }
+        },
+        {
+          "name": "Create Table",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/tables",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "tables"
+              ]
+            },
+            "description": "Required Permission: table.manage",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"number\": \"T-09\",\n  \"capacity\": 4,\n  \"floor\": \"Patio\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Get Table by ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/tables/{{tableId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "tables",
+                "{{tableId}}"
+              ]
+            },
+            "description": "Required Permission: table.view"
+          }
+        },
+        {
+          "name": "Update Table Status",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/tables/{{tableId}}/status",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "tables",
+                "{{tableId}}",
+                "status"
+              ]
+            },
+            "description": "Required Permission: table.status_update",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"occupied\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Update Table Details",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/tables/{{tableId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "tables",
+                "{{tableId}}"
+              ]
+            },
+            "description": "Required Permission: table.manage",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"capacity\": 6,\n  \"floor\": \"Rooftop\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Delete Table",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/tables/{{tableId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "tables",
+                "{{tableId}}"
+              ]
+            },
+            "description": "Required Permission: table.manage"
+          }
+        },
+        {
+          "name": "List Orders (Paginated)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/orders?page=1&limit=20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "orders"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "20"
+                }
+              ]
+            },
+            "description": "Required Permission: orders.view"
+          }
+        },
+        {
+          "name": "Create Order (Generates Station KOT Tickets)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "ord-sample-001"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/orders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "orders"
+              ]
+            },
+            "description": "Required Permission: orders.create",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tableId\": \"{{tableId}}\",\n  \"orderType\": \"dine_in\",\n  \"notes\": \"VIP guests\",\n  \"items\": [\n    {\n      \"menuItemId\": \"{{menuItemId}}\",\n      \"quantity\": 2,\n      \"modifiers\": [\n        {\n          \"modifierGroupId\": \"{{modifierGroupId}}\",\n          \"modifierOptionId\": \"{{modifierOptionId}}\"\n        }\n      ],\n      \"notes\": \"Serve hot\"\n    }\n  ]\n}"
+            }
+          }
+        },
+        {
+          "name": "Get Order by ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/orders/{{orderId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "orders",
+                "{{orderId}}"
+              ]
+            },
+            "description": "Required Permission: orders.view"
+          }
+        },
+        {
+          "name": "Transition Order Status",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/orders/{{orderId}}/status",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "orders",
+                "{{orderId}}",
+                "status"
+              ]
+            },
+            "description": "Required Permission: orders.update",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"preparing\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Checkout Order to Invoice",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/orders/{{orderId}}/checkout",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "orders",
+                "{{orderId}}",
+                "checkout"
+              ]
+            },
+            "description": "Required Permission: invoice.create",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customerName\": \"Walk-in Guest\",\n  \"customerPhone\": \"+91 98765 00000\"\n}"
+            }
+          }
+        },
+        {
+          "name": "List Kitchen KOT Tickets",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/kitchen/tickets",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "kitchen",
+                "tickets"
+              ]
+            },
+            "description": "Required Permission: kitchen.view"
+          }
+        },
+        {
+          "name": "Get KOT Ticket by ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/kitchen/tickets/{{kotId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "kitchen",
+                "tickets",
+                "{{kotId}}"
+              ]
+            },
+            "description": "Required Permission: kitchen.view"
+          }
+        },
+        {
+          "name": "Transition KOT Ticket Status",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/kitchen/tickets/{{kotId}}/status",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "kitchen",
+                "tickets",
+                "{{kotId}}",
+                "status"
+              ]
+            },
+            "description": "Required Permission: kitchen.status_update",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"preparing\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Billing, Invoices, Reports & Audit Logs",
+      "item": [
+        {
+          "name": "List Invoices (Paginated)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/invoices?page=1&limit=20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "invoices"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "20"
+                }
+              ]
+            },
+            "description": "Required Permission: invoice.view"
+          }
+        },
+        {
+          "name": "Get Invoice by ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/invoices/{{invoiceId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "invoices",
+                "{{invoiceId}}"
+              ]
+            },
+            "description": "Required Permission: invoice.view"
+          }
+        },
+        {
+          "name": "Checkout Order to Invoice (Billing Router)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/invoices/checkout/{{orderId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "invoices",
+                "checkout",
+                "{{orderId}}"
+              ]
+            },
+            "description": "Required Permission: invoice.create",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customerName\": \"Table Guest\",\n  \"idempotencyKey\": \"chk-sample-001\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Record Payment on Invoice",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/invoices/{{invoiceId}}/payments",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "invoices",
+                "{{invoiceId}}",
+                "payments"
+              ]
+            },
+            "description": "Required Permission: payments.record",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"method\": \"upi\",\n  \"amount\": 39900,\n  \"reference\": \"UPI-TXN-123456\",\n  \"idempotencyKey\": \"pay-sample-001\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Record Idempotent Refund on Payment",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/invoices/{{invoiceId}}/refunds",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "invoices",
+                "{{invoiceId}}",
+                "refunds"
+              ]
+            },
+            "description": "Required Permission: payments.refund",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"paymentId\": \"{{paymentId}}\",\n  \"amount\": 10000,\n  \"reason\": \"Kitchen delayed preparation beyond 30 mins\",\n  \"idempotencyKey\": \"ref-sample-001\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Get Sales Report",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/reports/sales?groupBy=day",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "reports",
+                "sales"
+              ],
+              "query": [
+                {
+                  "key": "groupBy",
+                  "value": "day"
+                }
+              ]
+            },
+            "description": "Required Permission: reports.sales.view"
+          }
+        },
+        {
+          "name": "Get Live Dashboard KPIs",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/reports/dashboard-kpi",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "reports",
+                "dashboard-kpi"
+              ]
+            },
+            "description": "Required Permission: reports.sales.view"
+          }
+        },
+        {
+          "name": "List Audit Logs",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/audit-logs?page=1&limit=20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "audit-logs"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "20"
+                }
+              ]
+            },
+            "description": "Required Permission: audit.view"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Hotel PMS (Room Types, Rooms, Guests, Reservations, Housekeeping & Folio)",
+      "item": [
+        {
+          "name": "List Room Types",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/hotel/room-types",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "hotel",
+                "room-types"
+              ]
+            },
+            "description": "Required Permission: rooms.view"
+          }
+        },
+        {
+          "name": "Create Room Type",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/hotel/room-types",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "hotel",
+                "room-types"
+              ]
+            },
+            "description": "Required Permission: rooms.manage",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Deluxe Suite\",\n  \"code\": \"DLX\",\n  \"description\": \"King bed with balcony\",\n  \"basePriceInPaise\": 550000,\n  \"maxAdults\": 2,\n  \"maxChildren\": 1,\n  \"amenities\": [\n    \"WiFi\",\n    \"Breakfast\",\n    \"AC\"\n  ]\n}"
+            }
+          }
+        },
+        {
+          "name": "Get Room Type by ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/hotel/room-types/{{roomTypeId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "hotel",
+                "room-types",
+                "{{roomTypeId}}"
+              ]
+            },
+            "description": "Required Permission: rooms.view"
+          }
+        },
+        {
+          "name": "Update Room Type",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/hotel/room-types/{{roomTypeId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "hotel",
+                "room-types",
+                "{{roomTypeId}}"
+              ]
+            },
+            "description": "Required Permission: rooms.manage",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"basePriceInPaise\": 600000\n}"
+            }
+          }
+        },
+        {
+          "name": "Delete Room Type",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/hotel/room-types/{{roomTypeId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "hotel",
+                "room-types",
+                "{{roomTypeId}}"
+              ]
+            },
+            "description": "Required Permission: rooms.manage"
+          }
+        },
+        {
+          "name": "List Rooms",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/hotel/rooms",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "hotel",
+                "rooms"
+              ]
+            },
+            "description": "Required Permission: rooms.view"
+          }
+        },
+        {
+          "name": "Create Room",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/hotel/rooms",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "hotel",
+                "rooms"
+              ]
+            },
+            "description": "Required Permission: rooms.manage",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"roomNumber\": \"101\",\n  \"floor\": \"1st Floor\",\n  \"roomTypeId\": \"{{roomTypeId}}\",\n  \"status\": \"available\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Get Room by ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/hotel/rooms/{{roomId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "hotel",
+                "rooms",
+                "{{roomId}}"
+              ]
+            },
+            "description": "Required Permission: rooms.view"
+          }
+        },
+        {
+          "name": "Update Room Status",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/hotel/rooms/{{roomId}}/status",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "hotel",
+                "rooms",
+                "{{roomId}}",
+                "status"
+              ]
+            },
+            "description": "Required Permission: rooms.status_update",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"occupied\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Update Room Details",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/hotel/rooms/{{roomId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "hotel",
+                "rooms",
+                "{{roomId}}"
+              ]
+            },
+            "description": "Required Permission: rooms.manage",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"floor\": \"2nd Floor\"\n}"
+            }
+          }
+        },
+        {
+          "name": "List Guests",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/hotel/guests",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "hotel",
+                "guests"
+              ]
+            },
+            "description": "Required Permission: guests.manage"
+          }
+        },
+        {
+          "name": "Create Guest",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/hotel/guests",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "hotel",
+                "guests"
+              ]
+            },
+            "description": "Required Permission: guests.manage",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Ananya Verma\",\n  \"phone\": \"+91 98765 55555\",\n  \"email\": \"ananya@guest.test\",\n  \"nationality\": \"Indian\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Get Guest by ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/hotel/guests/{{guestId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "hotel",
+                "guests",
+                "{{guestId}}"
+              ]
+            },
+            "description": "Required Permission: guests.manage"
+          }
+        },
+        {
+          "name": "Update Guest",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/hotel/guests/{{guestId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "hotel",
+                "guests",
+                "{{guestId}}"
+              ]
+            },
+            "description": "Required Permission: guests.manage",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"vipStatus\": true\n}"
+            }
+          }
+        },
+        {
+          "name": "Check Room Availability",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/hotel/availability",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "hotel",
+                "availability"
+              ]
+            },
+            "description": "Required Permission: reservations.view"
+          }
+        },
+        {
+          "name": "List Reservations",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/hotel/reservations",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "hotel",
+                "reservations"
+              ]
+            },
+            "description": "Required Permission: reservations.view"
+          }
+        },
+        {
+          "name": "Create Reservation",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/hotel/reservations",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "hotel",
+                "reservations"
+              ]
+            },
+            "description": "Required Permission: reservations.manage",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"guestId\": \"{{guestId}}\",\n  \"roomTypeId\": \"{{roomTypeId}}\",\n  \"roomId\": \"{{roomId}}\",\n  \"checkInDate\": \"2026-12-15T14:00:00.000Z\",\n  \"checkOutDate\": \"2026-12-17T11:00:00.000Z\",\n  \"adults\": 2,\n  \"children\": 0,\n  \"source\": \"direct_web\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Get Reservation by ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/hotel/reservations/{{reservationId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "hotel",
+                "reservations",
+                "{{reservationId}}"
+              ]
+            },
+            "description": "Required Permission: reservations.view"
+          }
+        },
+        {
+          "name": "Check-In Reservation",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/hotel/reservations/{{reservationId}}/check-in",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "hotel",
+                "reservations",
+                "{{reservationId}}",
+                "check-in"
+              ]
+            },
+            "description": "Required Permission: reservations.manage",
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            }
+          }
+        },
+        {
+          "name": "Check-Out Reservation",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/hotel/reservations/{{reservationId}}/check-out",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "hotel",
+                "reservations",
+                "{{reservationId}}",
+                "check-out"
+              ]
+            },
+            "description": "Required Permission: reservations.manage",
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            }
+          }
+        },
+        {
+          "name": "Cancel Reservation",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/hotel/reservations/{{reservationId}}/cancel",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "hotel",
+                "reservations",
+                "{{reservationId}}",
+                "cancel"
+              ]
+            },
+            "description": "Required Permission: reservations.manage"
+          }
+        },
+        {
+          "name": "List Housekeeping Tasks",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/hotel/housekeeping/tasks",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "hotel",
+                "housekeeping",
+                "tasks"
+              ]
+            },
+            "description": "Required Permission: housekeeping.manage"
+          }
+        },
+        {
+          "name": "Create Housekeeping Task",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/hotel/housekeeping/tasks",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "hotel",
+                "housekeeping",
+                "tasks"
+              ]
+            },
+            "description": "Required Permission: housekeeping.manage",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"roomId\": \"{{roomId}}\",\n  \"taskType\": \"cleaning\",\n  \"priority\": \"high\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Get Housekeeping Task by ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/hotel/housekeeping/tasks/{{taskId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "hotel",
+                "housekeeping",
+                "tasks",
+                "{{taskId}}"
+              ]
+            },
+            "description": "Required Permission: housekeeping.manage"
+          }
+        },
+        {
+          "name": "Update Housekeeping Task",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/hotel/housekeeping/tasks/{{taskId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "hotel",
+                "housekeeping",
+                "tasks",
+                "{{taskId}}"
+              ]
+            },
+            "description": "Required Permission: housekeeping.manage",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"notes\": \"Extra towels requested\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Transition Housekeeping Task Status",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/hotel/housekeeping/tasks/{{taskId}}/status",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "hotel",
+                "housekeeping",
+                "tasks",
+                "{{taskId}}",
+                "status"
+              ]
+            },
+            "description": "Required Permission: housekeeping.manage",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"completed\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Get Room Folio",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/hotel/rooms/{{roomId}}/folio",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "hotel",
+                "rooms",
+                "{{roomId}}",
+                "folio"
+              ]
+            },
+            "description": "Required Permission: rooms.view"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Public QR Dining (No Staff Login Required, Strictly Table/Branch Scoped)",
+      "item": [
+        {
+          "name": "Get Table Menu & Restaurant Branding",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/public/table/{{tableId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "public",
+                "table",
+                "{{tableId}}"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "Place Live Dine-In Order via QR",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "qr-ord-sample-001"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/public/table/{{tableId}}/orders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "public",
+                "table",
+                "{{tableId}}",
+                "orders"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customerName\": \"Priya\",\n  \"customerPhone\": \"+91 98765 00001\",\n  \"notes\": \"Less spicy please\",\n  \"items\": [\n    {\n      \"menuItemId\": \"{{menuItemId}}\",\n      \"quantity\": 1,\n      \"modifiers\": []\n    }\n  ]\n}"
+            }
+          }
+        },
+        {
+          "name": "Send Waiter / Bill / Water Service Request",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/public/table/{{tableId}}/service-request",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "public",
+                "table",
+                "{{tableId}}",
+                "service-request"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"water\",\n  \"label\": \"Chilled Water\",\n  \"note\": \"2 glasses please\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Track Live QR Order Status",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/public/orders/{{orderId}}?branchId={{branchId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "public",
+                "orders",
+                "{{orderId}}"
+              ],
+              "query": [
+                {
+                  "key": "branchId",
+                  "value": "{{branchId}}"
+                }
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

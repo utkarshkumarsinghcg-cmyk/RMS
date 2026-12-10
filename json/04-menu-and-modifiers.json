@@ -1,0 +1,173 @@
+{
+  "module": "Menu Catalog & Modifiers",
+  "baseUrl": "http://localhost:5000",
+  "endpoints": [
+    {
+      "name": "List Categories",
+      "method": "GET",
+      "path": "/api/v1/menu/categories",
+      "auth": true,
+      "permission": "menu.view"
+    },
+    {
+      "name": "Create Category",
+      "method": "POST",
+      "path": "/api/v1/menu/categories",
+      "auth": true,
+      "permission": "menu.manage",
+      "body": {
+        "name": "Chef Specials",
+        "sortOrder": 1
+      }
+    },
+    {
+      "name": "Update Category",
+      "method": "PATCH",
+      "path": "/api/v1/menu/categories/{{categoryId}}",
+      "auth": true,
+      "permission": "menu.manage",
+      "body": {
+        "name": "Signature Specials",
+        "sortOrder": 2,
+        "isActive": true
+      }
+    },
+    {
+      "name": "Delete Category",
+      "method": "DELETE",
+      "path": "/api/v1/menu/categories/{{categoryId}}",
+      "auth": true,
+      "permission": "menu.manage"
+    },
+    {
+      "name": "List Menu Items (Management View)",
+      "method": "GET",
+      "path": "/api/v1/menu/items",
+      "auth": true,
+      "permission": "menu.view",
+      "query": { "categoryId": "{{categoryId}}", "search": "", "status": "available" }
+    },
+    {
+      "name": "Get Ordering Menu (Available Items + Populated Modifiers)",
+      "method": "GET",
+      "path": "/api/v1/menu/ordering",
+      "auth": true,
+      "permission": "menu.view"
+    },
+    {
+      "name": "Get Signed Upload URL",
+      "method": "GET",
+      "path": "/api/v1/menu/items/upload-url?fileName=dish.jpg&contentType=image/jpeg",
+      "auth": true,
+      "permission": "menu.manage"
+    },
+    {
+      "name": "Get Menu Item by ID",
+      "method": "GET",
+      "path": "/api/v1/menu/items/{{menuItemId}}",
+      "auth": true,
+      "permission": "menu.view"
+    },
+    {
+      "name": "Create Menu Item",
+      "method": "POST",
+      "path": "/api/v1/menu/items",
+      "auth": true,
+      "permission": "menu.manage",
+      "body": {
+        "categoryId": "{{categoryId}}",
+        "name": "Truffle Paneer Tikka",
+        "description": "Char-grilled cottage cheese with black truffle marinade",
+        "priceInPaise": 38000,
+        "taxCategory": "standard",
+        "station": "tandoor",
+        "isVeg": true,
+        "prepTimeMinutes": 14,
+        "isPopular": true,
+        "imageUrl": "",
+        "isAvailable": true,
+        "modifierGroupIds": ["{{modifierGroupId}}"]
+      }
+    },
+    {
+      "name": "Update Menu Item",
+      "method": "PATCH",
+      "path": "/api/v1/menu/items/{{menuItemId}}",
+      "auth": true,
+      "permission": "menu.manage",
+      "body": {
+        "priceInPaise": 42000,
+        "station": "kitchen"
+      }
+    },
+    {
+      "name": "Toggle Menu Item Stock Availability (86)",
+      "method": "PATCH",
+      "path": "/api/v1/menu/items/{{menuItemId}}/availability",
+      "auth": true,
+      "permission": "menu.manage",
+      "body": {
+        "isAvailable": false
+      }
+    },
+    {
+      "name": "Delete Menu Item",
+      "method": "DELETE",
+      "path": "/api/v1/menu/items/{{menuItemId}}",
+      "auth": true,
+      "permission": "menu.manage"
+    },
+    {
+      "name": "List Modifier Groups",
+      "method": "GET",
+      "path": "/api/v1/modifiers",
+      "auth": true,
+      "permission": "menu.view"
+    },
+    {
+      "name": "Create Modifier Group",
+      "method": "POST",
+      "path": "/api/v1/modifiers",
+      "auth": true,
+      "permission": "menu.manage",
+      "body": {
+        "name": "Spice Level",
+        "selectionType": "single",
+        "minSelections": 1,
+        "maxSelections": 1,
+        "options": [
+          { "name": "Mild", "priceInPaise": 0, "isAvailable": true },
+          { "name": "Medium", "priceInPaise": 0, "isAvailable": true },
+          { "name": "Extra Fiery", "priceInPaise": 2000, "isAvailable": true }
+        ]
+      }
+    },
+    {
+      "name": "Get Modifier Group by ID",
+      "method": "GET",
+      "path": "/api/v1/modifiers/{{modifierGroupId}}",
+      "auth": true,
+      "permission": "menu.view"
+    },
+    {
+      "name": "Update Modifier Group",
+      "method": "PATCH",
+      "path": "/api/v1/modifiers/{{modifierGroupId}}",
+      "auth": true,
+      "permission": "menu.manage",
+      "body": {
+        "name": "Spice Preference",
+        "selectionType": "single",
+        "minSelections": 1,
+        "maxSelections": 1
+      }
+    },
+    {
+      "name": "Delete Modifier Group",
+      "method": "DELETE",
+      "path": "/api/v1/modifiers/{{modifierGroupId}}",
+      "auth": true,
+      "permission": "menu.manage"
+    }
+  ]
+}

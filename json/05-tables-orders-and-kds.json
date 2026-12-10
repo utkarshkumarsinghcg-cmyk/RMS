@@ -1,0 +1,148 @@
+{
+  "module": "Tables, Orders & Kitchen Display (KDS)",
+  "baseUrl": "http://localhost:5000",
+  "endpoints": [
+    {
+      "name": "List Branch Tables",
+      "method": "GET",
+      "path": "/api/v1/tables",
+      "auth": true,
+      "permission": "table.view"
+    },
+    {
+      "name": "Create Table",
+      "method": "POST",
+      "path": "/api/v1/tables",
+      "auth": true,
+      "permission": "table.manage",
+      "body": {
+        "number": "T-09",
+        "capacity": 4,
+        "floor": "Patio"
+      }
+    },
+    {
+      "name": "Get Table by ID",
+      "method": "GET",
+      "path": "/api/v1/tables/{{tableId}}",
+      "auth": true,
+      "permission": "table.view"
+    },
+    {
+      "name": "Update Table Status",
+      "method": "PATCH",
+      "path": "/api/v1/tables/{{tableId}}/status",
+      "auth": true,
+      "permission": "table.status_update",
+      "body": {
+        "status": "occupied"
+      }
+    },
+    {
+      "name": "Update Table Details",
+      "method": "PATCH",
+      "path": "/api/v1/tables/{{tableId}}",
+      "auth": true,
+      "permission": "table.manage",
+      "body": {
+        "capacity": 6,
+        "floor": "Rooftop"
+      }
+    },
+    {
+      "name": "Delete Table",
+      "method": "DELETE",
+      "path": "/api/v1/tables/{{tableId}}",
+      "auth": true,
+      "permission": "table.manage"
+    },
+    {
+      "name": "List Orders (Paginated)",
+      "method": "GET",
+      "path": "/api/v1/orders?page=1&limit=20",
+      "auth": true,
+      "permission": "orders.view"
+    },
+    {
+      "name": "Create Order (Generates Station KOT Tickets)",
+      "method": "POST",
+      "path": "/api/v1/orders",
+      "auth": true,
+      "permission": "orders.create",
+      "headers": {
+        "Idempotency-Key": "ord-sample-001"
+      },
+      "body": {
+        "tableId": "{{tableId}}",
+        "orderType": "dine_in",
+        "notes": "VIP guests",
+        "items": [
+          {
+            "menuItemId": "{{menuItemId}}",
+            "quantity": 2,
+            "modifiers": [
+              {
+                "modifierGroupId": "{{modifierGroupId}}",
+                "modifierOptionId": "{{modifierOptionId}}"
+              }
+            ],
+            "notes": "Serve hot"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Get Order by ID",
+      "method": "GET",
+      "path": "/api/v1/orders/{{orderId}}",
+      "auth": true,
+      "permission": "orders.view"
+    },
+    {
+      "name": "Transition Order Status",
+      "method": "PATCH",
+      "path": "/api/v1/orders/{{orderId}}/status",
+      "auth": true,
+      "permission": "orders.update",
+      "body": {
+        "status": "preparing"
+      }
+    },
+    {
+      "name": "Checkout Order to Invoice",
+      "method": "POST",
+      "path": "/api/v1/orders/{{orderId}}/checkout",
+      "auth": true,
+      "permission": "invoice.create",
+      "body": {
+        "customerName": "Walk-in Guest",
+        "customerPhone": "+91 98765 00000"
+      }
+    },
+    {
+      "name": "List Kitchen KOT Tickets",
+      "method": "GET",
+      "path": "/api/v1/kitchen/tickets",
+      "auth": true,
+      "permission": "kitchen.view",
+      "query": { "station": "kitchen", "status": "new" }
+    },
+    {
+      "name": "Get KOT Ticket by ID",
+      "method": "GET",
+      "path": "/api/v1/kitchen/tickets/{{kotId}}",
+      "auth": true,
+      "permission": "kitchen.view"
+    },
+    {
+      "name": "Transition KOT Ticket Status",
+      "method": "PATCH",
+      "path": "/api/v1/kitchen/tickets/{{kotId}}/status",
+      "auth": true,
+      "permission": "kitchen.status_update",
+      "body": {
+        "status": "preparing"
+      }
+    }
+  ]
+}

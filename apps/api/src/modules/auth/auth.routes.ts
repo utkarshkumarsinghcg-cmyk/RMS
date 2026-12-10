@@ -12,17 +12,29 @@ import {
 } from '@rms/validators';
 import rateLimit from 'express-rate-limit';
 import { AppError } from '../../utils/errors';
+import { env } from '../../config/env';
 
 const router: Router = Router();
 
-// Strict rate limiter for auth sensitive endpoints (login, forgot password)
+// Strict rate limiter for auth sensitive endpoints (penalizes failed attempts, generous in local dev)
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 mins
-  max: 20, // 20 requests per window
+  max: env.NODE_ENV === 'production' ? 30 : 500,
+  skipSuccessfulRequests: true,
   standardHeaders: true,
   legacyHeaders: false,
   handler: (_req, _res, next) => {
     next(new AppError('Too many login attempts, please try again in 15 minutes', 429, 'AUTH_RATE_LIMIT'));
+  },
+});
+
+const refreshLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: env.NODE_ENV === 'production' ? 120 : 1000,
+  standardHeaders: true,
+  legacyHeaders: false,
+  handler: (_req, _res, next) => {
+    next(new AppError('Too many session refresh requests, please try again shortly', 429, 'REFRESH_RATE_LIMIT'));
   },
 });
 
@@ -54,7 +66,7 @@ function validateOptionalRefreshBody(req: Request, _res: Response, next: NextFun
 router.post('/register', authLimiter, validateBody(registerSchema), AuthController.register);
 router.post('/login', authLimiter, validateBody(loginSchema), AuthController.login);
 router.post('/logout', AuthController.logout);
-router.post('/refresh', authLimiter, validateOptionalRefreshBody, AuthController.refresh);
+router.post('/refresh', refreshLimiter, validateOptionalRefreshBody, AuthController.refresh);
 router.get('/me', authenticate, AuthController.getMe);
 router.post('/switch-branch', authenticate, validateBody(switchBranchSchema), AuthController.switchBranch);
 router.post('/forgot-password', authLimiter, validateBody(forgotPasswordSchema), AuthController.forgotPassword);
