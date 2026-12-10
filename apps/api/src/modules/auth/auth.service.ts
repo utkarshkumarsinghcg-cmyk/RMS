@@ -237,9 +237,18 @@ export class AuthService {
         throw new AppError('Session has been revoked', 401, 'TOKEN_REVOKED');
       }
 
+      let branchBusinessId: string | undefined;
+      if (decoded.activeBranchId) {
+        const activeBranch = await BranchModel.findById(decoded.activeBranchId).select('businessId');
+        if (activeBranch?.businessId) {
+          branchBusinessId = activeBranch.businessId.toString();
+        }
+      }
+
       const membership = await MembershipModel.findOne({
         userId: user._id,
         status: 'active',
+        ...(branchBusinessId ? { businessId: branchBusinessId } : {}),
       });
 
       if (!membership) {
@@ -284,7 +293,7 @@ export class AuthService {
 
     const business = await BusinessModel.findById(scope.businessId);
     const branchQuery: any = { businessId: scope.businessId, isActive: true };
-    if (scope.role !== SystemRoles.OWNER) {
+    if (scope.role !== SystemRoles.OWNER && scope.role !== SystemRoles.PLATFORM_ADMIN) {
       branchQuery._id = { $in: scope.branchIds };
     }
     const branches = await BranchModel.find(branchQuery);
@@ -330,11 +339,9 @@ export class AuthService {
     user.resetPasswordExpires = new Date(Date.now() + 60 * 60 * 1000); // 1 hour
     await user.save();
 
-    // No email provider is configured in this repo. Never return the raw token.
-    // In development only, log the reset link for local testing.
+    // No email provider is configured in this repo. Never return or log the raw token.
     if (env.NODE_ENV !== 'production') {
-      const base = (process.env.APP_URL || 'http://localhost:3000').replace(/\/$/, '');
-      console.info(`[auth] Password reset link for ${user.email}: ${base}/reset-password?token=${resetToken}`);
+      console.info(`[auth] Password reset requested for ${user.email}`);
     }
 
     return genericMessage;
@@ -451,7 +458,8 @@ export class AuthService {
 
   public static async switchBranch(
     userId: string,
-    branchId: string
+    branchId: string,
+    businessId?: string
   ): Promise<{ accessToken: string; refreshToken: string; activeBranchId: string; branch: any }> {
     const user = await UserModel.findById(userId);
     if (!user || user.isActive === false) {
@@ -461,6 +469,7 @@ export class AuthService {
     const membership = await MembershipModel.findOne({
       userId,
       status: 'active',
+      ...(businessId ? { businessId } : {}),
     });
 
     if (!membership) {
@@ -473,7 +482,11 @@ export class AuthService {
     }
 
     const branch = await BranchModel.findById(branchId);
-    if (!branch || !branch.isActive) {
+    if (
+      !branch ||
+      !branch.isActive ||
+      branch.businessId?.toString() !== membership.businessId.toString()
+    ) {
       throw new AppError('Branch not found or inactive', 404, 'BRANCH_NOT_FOUND');
     }
 

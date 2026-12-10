@@ -1,3 +1,4 @@
+import crypto from 'crypto';
 import mongoose, { Types } from 'mongoose';
 import { OrderModel, IOrderItemSnapshot } from '../../models/Order.model';
 import { MenuItemModel } from '../../models/MenuItem.model';
@@ -257,7 +258,7 @@ export class OrderService {
     const branch = await BranchModel.findById(scope.activeBranchId);
     const branchCode = branch?.code || 'BR';
     const timestampTail = Date.now().toString().slice(-6);
-    const randomSuffix = Math.floor(100 + Math.random() * 900);
+    const randomSuffix = crypto.randomBytes(3).toString('hex').toUpperCase();
     const orderNumber = `ORD-${branchCode}-${timestampTail}${randomSuffix}`;
 
     // 7. PERSIST ORDER FIRST (Rule #6) — omit idempotencyKey when unset

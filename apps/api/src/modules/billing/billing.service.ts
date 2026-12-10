@@ -1,3 +1,4 @@
+import crypto from 'crypto';
 import mongoose from 'mongoose';
 import { InvoiceModel } from '../../models/Invoice.model';
 import { PaymentModel } from '../../models/Payment.model';
@@ -81,8 +82,18 @@ export class BillingService {
       throw new AppError('Order not found', 404, 'ORDER_NOT_FOUND');
     }
 
-    if (order.status === OrderStatus.CANCELLED) {
-      throw new AppError('Cannot checkout a cancelled order', 409, 'ORDER_CANCELLED');
+    const BILLABLE_ORDER_STATES: OrderStatus[] = [
+      OrderStatus.PLACED,
+      OrderStatus.PREPARING,
+      OrderStatus.READY,
+      OrderStatus.SERVED,
+    ];
+    if (!BILLABLE_ORDER_STATES.includes(order.status)) {
+      throw new AppError(
+        `Cannot checkout an order in '${order.status}' status`,
+        409,
+        order.status === OrderStatus.CANCELLED ? 'ORDER_CANCELLED' : 'INVALID_ORDER_STATE'
+      );
     }
 
     // Check if order already has an active invoice
@@ -99,7 +110,7 @@ export class BillingService {
     // Fetch branch for code
     const branch = await BranchModel.findById(scope.activeBranchId);
     const branchCode = branch?.code || 'BR';
-    const invoiceNumber = `INV-${branchCode}-${Date.now().toString().slice(-6)}${Math.floor(10 + Math.random() * 90)}`;
+    const invoiceNumber = `INV-${branchCode}-${Date.now().toString().slice(-6)}${crypto.randomBytes(2).toString('hex').toUpperCase()}`;
 
     // Build immutable line snapshots (Rule #5)
     const items = order.items.map((item: any) => {
@@ -520,64 +531,6 @@ export class BillingService {
       throw new AppError('Refund amount exceeds remaining paid balance on invoice', 400, 'REFUND_EXCEEDS_INVOICE_PAID');
     }
 
-    if (isLiveDb) {
-      const priorRefunds = await RefundModel.aggregate([
-        {
-          $match: {
-            businessId: new mongoose.Types.ObjectId(scope.businessId),
-            paymentId: new mongoose.Types.ObjectId(payment._id),
-          },
-        },
-        { $group: { _id: null, totalRefunded: { $sum: '$amount' } } },
-      ]);
-      const alreadyRefunded = priorRefunds[0]?.totalRefunded || 0;
-      if (alreadyRefunded + input.amount > payment.amount) {
-        throw new AppError(
-          `Cumulative refund (${alreadyRefunded + input.amount} paise) exceeds original payment (${payment.amount} paise)`,
-          400,
-          'REFUND_EXCEEDS_PAYMENT'
-        );
-      }
-
-      // Atomic balance guard on invoice
-      const updatedInvoice = await InvoiceModel.findOneAndUpdate(
-        {
-          _id: invoice._id,
-          businessId: scope.businessId,
-          branchId: scope.activeBranchId,
-          paidAmount: { $gte: input.amount },
-        },
-        [
-          {
-            $set: {
-              paidAmount: { $subtract: ['$paidAmount', input.amount] },
-              status: {
-                $cond: [
-                  { $lte: [{ $subtract: ['$paidAmount', input.amount] }, 0] },
-                  InvoiceStatus.REFUNDED,
-                  InvoiceStatus.PARTIALLY_PAID,
-                ],
-              },
-            },
-          },
-        ],
-        { new: true }
-      );
-
-      if (!updatedInvoice) {
-        throw new AppError('Refund exceeds available paid balance due to concurrent update', 409, 'REFUND_CONFLICT');
-      }
-    } else {
-      invoice.paidAmount = Math.max(0, invoice.paidAmount - input.amount);
-      if (invoice.paidAmount === 0) {
-        invoice.status = InvoiceStatus.REFUNDED;
-      } else {
-        invoice.status = InvoiceStatus.PARTIALLY_PAID;
-      }
-      await invoice.save();
-    }
-
-    // 1. Create counter-entry refund record (Rule #4)
     const refundPayload: Record<string, unknown> = {
       businessId: scope.businessId,
       branchId: scope.activeBranchId,
@@ -592,40 +545,246 @@ export class BillingService {
     }
 
     let refund: any;
-    try {
-      refund = await RefundModel.create(refundPayload);
-    } catch (err: any) {
-      if (err?.code === 11000 && idempotencyKey) {
-        const dup = await RefundModel.findOne({ businessId: scope.businessId, idempotencyKey });
-        if (dup) {
-          return {
-            id: dup._id.toString(),
-            invoiceId: dup.invoiceId.toString(),
-            paymentId: dup.paymentId.toString(),
-            amount: dup.amount,
-            reason: dup.reason,
-            createdAt: dup.createdAt,
-          };
-        }
-      }
-      throw err;
-    }
+    const preRefundStatus = invoice.status;
+    const preRefundPaidAmount = invoice.paidAmount;
 
-    // 2. Write Audit Log (Rule #8)
-    await AuditLogModel.create({
-      businessId: scope.businessId,
-      branchId: scope.activeBranchId,
-      actorId: scope.userId,
-      action: 'PAYMENT_REFUND',
-      entityType: 'Payment',
-      entityId: payment._id,
-      before: { paidAmount: invoice.paidAmount, status: invoice.status },
-      after: {
-        refundedAmount: input.amount,
-        remainingPaid: Math.max(0, invoice.paidAmount - (isLiveDb ? input.amount : 0)),
-      },
-      reason: input.reason,
-    });
+    if (isLiveDb) {
+      try {
+        refund = await runWithOptionalTransaction(async (session) => {
+          const agg = RefundModel.aggregate([
+            {
+              $match: {
+                businessId: new mongoose.Types.ObjectId(scope.businessId),
+                paymentId: new mongoose.Types.ObjectId(payment._id),
+              },
+            },
+            { $group: { _id: null, totalRefunded: { $sum: '$amount' } } },
+          ]);
+          if (session) {
+            agg.session(session);
+          }
+          const priorRefunds = await agg;
+          const alreadyRefunded = priorRefunds[0]?.totalRefunded || 0;
+          if (alreadyRefunded + input.amount > payment.amount) {
+            throw new AppError(
+              `Cumulative refund (${alreadyRefunded + input.amount} paise) exceeds original payment (${payment.amount} paise)`,
+              400,
+              'REFUND_EXCEEDS_PAYMENT'
+            );
+          }
+
+          // Atomically claim refund capacity on the Payment document
+          const updatedPayment = await PaymentModel.findOneAndUpdate(
+            {
+              _id: payment._id,
+              businessId: scope.businessId,
+              $expr: {
+                $lte: [
+                  {
+                    $add: [
+                      { $max: [alreadyRefunded, { $ifNull: ['$refundedAmount', 0] }] },
+                      input.amount,
+                    ],
+                  },
+                  '$amount',
+                ],
+              },
+            },
+            [
+              {
+                $set: {
+                  refundedAmount: {
+                    $add: [
+                      { $max: [alreadyRefunded, { $ifNull: ['$refundedAmount', 0] }] },
+                      input.amount,
+                    ],
+                  },
+                },
+              },
+            ],
+            { new: true, ...(session ? { session } : {}) }
+          );
+
+          if (!updatedPayment) {
+            if (idempotencyKey) {
+              for (let attempt = 0; attempt < 8; attempt++) {
+                const dup = await RefundModel.findOne({ businessId: scope.businessId, idempotencyKey });
+                if (dup) return dup;
+                await new Promise((resolve) => setTimeout(resolve, 25));
+              }
+            }
+            throw new AppError(
+              'Cumulative refund exceeds original payment amount due to concurrent update',
+              409,
+              'REFUND_EXCEEDS_PAYMENT'
+            );
+          }
+
+          const rollbackPayment = async () => {
+            if (session) return;
+            await PaymentModel.updateOne(
+              { _id: payment._id, businessId: scope.businessId },
+              [
+                {
+                  $set: {
+                    refundedAmount: {
+                      $max: [0, { $subtract: [{ $ifNull: ['$refundedAmount', 0] }, input.amount] }],
+                    },
+                  },
+                },
+              ]
+            ).catch(() => {});
+          };
+
+          // Atomic balance guard on invoice
+          const updatedInvoice = await InvoiceModel.findOneAndUpdate(
+            {
+              _id: invoice._id,
+              businessId: scope.businessId,
+              branchId: scope.activeBranchId,
+              paidAmount: { $gte: input.amount },
+            },
+            [
+              {
+                $set: {
+                  paidAmount: { $subtract: ['$paidAmount', input.amount] },
+                  status: {
+                    $cond: [
+                      { $lte: [{ $subtract: ['$paidAmount', input.amount] }, 0] },
+                      InvoiceStatus.REFUNDED,
+                      InvoiceStatus.PARTIALLY_PAID,
+                    ],
+                  },
+                },
+              },
+            ],
+            { new: true, ...(session ? { session } : {}) }
+          );
+
+          if (!updatedInvoice) {
+            await rollbackPayment();
+            if (idempotencyKey) {
+              for (let attempt = 0; attempt < 8; attempt++) {
+                const dup = await RefundModel.findOne({ businessId: scope.businessId, idempotencyKey });
+                if (dup) return dup;
+                await new Promise((resolve) => setTimeout(resolve, 25));
+              }
+            }
+            throw new AppError(
+              'Refund exceeds available paid balance due to concurrent update',
+              409,
+              'REFUND_CONFLICT'
+            );
+          }
+
+          const rollbackInvoice = async () => {
+            if (session) return;
+            await InvoiceModel.updateOne(
+              { _id: invoice._id, businessId: scope.businessId },
+              [
+                {
+                  $set: {
+                    paidAmount: { $add: ['$paidAmount', input.amount] },
+                    status: {
+                      $cond: [
+                        { $gte: [{ $add: ['$paidAmount', input.amount] }, '$grandTotal'] },
+                        InvoiceStatus.PAID,
+                        InvoiceStatus.PARTIALLY_PAID,
+                      ],
+                    },
+                  },
+                },
+              ]
+            ).catch(() => {});
+          };
+
+          let createdRefund: any;
+          try {
+            createdRefund = session
+              ? (await RefundModel.create([refundPayload], { session }))[0]
+              : await RefundModel.create(refundPayload);
+          } catch (createErr) {
+            await rollbackInvoice();
+            await rollbackPayment();
+            throw createErr;
+          }
+
+          const auditDoc = {
+            businessId: scope.businessId,
+            branchId: scope.activeBranchId,
+            actorId: scope.userId,
+            action: 'PAYMENT_REFUND',
+            entityType: 'Payment',
+            entityId: payment._id,
+            before: { paidAmount: updatedInvoice.paidAmount + input.amount, status: preRefundStatus },
+            after: {
+              refundedAmount: input.amount,
+              remainingPaid: updatedInvoice.paidAmount,
+              status: updatedInvoice.status,
+            },
+            reason: input.reason,
+          };
+
+          try {
+            if (session) {
+              await AuditLogModel.create([auditDoc], { session });
+            } else {
+              await AuditLogModel.create(auditDoc);
+            }
+          } catch (auditErr) {
+            if (!session) {
+              await RefundModel.deleteOne({ _id: createdRefund._id }).catch(() => {});
+              await rollbackInvoice();
+              await rollbackPayment();
+            }
+            throw auditErr;
+          }
+
+          return createdRefund;
+        });
+      } catch (err: any) {
+        if (err?.code === 11000 && idempotencyKey) {
+          const dup = await RefundModel.findOne({ businessId: scope.businessId, idempotencyKey });
+          if (dup) {
+            return {
+              id: dup._id.toString(),
+              invoiceId: dup.invoiceId.toString(),
+              paymentId: dup.paymentId.toString(),
+              amount: dup.amount,
+              reason: dup.reason,
+              createdAt: dup.createdAt,
+            };
+          }
+        }
+        throw err;
+      }
+    } else {
+      invoice.paidAmount = Math.max(0, preRefundPaidAmount - input.amount);
+      if (invoice.paidAmount === 0) {
+        invoice.status = InvoiceStatus.REFUNDED;
+      } else {
+        invoice.status = InvoiceStatus.PARTIALLY_PAID;
+      }
+      await invoice.save();
+
+      refund = await RefundModel.create(refundPayload);
+
+      await AuditLogModel.create({
+        businessId: scope.businessId,
+        branchId: scope.activeBranchId,
+        actorId: scope.userId,
+        action: 'PAYMENT_REFUND',
+        entityType: 'Payment',
+        entityId: payment._id,
+        before: { paidAmount: preRefundPaidAmount, status: preRefundStatus },
+        after: {
+          refundedAmount: input.amount,
+          remainingPaid: invoice.paidAmount,
+          status: invoice.status,
+        },
+        reason: input.reason,
+      });
+    }
 
     return {
       id: refund._id.toString(),

@@ -2,6 +2,7 @@ import { ModifierGroupModel, IModifierGroup } from '../../models/ModifierGroup.m
 import { MenuItemModel } from '../../models/MenuItem.model';
 import { AuthScope } from '@rms/types';
 import { AppError } from '../../utils/errors';
+import { executeBoundedList } from '../../utils/pagination';
 
 export interface CreateModifierGroupDTO {
   name: string;
@@ -29,9 +30,11 @@ export interface UpdateModifierGroupDTO {
 
 export class ModifierService {
   public static async listModifierGroups(scope: AuthScope) {
-    const groups = await ModifierGroupModel.find({
-      businessId: scope.businessId,
-    }).sort({ name: 1 });
+    const filter = { businessId: scope.businessId };
+    const cursor = ModifierGroupModel.find(filter).sort({ name: 1 });
+    const { docs: groups } = await executeBoundedList(cursor, ModifierGroupModel, filter, {
+      defaultLimit: 100,
+    });
 
     return groups.map((g) => this.formatGroup(g));
   }

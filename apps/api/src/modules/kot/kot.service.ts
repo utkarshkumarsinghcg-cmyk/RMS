@@ -1,3 +1,4 @@
+import crypto from 'crypto';
 import { KotTicketModel, IKotTicket } from '../../models/KotTicket.model';
 import { OrderModel } from '../../models/Order.model';
 import { MenuItemModel } from '../../models/MenuItem.model';
@@ -6,11 +7,14 @@ import { AuthScope } from '@rms/types';
 import { KotStatus, OrderStatus, SocketEvents } from '@rms/constants';
 import { AppError } from '../../utils/errors';
 import { emitToBranchRoom } from '../../realtime/socket';
+import { executeBoundedList } from '../../utils/pagination';
 
 export interface ListKotQuery {
   station?: string;
   status?: KotStatus;
   orderId?: string;
+  page?: number;
+  limit?: number;
 }
 
 // State Machine for Kitchen Ticket Lifecycle (Sunday 11, Rule #11, FR-KDS-02, FR-KDS-03)
@@ -58,10 +62,11 @@ export class KotService {
 
     const createdTickets: IKotTicket[] = [];
     const baseSeq = Date.now().toString().slice(-4);
+    const batchEntropy = crypto.randomBytes(2).toString('hex').toUpperCase();
     let index = 1;
 
     for (const [station, items] of itemsByStation.entries()) {
-      const ticketNumber = `KOT-${branchCode}-${baseSeq}${index++}`;
+      const ticketNumber = `KOT-${branchCode}-${baseSeq}${batchEntropy}${index++}`;
 
       // 1. PERSIST FIRST (Rule #6)
       const ticket = await KotTicketModel.create({
@@ -124,8 +129,13 @@ export class KotService {
       filter.orderId = query.orderId;
     }
 
-    const tickets = await KotTicketModel.find(filter).sort({ createdAt: 1 });
-    return tickets.map((t) => this.formatTicket(t));
+    const cursor = KotTicketModel.find(filter).sort({ createdAt: 1 });
+    const { docs: tickets, meta } = await executeBoundedList(cursor, KotTicketModel, filter, {
+      page: query.page,
+      limit: query.limit,
+      defaultLimit: 100,
+    });
+    return { items: tickets.map((t) => this.formatTicket(t)), meta };
   }
 
   /**

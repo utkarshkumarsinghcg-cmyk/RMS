@@ -3,6 +3,7 @@ import { AuthScope } from '@rms/types';
 import { TableStatus, SocketEvents } from '@rms/constants';
 import { AppError } from '../../utils/errors';
 import { emitToBranchRoom } from '../../realtime/socket';
+import { executeBoundedList } from '../../utils/pagination';
 
 export interface CreateTableDTO {
   number: string;
@@ -34,7 +35,10 @@ export class TableService {
       query.floor = floor;
     }
 
-    const tables = await TableModel.find(query).sort({ floor: 1, number: 1 });
+    const cursor = TableModel.find(query).sort({ floor: 1, number: 1 });
+    const { docs: tables } = await executeBoundedList(cursor, TableModel, query, {
+      defaultLimit: 100,
+    });
 
     return tables.map((t) => ({
       id: t._id.toString(),

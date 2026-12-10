@@ -4,6 +4,7 @@ import { ModifierGroupModel } from '../../models/ModifierGroup.model';
 import { AuthScope } from '@rms/types';
 import { AppError } from '../../utils/errors';
 import { escapeRegex } from '../../utils/regex';
+import { executeBoundedList } from '../../utils/pagination';
 
 export interface CreateMenuItemDTO {
   categoryId: string;
@@ -44,7 +45,7 @@ export class MenuService {
    * Management list view (shows all items including out of stock)
    */
   public static async listMenuItems(
-    query: { categoryId?: string; search?: string; status?: string },
+    query: { categoryId?: string; search?: string; status?: string; page?: number; limit?: number },
     scope: AuthScope
   ) {
     const filter: any = { businessId: scope.businessId };
@@ -63,11 +64,17 @@ export class MenuService {
       filter.name = { $regex: escapeRegex(query.search.trim()), $options: 'i' };
     }
 
-    const items = await MenuItemModel.find(filter)
+    const cursor = MenuItemModel.find(filter)
       .populate('categoryId', 'name')
       .sort({ createdAt: -1 });
 
-    return items.map((item: any) => ({
+    const { docs: items, meta } = await executeBoundedList(cursor, MenuItemModel, filter, {
+      page: query.page,
+      limit: query.limit,
+      defaultLimit: 100,
+    });
+
+    const formatted = items.map((item: any) => ({
       id: item._id.toString(),
       categoryId: item.categoryId?._id?.toString() || item.categoryId,
       categoryName: item.categoryId?.name || 'Uncategorized',
@@ -85,6 +92,8 @@ export class MenuService {
       modifierGroupIds: (item.modifierGroupIds || []).map((m: any) => m.toString()),
       createdAt: item.createdAt,
     }));
+
+    return { items: formatted, meta };
   }
 
   /**
@@ -96,12 +105,14 @@ export class MenuService {
       isAvailable: true, // STRICT FILTER: Only available items
     })
       .populate([
-        { path: 'categoryId', select: 'name sortOrder' },
+        { path: 'categoryId', select: 'name sortOrder isActive' },
         { path: 'modifierGroupIds' },
       ])
       .sort({ 'categoryId.sortOrder': 1, name: 1 });
 
-    return items.map((item: any) => ({
+    return items
+      .filter((item: any) => !item.categoryId || item.categoryId.isActive !== false)
+      .map((item: any) => ({
       id: item._id.toString(),
       categoryId: item.categoryId?._id?.toString() || item.categoryId,
       categoryName: item.categoryId?.name || 'General',

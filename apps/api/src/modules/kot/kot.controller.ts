@@ -5,12 +5,18 @@ import { ApiResponse } from '@rms/types';
 export class KotController {
   public static async list(req: Request, res: Response<ApiResponse>, next: NextFunction) {
     try {
-      const tickets = await KotService.listTickets(req.authScope!, {
+      const result = await KotService.listTickets(req.authScope!, {
         station: req.query.station as string,
         status: req.query.status as any,
         orderId: req.query.orderId as string,
+        page: req.query.page ? Number(req.query.page) : undefined,
+        limit: req.query.limit ? Number(req.query.limit) : undefined,
       });
-      res.status(200).json({ success: true, data: tickets });
+      res.status(200).json({
+        success: true,
+        data: result.items,
+        ...(result.meta ? { meta: result.meta } : {}),
+      });
     } catch (err) {
       next(err);
     }

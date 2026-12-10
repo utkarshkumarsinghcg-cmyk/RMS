@@ -1,4 +1,5 @@
-import { Types } from 'mongoose';
+import crypto from 'crypto';
+import mongoose, { Types } from 'mongoose';
 import { ReservationModel } from '../../models/Reservation.model';
 import { GuestModel } from '../../models/Guest.model';
 import { RoomModel } from '../../models/Room.model';
@@ -14,6 +15,7 @@ import {
 import { AppError } from '../../utils/errors';
 import { emitToBranchRoom } from '../../realtime/socket';
 import { escapeRegex } from '../../utils/regex';
+import { executeBoundedList } from '../../utils/pagination';
 
 export interface CreateGuestDTO {
   name: string;
@@ -48,6 +50,8 @@ export interface ListReservationsQuery {
   startDate?: string;
   endDate?: string;
   search?: string;
+  page?: number;
+  limit?: number;
 }
 
 export class ReservationService {
@@ -91,7 +95,7 @@ export class ReservationService {
 
   public static async listGuests(
     scope: AuthScope,
-    query: { search?: string; vipStatus?: boolean }
+    query: { search?: string; vipStatus?: boolean; page?: number; limit?: number }
   ) {
     const filter: any = { businessId: scope.businessId };
 
@@ -104,8 +108,13 @@ export class ReservationService {
       filter.$or = [{ name: regex }, { phone: regex }, { email: regex }];
     }
 
-    const guests = await GuestModel.find(filter).sort({ name: 1 });
-    return guests.map((g) => this.serializeGuest(g));
+    const cursor = GuestModel.find(filter).sort({ name: 1 });
+    const { docs: guests, meta } = await executeBoundedList(cursor, GuestModel, filter, {
+      page: query.page,
+      limit: query.limit,
+      defaultLimit: 100,
+    });
+    return { items: guests.map((g) => this.serializeGuest(g)), meta };
   }
 
   public static async getGuestById(scope: AuthScope, id: string) {
@@ -182,20 +191,44 @@ export class ReservationService {
 
     const allRooms = await RoomModel.find(roomFilter).populate('roomTypeId');
 
-    // 2. Find conflicting active reservations during this date window
-    const conflictingReservations = await ReservationModel.find({
+    // 2. Find conflicting active reservations during this date window (including unassigned roomType holds)
+    const reservationConflictFilter: any = {
       businessId: scope.businessId,
       branchId: scope.activeBranchId,
       status: { $in: [ReservationStatus.CONFIRMED, ReservationStatus.CHECKED_IN] },
-      roomId: { $exists: true, $ne: null },
       checkInDate: { $lt: checkOut },
       checkOutDate: { $gt: checkIn },
+    };
+    if (params.roomTypeId) {
+      reservationConflictFilter.roomTypeId = new Types.ObjectId(params.roomTypeId);
+    }
+
+    const conflictingReservations = await ReservationModel.find(reservationConflictFilter);
+
+    const bookedRoomIds = new Set<string>();
+    const unassignedHoldsByType = new Map<string, number>();
+
+    for (const r of conflictingReservations) {
+      if (r.roomId) {
+        bookedRoomIds.add(r.roomId.toString());
+      } else if (r.roomTypeId) {
+        const rtId = r.roomTypeId.toString();
+        unassignedHoldsByType.set(rtId, (unassignedHoldsByType.get(rtId) || 0) + 1);
+      }
+    }
+
+    // 3. Filter unbooked rooms and deduct unassigned roomType capacity holds
+    const candidateRooms = allRooms.filter((r) => !bookedRoomIds.has(r._id.toString()));
+    const availableRooms = candidateRooms.filter((r) => {
+      const rtId = (r.roomTypeId as any)?._id?.toString() || r.roomTypeId?.toString();
+      if (!rtId) return true;
+      const holds = unassignedHoldsByType.get(rtId) || 0;
+      if (holds > 0) {
+        unassignedHoldsByType.set(rtId, holds - 1);
+        return false;
+      }
+      return true;
     });
-
-    const bookedRoomIds = new Set(conflictingReservations.map((r) => r.roomId?.toString()));
-
-    // 3. Filter available rooms
-    const availableRooms = allRooms.filter((r) => !bookedRoomIds.has(r._id.toString()));
 
     return {
       checkInDate: checkIn.toISOString(),
@@ -317,47 +350,89 @@ export class ReservationService {
       assignedRoomId = room._id as Types.ObjectId;
     }
 
+    // 3b. Enforce aggregate RoomType capacity (prevents unassigned-room overbooking) on live DB
+    if (mongoose.connection.readyState === 1) {
+      const [sellableRoomsCount, overlappingTypeReservations] = await Promise.all([
+        RoomModel.countDocuments({
+          businessId: scope.businessId,
+          branchId: scope.activeBranchId,
+          roomTypeId: roomType._id,
+          isActive: true,
+          status: { $ne: RoomStatus.OUT_OF_ORDER },
+        }),
+        ReservationModel.countDocuments({
+          businessId: scope.businessId,
+          branchId: scope.activeBranchId,
+          roomTypeId: roomType._id,
+          status: { $in: [ReservationStatus.CONFIRMED, ReservationStatus.CHECKED_IN] },
+          checkInDate: { $lt: checkOut },
+          checkOutDate: { $gt: checkIn },
+        }),
+      ]);
+
+      if (overlappingTypeReservations >= sellableRoomsCount) {
+        throw new AppError(
+          `No rooms of type '${roomType.name}' remain available for selected dates`,
+          409,
+          'NO_ROOMS_AVAILABLE'
+        );
+      }
+    }
+
     // 4. Financial Calculation in Integer Paise (Rule #3)
     const roomRateInPaise = roomType.basePriceInPaise;
     const totalAmountInPaise = roomRateInPaise * totalNights;
     const advancePaidInPaise = dto.advancePaidInPaise || 0;
     const balanceAmountInPaise = Math.max(0, totalAmountInPaise - advancePaidInPaise);
 
-    // 5. Generate Reference Number
+    // 5. Generate Reference Number with collision retry under concurrent bookings
     const count = await ReservationModel.countDocuments({
       businessId: scope.businessId,
       branchId: scope.activeBranchId,
     });
-    const reservationNumber = `RES-${String(count + 1).padStart(4, '0')}`;
 
-    const reservation = await ReservationModel.create({
-      businessId: new Types.ObjectId(scope.businessId),
-      branchId: new Types.ObjectId(scope.activeBranchId),
-      reservationNumber,
-      guestId: guestDoc._id,
-      guestSnapshot: {
-        name: guestDoc.name,
-        phone: guestDoc.phone,
-        email: guestDoc.email,
-        idProofType: guestDoc.idProofType,
-        idProofNumber: guestDoc.idProofNumber,
-      },
-      roomTypeId: roomType._id,
-      roomId: assignedRoomId,
-      checkInDate: checkIn,
-      checkOutDate: checkOut,
-      adults: dto.adults ?? 1,
-      children: dto.children ?? 0,
-      status: ReservationStatus.CONFIRMED,
-      source: dto.source || ReservationSource.WALK_IN,
-      roomRateInPaise,
-      totalNights,
-      totalAmountInPaise,
-      advancePaidInPaise,
-      balanceAmountInPaise,
-      specialRequests: dto.specialRequests?.trim(),
-      createdBy: new Types.ObjectId(scope.userId),
-    });
+    let reservation: any;
+    for (let attempt = 0; attempt < 4; attempt++) {
+      const suffix =
+        attempt === 0 ? '' : `-${crypto.randomBytes(2).toString('hex').toUpperCase()}`;
+      const reservationNumber = `RES-${String(count + 1 + attempt).padStart(4, '0')}${suffix}`;
+      try {
+        reservation = await ReservationModel.create({
+          businessId: new Types.ObjectId(scope.businessId),
+          branchId: new Types.ObjectId(scope.activeBranchId),
+          reservationNumber,
+          guestId: guestDoc._id,
+          guestSnapshot: {
+            name: guestDoc.name,
+            phone: guestDoc.phone,
+            email: guestDoc.email,
+            idProofType: guestDoc.idProofType,
+            idProofNumber: guestDoc.idProofNumber,
+          },
+          roomTypeId: roomType._id,
+          roomId: assignedRoomId,
+          checkInDate: checkIn,
+          checkOutDate: checkOut,
+          adults: dto.adults ?? 1,
+          children: dto.children ?? 0,
+          status: ReservationStatus.CONFIRMED,
+          source: dto.source || ReservationSource.WALK_IN,
+          roomRateInPaise,
+          totalNights,
+          totalAmountInPaise,
+          advancePaidInPaise,
+          balanceAmountInPaise,
+          specialRequests: dto.specialRequests?.trim(),
+          createdBy: new Types.ObjectId(scope.userId),
+        });
+        break;
+      } catch (err: any) {
+        if (err?.code === 11000 && err?.keyPattern?.reservationNumber && attempt < 3) {
+          continue;
+        }
+        throw err;
+      }
+    }
 
     await reservation.populate(['roomTypeId', 'roomId', 'guestId']);
 
@@ -403,11 +478,22 @@ export class ReservationService {
       ];
     }
 
-    const reservations = await ReservationModel.find(filter)
+    const cursor = ReservationModel.find(filter)
       .populate(['roomTypeId', 'roomId', 'guestId'])
       .sort({ checkInDate: 1 });
 
-    return reservations.map((r) => this.serializeReservation(r));
+    const { docs: reservations, meta } = await executeBoundedList(
+      cursor,
+      ReservationModel,
+      filter,
+      {
+        page: query.page,
+        limit: query.limit,
+        defaultLimit: 100,
+      }
+    );
+
+    return { items: reservations.map((r) => this.serializeReservation(r)), meta };
   }
 
   public static async getReservationById(scope: AuthScope, id: string) {

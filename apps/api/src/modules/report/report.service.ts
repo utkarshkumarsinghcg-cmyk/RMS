@@ -25,6 +25,55 @@ function formatDateInTimeZone(date: Date, timeZone: string): string {
   }
 }
 
+function getTimeZoneDayBounds(
+  dateInput: Date | string,
+  timeZone: string
+): { startOfDay: Date; endOfDay: Date } {
+  let dateKey: string;
+  if (typeof dateInput === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(dateInput.trim())) {
+    dateKey = dateInput.trim();
+  } else {
+    const parsed = dateInput instanceof Date ? dateInput : new Date(dateInput);
+    dateKey = formatDateInTimeZone(parsed, timeZone);
+  }
+
+  const [y, m, d] = dateKey.split('-').map(Number);
+  const refUtc = new Date(Date.UTC(y, m - 1, d, 12, 0, 0));
+
+  try {
+    const parts = new Intl.DateTimeFormat('en-US', {
+      timeZone,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      hourCycle: 'h23',
+    }).formatToParts(refUtc);
+
+    const getPart = (type: string) => Number(parts.find((p) => p.type === type)?.value || 0);
+    const tzWallUtcMs = Date.UTC(
+      getPart('year'),
+      getPart('month') - 1,
+      getPart('day'),
+      getPart('hour'),
+      getPart('minute'),
+      getPart('second')
+    );
+    const offsetMs = tzWallUtcMs - refUtc.getTime();
+    return {
+      startOfDay: new Date(Date.UTC(y, m - 1, d, 0, 0, 0, 0) - offsetMs),
+      endOfDay: new Date(Date.UTC(y, m - 1, d, 23, 59, 59, 999) - offsetMs),
+    };
+  } catch {
+    return {
+      startOfDay: new Date(Date.UTC(y, m - 1, d, 0, 0, 0, 0)),
+      endOfDay: new Date(Date.UTC(y, m - 1, d, 23, 59, 59, 999)),
+    };
+  }
+}
+
 export interface SalesReportFilter {
   startDate?: string;
   endDate?: string;
@@ -53,19 +102,37 @@ export const ReportService = {
       }
     }
 
-    const now = new Date();
-    const defaultStart = new Date(now.getFullYear(), now.getMonth(), 1); // 1st of current month
-    const startDate = filter.startDate ? new Date(filter.startDate) : defaultStart;
-    const endDate = filter.endDate ? new Date(filter.endDate) : now;
+    const isLiveDb = mongoose.connection.readyState === 1;
+    let timeZone = 'Asia/Kolkata';
+    if (isLiveDb) {
+      const business = await BusinessModel.findById(businessId).select('timezone').lean();
+      if ((business as any)?.timezone) {
+        timeZone = (business as any).timezone;
+      }
+    }
 
-    if (Number.isNaN(startDate.getTime()) || Number.isNaN(endDate.getTime())) {
+    const now = new Date();
+    const defaultStart = getTimeZoneDayBounds(
+      `${formatDateInTimeZone(now, timeZone).slice(0, 7)}-01`,
+      timeZone
+    ).startOfDay;
+    const rawStart = filter.startDate ? new Date(filter.startDate) : defaultStart;
+    const rawEnd = filter.endDate ? new Date(filter.endDate) : now;
+
+    if (Number.isNaN(rawStart.getTime()) || Number.isNaN(rawEnd.getTime())) {
       throw new AppError('Invalid startDate or endDate query parameter', 400, 'INVALID_DATE');
     }
 
-    // Ensure endDate covers the end of the day if date only string
-    if (filter.endDate && filter.endDate.length <= 10) {
-      endDate.setHours(23, 59, 59, 999);
-    }
+    const startDate =
+      filter.startDate && /^\d{4}-\d{2}-\d{2}$/.test(filter.startDate.trim())
+        ? getTimeZoneDayBounds(filter.startDate, timeZone).startOfDay
+        : rawStart;
+    const endDate =
+      filter.endDate && /^\d{4}-\d{2}-\d{2}$/.test(filter.endDate.trim())
+        ? getTimeZoneDayBounds(filter.endDate, timeZone).endOfDay
+        : filter.endDate && filter.endDate.length <= 10
+          ? new Date(rawEnd.setHours(23, 59, 59, 999))
+          : rawEnd;
 
     if (startDate > endDate) {
       throw new AppError('startDate cannot be after endDate', 400, 'INVALID_DATE_RANGE');
@@ -78,15 +145,6 @@ export const ReportService = {
         400,
         'DATE_RANGE_TOO_LARGE'
       );
-    }
-
-    const isLiveDb = mongoose.connection.readyState === 1;
-    let timeZone = 'Asia/Kolkata';
-    if (isLiveDb) {
-      const business = await BusinessModel.findById(businessId).select('timezone').lean();
-      if ((business as any)?.timezone) {
-        timeZone = (business as any).timezone;
-      }
     }
 
     const dateFilter = {
@@ -240,12 +298,23 @@ export const ReportService = {
       throw new AppError('Unauthorized branch KPI access', 403, 'FORBIDDEN');
     }
 
-    const targetDate = filter?.date ? new Date(filter.date) : new Date();
-    if (Number.isNaN(targetDate.getTime())) {
-      throw new AppError('Invalid date query parameter', 400, 'INVALID_DATE');
+    if (filter?.date) {
+      const parsedDate = new Date(filter.date);
+      if (Number.isNaN(parsedDate.getTime())) {
+        throw new AppError('Invalid date query parameter', 400, 'INVALID_DATE');
+      }
     }
-    const startOfDay = new Date(targetDate.getFullYear(), targetDate.getMonth(), targetDate.getDate(), 0, 0, 0, 0);
-    const endOfDay = new Date(targetDate.getFullYear(), targetDate.getMonth(), targetDate.getDate(), 23, 59, 59, 999);
+
+    const isLiveDb = mongoose.connection.readyState === 1;
+    let timeZone = 'Asia/Kolkata';
+    if (isLiveDb) {
+      const business = await BusinessModel.findById(businessId).select('timezone').lean();
+      if ((business as any)?.timezone) {
+        timeZone = (business as any).timezone;
+      }
+    }
+
+    const { startOfDay, endOfDay } = getTimeZoneDayBounds(filter?.date || new Date(), timeZone);
 
     // 1. Today's settled revenue and order counts (excluding voided/cancelled)
     const todayInvoices = await InvoiceModel.find({
@@ -263,6 +332,7 @@ export const ReportService = {
     const todayOrdersCount = await OrderModel.countDocuments({
       businessId,
       branchId,
+      status: { $ne: OrderStatus.CANCELLED },
       createdAt: { $gte: startOfDay, $lte: endOfDay },
     });
 
@@ -293,8 +363,12 @@ export const ReportService = {
     const occupancyRatePercentage =
       totalTables > 0 ? Math.round(((occupiedTables + billRequestedTables) / totalTables) * 100) : 0;
 
-    // 4. Kitchen tickets breakdown
-    const tickets = await KotTicketModel.find({ businessId, branchId }).lean();
+    // 4. Active Kitchen tickets breakdown (indexed filter; avoids loading historical served/cancelled tickets)
+    const tickets = await KotTicketModel.find({
+      businessId,
+      branchId,
+      status: { $in: [KotStatus.NEW, KotStatus.PREPARING, KotStatus.READY] },
+    }).lean();
     let newTickets = 0;
     let preparingTickets = 0;
     let readyTickets = 0;

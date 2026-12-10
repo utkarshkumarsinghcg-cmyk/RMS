@@ -477,6 +477,8 @@ export const updateRoomTypeSchema = z.object({
 export const listRoomTypesQuerySchema = z.object({
   isActive: booleanQuerySchema.optional(),
   search: z.string().max(100).optional(),
+  page: z.coerce.number().int().min(1).optional(),
+  limit: z.coerce.number().int().min(1).max(100).optional(),
 });
 
 export const createRoomSchema = z.object({
@@ -509,6 +511,8 @@ export const listRoomsQuerySchema = z.object({
   floor: z.string().optional(),
   status: z.nativeEnum(RoomStatus).optional(),
   search: z.string().max(100).optional(),
+  page: z.coerce.number().int().min(1).optional(),
+  limit: z.coerce.number().int().min(1).max(100).optional(),
 });
 
 /**
@@ -541,6 +545,8 @@ export const updateGuestSchema = z.object({
 export const listGuestsQuerySchema = z.object({
   search: z.string().max(100).optional(),
   vipStatus: booleanQuerySchema.optional(),
+  page: z.coerce.number().int().min(1).optional(),
+  limit: z.coerce.number().int().min(1).max(100).optional(),
 });
 
 export const cancelReservationSchema = z.object({
@@ -601,6 +607,8 @@ export const listReservationsQuerySchema = z.object({
   startDate: safeDateStringSchema.optional(),
   endDate: safeDateStringSchema.optional(),
   search: z.string().max(100).optional(),
+  page: z.coerce.number().int().min(1).optional(),
+  limit: z.coerce.number().int().min(1).max(100).optional(),
 });
 
 /**
@@ -647,6 +655,20 @@ export const listHousekeepingTasksQuerySchema = z.object({
   priority: z.nativeEnum(HousekeepingTaskPriority).optional(),
   roomId: mongoIdSchema.optional(),
   assignedTo: mongoIdSchema.optional(),
+  page: z.coerce.number().int().min(1).optional(),
+  limit: z.coerce.number().int().min(1).max(100).optional(),
+});
+
+export const listAttendanceQuerySchema = z.object({
+  branchId: mongoIdSchema.optional(),
+});
+
+export const listMenuItemsQuerySchema = z.object({
+  categoryId: mongoIdSchema.optional(),
+  search: z.string().max(100).optional(),
+  status: z.enum(['available', 'unavailable', 'all']).optional(),
+  page: z.coerce.number().int().min(1).optional(),
+  limit: z.coerce.number().int().min(1).max(100).optional(),
 });
 
 /**

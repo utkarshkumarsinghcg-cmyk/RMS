@@ -14,6 +14,7 @@ import {
 } from '@rms/constants';
 import { AppError } from '../../utils/errors';
 import { emitToBranchRoom } from '../../realtime/socket';
+import { executeBoundedList } from '../../utils/pagination';
 
 export interface CreateHousekeepingTaskDTO {
   roomId: string;
@@ -85,7 +86,7 @@ export class HousekeepingService {
     return this.serializeTask(task);
   }
 
-  public static async listTasks(scope: AuthScope, query: ListHousekeepingTasksQuery) {
+  public static async listTasks(scope: AuthScope, query: ListHousekeepingTasksQuery & { page?: number; limit?: number }) {
     if (!scope.activeBranchId) {
       throw new AppError('Active branch required', 400, 'BRANCH_REQUIRED');
     }
@@ -101,11 +102,22 @@ export class HousekeepingService {
     if (query.roomId) filter.roomId = query.roomId;
     if (query.assignedTo) filter.assignedTo = query.assignedTo;
 
-    const tasks = await HousekeepingTaskModel.find(filter)
+    const cursor = HousekeepingTaskModel.find(filter)
       .populate(['roomId', 'assignedTo', 'verifiedBy'])
       .sort({ createdAt: -1 });
 
-    return tasks.map((t) => this.serializeTask(t));
+    const { docs: tasks, meta } = await executeBoundedList(
+      cursor,
+      HousekeepingTaskModel,
+      filter,
+      {
+        page: query.page,
+        limit: query.limit,
+        defaultLimit: 100,
+      }
+    );
+
+    return { items: tasks.map((t) => this.serializeTask(t)), meta };
   }
 
   public static async getTaskById(scope: AuthScope, id: string) {

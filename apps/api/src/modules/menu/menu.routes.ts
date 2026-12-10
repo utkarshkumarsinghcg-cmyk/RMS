@@ -8,6 +8,7 @@ import {
   createMenuItemSchema,
   updateMenuItemSchema,
   updateAvailabilitySchema,
+  listMenuItemsQuerySchema,
   idParamSchema,
 } from '@rms/validators';
 
@@ -31,6 +32,17 @@ function validateParams(schema: any) {
       return next(result.error);
     }
     req.params = result.data;
+    next();
+  };
+}
+
+function validateQuery(schema: any) {
+  return (req: Request, _res: Response, next: NextFunction) => {
+    const result = schema.safeParse(req.query);
+    if (!result.success) {
+      return next(result.error);
+    }
+    req.query = result.data as any;
     next();
   };
 }
@@ -60,7 +72,7 @@ router.delete(
 );
 
 // Menu Item Routes
-router.get('/items', requirePermission(Permissions.MENU_VIEW), MenuController.listItems);
+router.get('/items', requirePermission(Permissions.MENU_VIEW), validateQuery(listMenuItemsQuerySchema), MenuController.listItems);
 router.get('/ordering', requirePermission(Permissions.MENU_VIEW), MenuController.getOrderingMenu);
 router.get('/items/upload-url', requirePermission(Permissions.MENU_MANAGE), MenuController.getSignedUploadUrl);
 router.get('/items/:id', requirePermission(Permissions.MENU_VIEW), validateParams(idParamSchema), MenuController.getItemById);

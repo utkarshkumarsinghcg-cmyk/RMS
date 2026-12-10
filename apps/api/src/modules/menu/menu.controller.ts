@@ -45,8 +45,12 @@ export class MenuController {
   // Menu Item Handlers
   public static async listItems(req: Request, res: Response<ApiResponse>, next: NextFunction) {
     try {
-      const items = await MenuService.listMenuItems(req.query as any, req.authScope!);
-      res.status(200).json({ success: true, data: items });
+      const result = await MenuService.listMenuItems(req.query as any, req.authScope!);
+      res.status(200).json({
+        success: true,
+        data: result.items,
+        ...(result.meta ? { meta: result.meta } : {}),
+      });
     } catch (err) {
       next(err);
     }

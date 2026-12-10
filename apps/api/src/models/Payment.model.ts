@@ -8,6 +8,7 @@ export interface IPayment extends Document {
   orderId: Types.ObjectId;
   method: PaymentMethod;
   amount: number; // Integer paise
+  refundedAmount?: number; // Cumulative refunded paise
   status: PaymentStatus;
   reference?: string;
   recordedBy: Types.ObjectId;
@@ -28,6 +29,7 @@ const PaymentSchema = new Schema<IPayment>(
       required: true,
     },
     amount: { type: Number, required: true },
+    refundedAmount: { type: Number, default: 0, min: 0 },
     status: {
       type: String,
       enum: Object.values(PaymentStatus),
@@ -49,4 +51,5 @@ PaymentSchema.index({ businessId: 1, invoiceId: 1, createdAt: 1 });
 PaymentSchema.index({ businessId: 1, branchId: 1, createdAt: -1 });
 PaymentSchema.index({ businessId: 1, branchId: 1, status: 1, createdAt: -1 });
 
-export const PaymentModel = mongoose.model<IPayment>('Payment', PaymentSchema);
+export const PaymentModel =
+  mongoose.models.Payment || mongoose.model<IPayment>('Payment', PaymentSchema);

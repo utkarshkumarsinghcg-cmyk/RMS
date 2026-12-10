@@ -26,11 +26,14 @@ export class HousekeepingController {
         priority: req.query.priority as any,
         roomId: req.query.roomId as string | undefined,
         assignedTo: req.query.assignedTo as string | undefined,
+        page: req.query.page ? Number(req.query.page) : undefined,
+        limit: req.query.limit ? Number(req.query.limit) : undefined,
       };
-      const data = await HousekeepingService.listTasks(scope, query);
+      const result = await HousekeepingService.listTasks(scope, query);
       res.json({
         success: true,
-        data,
+        data: result.items,
+        ...(result.meta ? { meta: result.meta } : {}),
       });
     } catch (err) {
       next(err);

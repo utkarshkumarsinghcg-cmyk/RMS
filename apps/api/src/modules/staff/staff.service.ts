@@ -7,6 +7,7 @@ import { SystemRole, SystemRoles } from '@rms/constants';
 import { AppError } from '../../utils/errors';
 import { AuditService } from '../../services/audit.service';
 import { env } from '../../config/env';
+import { executeBoundedList } from '../../utils/pagination';
 import bcrypt from 'bcryptjs';
 import crypto from 'crypto';
 
@@ -49,10 +50,13 @@ export class StaffService {
       query.assignedBranchIds = { $in: scope.branchIds };
     }
 
-    const memberships = await MembershipModel.find(query)
+    const cursor = MembershipModel.find(query)
       .populate('userId', 'email name phone isActive')
       .populate('assignedBranchIds', 'name code')
       .sort({ createdAt: -1 });
+    const { docs: memberships } = await executeBoundedList(cursor, MembershipModel, query, {
+      defaultLimit: 100,
+    });
 
     return memberships.map((m: any) => ({
       id: m._id.toString(),
@@ -126,39 +130,51 @@ export class StaffService {
         const base = (process.env.APP_URL || 'http://localhost:3000').replace(/\/$/, '');
         inviteUrl = `${base}/accept-invite?token=${inviteToken}`;
         if (env.NODE_ENV !== 'production') {
-          console.info(`[staff] Invite link for ${user.email}: ${inviteUrl}`);
+          console.info(`[staff] Invite generated for ${user.email}`);
         }
       }
+    } else if (user.isActive === false) {
+      throw new AppError('User account is deactivated and cannot be invited', 400, 'USER_DEACTIVATED');
     }
 
-    // 3. Check existing membership in this business
+    // 3. Check existing membership in this business (reactivate cleanly if previously suspended)
     const existingMembership = await MembershipModel.findOne({
       userId: user._id,
       businessId: scope.businessId,
     });
 
-    if (existingMembership) {
+    if (existingMembership && existingMembership.status !== 'suspended') {
       throw new AppError('User is already a staff member in this business', 409, 'STAFF_ALREADY_EXISTS');
     }
 
-    // 4. Create membership ('invited' until new user sets password via accept-invite)
-    const membership = await MembershipModel.create({
-      userId: user._id,
-      businessId: scope.businessId,
-      role: dto.role,
-      assignedBranchIds: dto.assignedBranchIds,
-      status: isNewInvitedUser ? 'invited' : 'active',
-    });
+    // 4. Create or reactivate membership ('invited' until new user sets password via accept-invite)
+    let membership;
+    if (existingMembership) {
+      existingMembership.role = dto.role;
+      existingMembership.assignedBranchIds = dto.assignedBranchIds as any;
+      existingMembership.status = isNewInvitedUser || user.inviteTokenHash ? 'invited' : 'active';
+      membership = await existingMembership.save();
+    } else {
+      membership = await MembershipModel.create({
+        userId: user._id,
+        businessId: scope.businessId,
+        role: dto.role,
+        assignedBranchIds: dto.assignedBranchIds,
+        status: isNewInvitedUser ? 'invited' : 'active',
+      });
+    }
 
     // 5. Write audit log
     await AuditService.logAction({
       businessId: scope.businessId,
       actorId: scope.userId,
-      action: 'staff.invite',
+      action: existingMembership ? 'staff.reinvite' : 'staff.invite',
       entityType: 'membership',
       entityId: membership._id.toString(),
       after: { email: user.email, role: dto.role, assignedBranchIds: dto.assignedBranchIds },
-      reason: `Invited new staff member (${dto.role})`,
+      reason: existingMembership
+        ? `Re-invited suspended staff member (${dto.role})`
+        : `Invited new staff member (${dto.role})`,
     });
 
     return {

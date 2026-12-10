@@ -2,7 +2,7 @@ import { Router, Request, Response, NextFunction } from 'express';
 import { StaffController } from './staff.controller';
 import { authenticate, requirePermission } from '../../middleware/auth';
 import { Permissions } from '@rms/constants';
-import { inviteStaffSchema, updateStaffRoleSchema, checkInAttendanceSchema, idParamSchema } from '@rms/validators';
+import { inviteStaffSchema, updateStaffRoleSchema, checkInAttendanceSchema, listAttendanceQuerySchema, idParamSchema } from '@rms/validators';
 
 const router: Router = Router();
 
@@ -28,6 +28,17 @@ function validateParams(schema: any) {
   };
 }
 
+function validateQuery(schema: any) {
+  return (req: Request, _res: Response, next: NextFunction) => {
+    const result = schema.safeParse(req.query);
+    if (!result.success) {
+      return next(result.error);
+    }
+    req.query = result.data as any;
+    next();
+  };
+}
+
 router.use(authenticate);
 
 // Authenticated & tenant-scoped attendance routes
@@ -40,6 +51,7 @@ router.post(
 router.get(
   '/attendance',
   requirePermission(Permissions.STAFF_ATTENDANCE_VIEW),
+  validateQuery(listAttendanceQuerySchema),
   StaffController.listAttendance
 );
 

@@ -5,6 +5,7 @@ import { AuthScope } from '@rms/types';
 import { SystemRoles } from '@rms/constants';
 import { AppError } from '../../utils/errors';
 import { generateAccessToken, generateRefreshToken } from '../../utils/token';
+import { executeBoundedList } from '../../utils/pagination';
 
 export interface CreateBranchDTO {
   name: string;
@@ -31,7 +32,10 @@ export class BranchService {
       query._id = { $in: scope.branchIds };
     }
 
-    const branches = await BranchModel.find(query).sort({ createdAt: 1 });
+    const cursor = BranchModel.find(query).sort({ createdAt: 1 });
+    const { docs: branches } = await executeBoundedList(cursor, BranchModel, query, {
+      defaultLimit: 100,
+    });
     return branches.map((b) => ({
       id: b._id.toString(),
       name: b.name,

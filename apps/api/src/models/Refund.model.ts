@@ -35,4 +35,5 @@ RefundSchema.index(
   { unique: true, partialFilterExpression: { idempotencyKey: { $type: 'string' } } }
 );
 
-export const RefundModel = mongoose.model<IRefund>('Refund', RefundSchema);
+export const RefundModel =
+  mongoose.models.Refund || mongoose.model<IRefund>('Refund', RefundSchema);

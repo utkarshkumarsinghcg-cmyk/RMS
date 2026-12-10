@@ -6,6 +6,7 @@ import { RoomStatus, SocketEvents } from '@rms/constants';
 import { AppError } from '../../utils/errors';
 import { emitToBranchRoom } from '../../realtime/socket';
 import { escapeRegex } from '../../utils/regex';
+import { executeBoundedList } from '../../utils/pagination';
 
 export interface CreateRoomTypeDTO {
   name: string;
@@ -70,7 +71,7 @@ export class HotelService {
 
   public static async listRoomTypes(
     scope: AuthScope,
-    query: { isActive?: boolean; search?: string }
+    query: { isActive?: boolean; search?: string; page?: number; limit?: number }
   ) {
     const filter: any = { businessId: scope.businessId };
 
@@ -86,8 +87,13 @@ export class HotelService {
       ];
     }
 
-    const roomTypes = await RoomTypeModel.find(filter).sort({ name: 1 });
-    return roomTypes.map((rt) => this.serializeRoomType(rt));
+    const cursor = RoomTypeModel.find(filter).sort({ name: 1 });
+    const { docs: roomTypes, meta } = await executeBoundedList(cursor, RoomTypeModel, filter, {
+      page: query.page,
+      limit: query.limit,
+      defaultLimit: 100,
+    });
+    return { items: roomTypes.map((rt) => this.serializeRoomType(rt)), meta };
   }
 
   public static async getRoomTypeById(scope: AuthScope, id: string) {
@@ -232,6 +238,8 @@ export class HotelService {
       floor?: string;
       status?: RoomStatus;
       search?: string;
+      page?: number;
+      limit?: number;
     }
   ) {
     if (!scope.activeBranchId) {
@@ -250,11 +258,17 @@ export class HotelService {
       filter.roomNumber = { $regex: escapeRegex(query.search.trim()), $options: 'i' };
     }
 
-    const rooms = await RoomModel.find(filter)
+    const cursor = RoomModel.find(filter)
       .populate('roomTypeId')
       .sort({ floor: 1, roomNumber: 1 });
 
-    return rooms.map((r) => this.serializeRoom(r));
+    const { docs: rooms, meta } = await executeBoundedList(cursor, RoomModel, filter, {
+      page: query.page,
+      limit: query.limit,
+      defaultLimit: 100,
+    });
+
+    return { items: rooms.map((r) => this.serializeRoom(r)), meta };
   }
 
   public static async getRoomById(scope: AuthScope, id: string) {

@@ -28,11 +28,14 @@ export class ReservationController {
         search: req.query.search as string | undefined,
         vipStatus:
           req.query.vipStatus !== undefined ? req.query.vipStatus === 'true' : undefined,
+        page: req.query.page ? Number(req.query.page) : undefined,
+        limit: req.query.limit ? Number(req.query.limit) : undefined,
       };
-      const data = await ReservationService.listGuests(scope, query);
+      const result = await ReservationService.listGuests(scope, query);
       res.json({
         success: true,
-        data,
+        data: result.items,
+        ...(result.meta ? { meta: result.meta } : {}),
       });
     } catch (err) {
       next(err);
@@ -119,11 +122,14 @@ export class ReservationController {
         startDate: req.query.startDate as string | undefined,
         endDate: req.query.endDate as string | undefined,
         search: req.query.search as string | undefined,
+        page: req.query.page ? Number(req.query.page) : undefined,
+        limit: req.query.limit ? Number(req.query.limit) : undefined,
       };
-      const data = await ReservationService.listReservations(scope, query);
+      const result = await ReservationService.listReservations(scope, query);
       res.json({
         success: true,
-        data,
+        data: result.items,
+        ...(result.meta ? { meta: result.meta } : {}),
       });
     } catch (err) {
       next(err);

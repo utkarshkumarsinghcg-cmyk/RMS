@@ -30,11 +30,14 @@ export class HotelController {
             ? req.query.isActive === 'true'
             : undefined,
         search: req.query.search as string | undefined,
+        page: req.query.page ? Number(req.query.page) : undefined,
+        limit: req.query.limit ? Number(req.query.limit) : undefined,
       };
-      const data = await HotelService.listRoomTypes(scope, query);
+      const result = await HotelService.listRoomTypes(scope, query);
       res.json({
         success: true,
-        data,
+        data: result.items,
+        ...(result.meta ? { meta: result.meta } : {}),
       });
     } catch (err) {
       next(err);
@@ -107,11 +110,14 @@ export class HotelController {
         floor: req.query.floor as string | undefined,
         status: req.query.status as any,
         search: req.query.search as string | undefined,
+        page: req.query.page ? Number(req.query.page) : undefined,
+        limit: req.query.limit ? Number(req.query.limit) : undefined,
       };
-      const data = await HotelService.listRooms(scope, query);
+      const result = await HotelService.listRooms(scope, query);
       res.json({
         success: true,
-        data,
+        data: result.items,
+        ...(result.meta ? { meta: result.meta } : {}),
       });
     } catch (err) {
       next(err);

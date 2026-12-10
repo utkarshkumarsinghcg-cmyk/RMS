@@ -148,7 +148,11 @@ export class AuthController {
 
   public static async switchBranch(req: Request, res: Response<ApiResponse>, next: NextFunction) {
     try {
-      const result = await AuthService.switchBranch(req.authScope!.userId, req.body.branchId);
+      const result = await AuthService.switchBranch(
+        req.authScope!.userId,
+        req.body.branchId,
+        req.authScope!.businessId
+      );
 
       AuthController.setAuthCookies(res, result.accessToken, result.refreshToken);
 
