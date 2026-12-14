@@ -1,665 +1,407 @@
 'use client';
 
-import React, { useState, useEffect, useCallback } from 'react';
-import { useToast, ToastProvider } from '@/components/ui/Toast';
-import { apiFetch, ApiClientError } from '@/lib/api';
+import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
 import {
+  Bell,
   ChefHat,
   Clock,
-  CheckCircle2,
   Flame,
-  Check,
-  RotateCcw,
-  Volume2,
-  VolumeX,
   Maximize2,
   Minimize2,
-  Utensils,
-  Wine,
-  Sparkles,
-  ClipboardList,
-  AlertCircle,
-  ArrowLeft,
-  LayoutGrid,
   RefreshCw,
+  Soup,
+  UtensilsCrossed,
+  Volume2,
+  VolumeX,
+  WifiOff,
 } from 'lucide-react';
-import { KotStatus, DefaultKitchenStations } from '@rms/constants';
+import { Permissions } from '@rms/constants';
+import { useAuth } from '@/context/AuthContext';
+import { api, buildQuery, errorMessage } from '@/lib/api';
+import { useAsync } from '@/lib/hooks';
+import { elapsedSince, formatDuration, orderTypeLabel, titleCase } from '@/lib/format';
+import { Logo } from '@/components/ui/Logo';
+import { Button } from '@/components/ui/Button';
+import { useToast } from '@/components/ui/Toast';
+import { cn } from '@/lib/cn';
+import type { ApiTicket, Paginated } from '@/lib/types';
 
-interface KotItem {
-  id?: string;
-  name: string;
-  quantity: number;
-  modifiers?: { name: string; optionName: string }[] | string[];
-  notes?: string;
-  kitchenStatus?: KotStatus;
-  done?: boolean;
-}
+const columns = [
+  { status: 'new', label: 'New', hint: 'Just fired', accent: 'bg-saffron' },
+  { status: 'accepted', label: 'Accepted', hint: 'Seen by the line', accent: 'bg-[#5E87A3]' },
+  { status: 'preparing', label: 'On the fire', hint: 'Cooking', accent: 'bg-oxblood' },
+  { status: 'ready', label: 'Pass', hint: 'Ready to run', accent: 'bg-sage' },
+] as const;
 
-interface KotTicketCard {
-  id: string;
-  ticketNumber: string;
-  station: string;
-  tableNumber?: string;
-  orderType: string;
-  createdAt: string | Date;
-  items: KotItem[];
-  status: KotStatus;
-}
+const nextAction: Record<string, { status: string; label: string; tone: 'primary' | 'saffron' | 'dark' }> = {
+  new: { status: 'preparing', label: 'Start cooking', tone: 'saffron' },
+  accepted: { status: 'preparing', label: 'Start cooking', tone: 'saffron' },
+  preparing: { status: 'ready', label: 'Mark ready', tone: 'primary' },
+  ready: { status: 'served', label: 'Bump · served', tone: 'dark' },
+};
 
-function KitchenKdsContent() {
-  const [tickets, setTickets] = useState<KotTicketCard[]>([]);
-  const [selectedStation, setSelectedStation] = useState<string>('all');
-  const [statusFilter, setStatusFilter] = useState<'active' | 'preparing' | 'ready' | 'all'>('active');
-  const [soundEnabled, setSoundEnabled] = useState<boolean>(true);
-  const [isFullscreen, setIsFullscreen] = useState(false);
-  const [currentTime, setCurrentTime] = useState<string>('');
-  const [now, setNow] = useState<Date>(new Date());
-  const [isLoading, setIsLoading] = useState(true);
-  const [authRequired, setAuthRequired] = useState(false);
-  const [loadError, setLoadError] = useState<string | null>(null);
-  const [businessName, setBusinessName] = useState<string>('KDS');
-  const [customStations, setCustomStations] = useState<{ id: string; label: string }[]>([
-    ...DefaultKitchenStations,
-  ]);
-  const { toast } = useToast();
-
-  const stationIconFor = (id: string) => {
-    if (id.includes('bar') || id.includes('drink') || id.includes('bev') || id.includes('espresso')) return Wine;
-    if (id.includes('grill') || id.includes('tandoor') || id.includes('wok')) return Flame;
-    if (id.includes('bak') || id.includes('pastry') || id.includes('dessert')) return Sparkles;
-    return ChefHat;
-  };
-
-  const stations = [
-    { id: 'all', label: 'All Stations', icon: Utensils },
-    ...customStations.map((s) => ({
-      id: s.id,
-      label: s.label,
-      icon: stationIconFor(s.id),
-    })),
-  ];
-
-  useEffect(() => {
-    apiFetch<any>('/auth/me')
-      .then((me) => {
-        if (me?.business?.name) {
-          setBusinessName(me.business.name);
-        }
-        if (Array.isArray(me?.business?.kitchenStations) && me.business.kitchenStations.length > 0) {
-          setCustomStations(me.business.kitchenStations);
-        }
-      })
-      .catch(() => {
-        // Keep defaults if auth fails cleanly in loadTickets
-      });
-  }, []);
-
-  const loadTickets = useCallback(async () => {
-    try {
-      setLoadError(null);
-      setAuthRequired(false);
-      const [activeRes, servedRes] = await Promise.all([
-        apiFetch<KotTicketCard[]>('/kitchen/tickets'),
-        statusFilter === 'all'
-          ? apiFetch<KotTicketCard[]>(`/kitchen/tickets?status=${KotStatus.SERVED}`)
-          : Promise.resolve([]),
-      ]);
-      const combined = [...(activeRes || []), ...(servedRes || [])];
-      setTickets((prev) => {
-        const doneMap = new Map<string, Set<number>>();
-        prev.forEach((t) => {
-          const doneIdx = new Set<number>();
-          t.items.forEach((it, idx) => {
-            if (it.done) doneIdx.add(idx);
-          });
-          doneMap.set(t.id, doneIdx);
-        });
-        return combined.map((tk) => ({
-          ...tk,
-          items: (tk.items || []).map((it, idx) => ({
-            ...it,
-            done: doneMap.get(tk.id)?.has(idx) || it.kitchenStatus === KotStatus.SERVED,
-          })),
-        }));
-      });
-    } catch (err: any) {
-      if (err instanceof ApiClientError && (err.status === 401 || err.status === 403)) {
-        setAuthRequired(true);
-      } else {
-        setLoadError(err?.message || 'Unable to load kitchen tickets');
-      }
-    } finally {
-      setIsLoading(false);
-    }
-  }, [statusFilter]);
-
-  useEffect(() => {
-    loadTickets();
-    const interval = setInterval(loadTickets, 8000);
-    return () => clearInterval(interval);
-  }, [loadTickets]);
-
-  // Update clock & timer every second
-  useEffect(() => {
-    const updateTime = () => {
-      const d = new Date();
-      setNow(d);
-      setCurrentTime(
-        d.toLocaleTimeString('en-US', {
-          hour: '2-digit',
-          minute: '2-digit',
-          second: '2-digit',
-          hour12: true,
-        })
-      );
-    };
-    updateTime();
-    const interval = setInterval(updateTime, 1000);
-    return () => clearInterval(interval);
-  }, []);
-
-  // Web Audio Synth Chime for New/Updated Orders
-  const playChime = useCallback((type: 'ready' | 'start' | 'alert' = 'start') => {
-    if (!soundEnabled) return;
-    try {
-      const audioCtx = new (window.AudioContext || (window as any).webkitAudioContext)();
-      const osc = audioCtx.createOscillator();
-      const gain = audioCtx.createGain();
-
-      if (type === 'ready') {
-        osc.frequency.setValueAtTime(523.25, audioCtx.currentTime); // C5
-        osc.frequency.setValueAtTime(659.25, audioCtx.currentTime + 0.1); // E5
-        osc.frequency.setValueAtTime(783.99, audioCtx.currentTime + 0.2); // G5
-        gain.gain.setValueAtTime(0.4, audioCtx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.5);
-        osc.connect(gain);
-        gain.connect(audioCtx.destination);
-        osc.start();
-        osc.stop(audioCtx.currentTime + 0.5);
-      } else {
-        osc.frequency.setValueAtTime(440, audioCtx.currentTime); // A4
-        osc.frequency.setValueAtTime(880, audioCtx.currentTime + 0.1); // A5
-        gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.3);
-        osc.connect(gain);
-        gain.connect(audioCtx.destination);
-        osc.start();
-        osc.stop(audioCtx.currentTime + 0.3);
-      }
-    } catch {
-      // Audio autoplay may require 1 user click
-    }
-  }, [soundEnabled]);
-
-  const toggleFullscreen = () => {
-    if (!document.fullscreenElement) {
-      document.documentElement.requestFullscreen().then(() => setIsFullscreen(true)).catch(() => {});
-    } else {
-      document.exitFullscreen().then(() => setIsFullscreen(false)).catch(() => {});
-    }
-  };
-
-  const getElapsedMinutes = (date: Date) => {
-    return Math.max(0, Math.floor((now.getTime() - new Date(date).getTime()) / 60000));
-  };
-
-  const toggleItemDone = (ticketId: string, itemIdx: number) => {
-    setTickets((prev) =>
-      prev.map((t) => {
-        if (t.id === ticketId) {
-          const nextItems = t.items.map((item, idx) =>
-            idx === itemIdx ? { ...item, done: !item.done } : item
-          );
-          return { ...t, items: nextItems };
-        }
-        return t;
-      })
-    );
-  };
-
-  const advanceStatus = async (ticketId: string, nextStatus: KotStatus) => {
-    const ticket = tickets.find((t) => t.id === ticketId);
-    if (!ticket) return;
-
-    try {
-      const updated = await apiFetch<KotTicketCard>(`/kitchen/tickets/${ticketId}/status`, {
-        method: 'PATCH',
-        body: JSON.stringify({ status: nextStatus }),
-      });
-
-      setTickets((prev) =>
-        prev.map((t) => (t.id === ticketId ? { ...t, status: updated.status } : t))
-      );
-
-      if (nextStatus === KotStatus.READY) {
-        playChime('ready');
-        toast({
-          type: 'success',
-          title: `Order Ready: ${ticket.tableNumber || ticket.orderType}`,
-          message: `Ticket #${ticket.ticketNumber} marked ready to serve. Waiter notified.`,
-        });
-      } else if (nextStatus === KotStatus.PREPARING) {
-        playChime('start');
-        toast({
-          type: 'info',
-          title: `Cooking Started: ${ticket.tableNumber || ticket.orderType}`,
-          message: `Ticket #${ticket.ticketNumber} moved to active preparation.`,
-        });
-      } else if (nextStatus === KotStatus.SERVED) {
-        toast({
-          type: 'success',
-          title: 'Order Fulfilled',
-          message: `Ticket #${ticket.ticketNumber} served and completed.`,
-        });
-      }
-    } catch (err: any) {
-      toast({
-        type: 'error',
-        title: 'Status Update Failed',
-        message: err?.message || 'Unable to transition ticket status',
-      });
-    }
-  };
-
-  const filteredTickets = tickets.filter((t) => {
-    const matchesStation =
-      selectedStation === 'all' || t.station.toLowerCase() === selectedStation.toLowerCase();
-
-    if (statusFilter === 'all') return matchesStation;
-    if (statusFilter === 'active') return matchesStation && t.status !== KotStatus.SERVED;
-    if (statusFilter === 'preparing') return matchesStation && (t.status === KotStatus.PREPARING || t.status === KotStatus.ACCEPTED);
-    if (statusFilter === 'ready') return matchesStation && t.status === KotStatus.READY;
-    return matchesStation;
-  });
-
-  const activeCount = tickets.filter((t) => t.status !== KotStatus.SERVED).length;
-  const cookingCount = tickets.filter((t) => t.status === KotStatus.PREPARING || t.status === KotStatus.ACCEPTED).length;
-  const readyCount = tickets.filter((t) => t.status === KotStatus.READY).length;
-  const totalCount = tickets.length;
-
-  return (
-    <div className="min-h-screen bg-[#F8FAFC] text-slate-900 flex flex-col font-sans select-none antialiased">
-      {/* ==================================================== */}
-      {/* 1. TOP WHITE HEADER (MATCHING REFERENCE TABLET KDS)   */}
-      {/* ==================================================== */}
-      <header className="bg-white border-b border-slate-200/90 px-4 py-3 sm:px-6 flex items-center justify-between gap-4 sticky top-0 z-30 shadow-xs">
-        {/* Left: Back Navigation Button */}
-        <div className="flex items-center gap-3">
-          <Link
-            href="/dashboard"
-            className="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-700 transition-colors shadow-2xs"
-            title="Return to Dashboard"
-          >
-            <ArrowLeft className="w-4 h-4 stroke-[2.5]" />
-          </Link>
-          <span className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-black tracking-widest">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-            LIVE FEED
-          </span>
-        </div>
-
-        {/* Center: Title KDS */}
-        <div className="flex items-center gap-2">
-          <ChefHat className="w-5 h-5 text-indigo-600" />
-          <h1 className="text-xl sm:text-2xl font-black tracking-wider text-slate-900 uppercase">
-            {businessName} · KDS
-          </h1>
-        </div>
-
-        {/* Right: Controls & Clocks */}
-        <div className="flex items-center gap-2 sm:gap-3">
-          {/* Digital Clock */}
-          <div className="hidden md:flex bg-slate-50 px-3 py-1 rounded-xl border border-slate-200 items-center gap-2 text-slate-800 font-mono font-bold text-xs shadow-2xs">
-            <Clock className="w-3.5 h-3.5 text-amber-600" />
-            <span>{currentTime || '12:00:00 PM'}</span>
-          </div>
-
-          {/* Sound Toggle */}
-          <button
-            onClick={() => setSoundEnabled(!soundEnabled)}
-            className={`p-2 rounded-xl border transition-all ${
-              soundEnabled
-                ? 'bg-amber-50 border-amber-200 text-amber-700 hover:bg-amber-100'
-                : 'bg-white border-slate-200 text-slate-400 hover:text-slate-600'
-            }`}
-            title={soundEnabled ? 'Kitchen Sound Alerts ON' : 'Muted'}
-          >
-            {soundEnabled ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
-          </button>
-
-          {/* Grid View Indicator */}
-          <div className="p-2 rounded-xl bg-slate-50 text-slate-600 border border-slate-200 shadow-2xs">
-            <LayoutGrid className="w-4 h-4" />
-          </div>
-
-          <button
-            type="button"
-            aria-label="Refresh tickets"
-            onClick={loadTickets}
-            className="p-2 rounded-xl bg-white hover:bg-slate-100 text-slate-600 hover:text-slate-900 border border-slate-200 transition-colors shadow-2xs"
-            title="Refresh tickets"
-          >
-            <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} />
-          </button>
-
-          {/* Fullscreen Button */}
-          <button
-            type="button"
-            aria-label="Toggle TV Fullscreen"
-            onClick={toggleFullscreen}
-            className="p-2 rounded-xl bg-white hover:bg-slate-100 text-slate-600 hover:text-slate-900 border border-slate-200 transition-colors shadow-2xs"
-            title="Toggle TV Fullscreen"
-          >
-            {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
-          </button>
-        </div>
-      </header>
-
-      {/* ==================================================== */}
-      {/* 2. WHITE FILTER & STATION NAVIGATION TOOLBAR         */}
-      {/* ==================================================== */}
-      <div className="bg-white/90 border-b border-slate-200 px-4 py-2.5 sm:px-6 flex flex-wrap items-center justify-between gap-3 shadow-2xs backdrop-blur-sm">
-        {/* Order Status Filters */}
-        <div className="flex items-center gap-2 text-xs font-bold overflow-x-auto no-scrollbar py-0.5">
-          <button
-            onClick={() => setStatusFilter('active')}
-            className={`flex items-center gap-2 px-3.5 py-1.5 rounded-full transition-all text-xs font-extrabold whitespace-nowrap ${
-              statusFilter === 'active'
-                ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/20 border border-indigo-600'
-                : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 hover:text-slate-900'
-            }`}
-          >
-            <ClipboardList className="w-3.5 h-3.5" />
-            <span>All Active ({activeCount})</span>
-          </button>
-
-          <button
-            onClick={() => setStatusFilter('preparing')}
-            className={`flex items-center gap-2 px-3.5 py-1.5 rounded-full transition-all text-xs font-extrabold whitespace-nowrap ${
-              statusFilter === 'preparing'
-                ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/20 border border-indigo-600'
-                : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 hover:text-slate-900'
-            }`}
-          >
-            <Flame className="w-3.5 h-3.5 text-amber-500" />
-            <span>In Preparation ({cookingCount})</span>
-          </button>
-
-          <button
-            onClick={() => setStatusFilter('ready')}
-            className={`flex items-center gap-2 px-3.5 py-1.5 rounded-full transition-all text-xs font-extrabold whitespace-nowrap ${
-              statusFilter === 'ready'
-                ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/20 border border-indigo-600'
-                : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 hover:text-slate-900'
-            }`}
-          >
-            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />
-            <span>Ready to Serve ({readyCount})</span>
-          </button>
-
-          <button
-            onClick={() => setStatusFilter('all')}
-            className={`flex items-center gap-2 px-3.5 py-1.5 rounded-full transition-all text-xs font-extrabold whitespace-nowrap ${
-              statusFilter === 'all'
-                ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/20 border border-indigo-600'
-                : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 hover:text-slate-900'
-            }`}
-          >
-            <RotateCcw className="w-3.5 h-3.5" />
-            <span>History ({totalCount})</span>
-          </button>
-        </div>
-
-        {/* Kitchen Station Selector */}
-        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
-          <span className="text-slate-400 font-bold text-[11px] uppercase tracking-wider mr-1 hidden md:inline">
-            Station:
-          </span>
-          {stations.map((st) => {
-            const Icon = st.icon;
-            const isSelected = selectedStation === st.id;
-            return (
-              <button
-                key={st.id}
-                onClick={() => setSelectedStation(st.id)}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap ${
-                  isSelected
-                    ? 'bg-indigo-600 text-white shadow-xs border border-indigo-600'
-                    : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 hover:text-slate-900 shadow-2xs'
-                }`}
-              >
-                <Icon className="w-3.5 h-3.5" />
-                <span>{st.label}</span>
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* ==================================================== */}
-      {/* 3. ORDER CARDS GRID (WHITE & LIGHT PALETTE)          */}
-      {/* ==================================================== */}
-      <main className="flex-1 p-4 sm:p-6 overflow-y-auto">
-        {authRequired ? (
-          <div className="h-96 flex flex-col items-center justify-center text-center space-y-3 bg-white rounded-2xl border border-slate-200 p-8 max-w-md mx-auto mt-10">
-            <AlertCircle className="w-10 h-10 text-amber-500" />
-            <h2 className="text-base font-extrabold text-slate-900">Authentication Required</h2>
-            <p className="text-xs text-slate-500">
-              Please sign in as Chef, Owner, Manager, or Floor Staff to view the live KDS queue.
-            </p>
-            <Link
-              href="/login?next=/kitchen"
-              className="px-4 py-2 rounded-xl bg-brand-600 text-white text-xs font-bold hover:bg-brand-700"
-            >
-              Sign in to KDS
-            </Link>
-          </div>
-        ) : loadError ? (
-          <div className="h-96 flex flex-col items-center justify-center text-center space-y-3 bg-white rounded-2xl border border-rose-200 p-8 max-w-md mx-auto mt-10">
-            <AlertCircle className="w-10 h-10 text-rose-500" />
-            <h2 className="text-base font-extrabold text-slate-900">Could not load kitchen queue</h2>
-            <p className="text-xs text-slate-500">{loadError}</p>
-            <button
-              type="button"
-              onClick={loadTickets}
-              className="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold"
-            >
-              Retry
-            </button>
-          </div>
-        ) : filteredTickets.length === 0 ? (
-          <div className="h-96 flex flex-col items-center justify-center text-slate-400 space-y-3">
-            <div className="w-16 h-16 rounded-2xl bg-white border border-slate-200 flex items-center justify-center text-indigo-600 shadow-xs">
-              <ChefHat className="w-8 h-8" />
-            </div>
-            <p className="text-base font-extrabold text-slate-800">All Kitchen Tickets Cleared!</p>
-            <p className="text-xs text-slate-500">New customer &amp; waiter orders appear automatically.</p>
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5 items-start">
-            {filteredTickets.map((ticket) => {
-              const elapsed = getElapsedMinutes(new Date(ticket.createdAt));
-              const isReady = ticket.status === KotStatus.READY;
-              const isServed = ticket.status === KotStatus.SERVED;
-              const isUrgent = elapsed >= 10 && !isReady && !isServed;
-              const isWarning = elapsed >= 5 && elapsed < 10 && !isReady && !isServed;
-
-              const headerStyle = isUrgent
-                ? {
-                    container: 'bg-red-600 text-white',
-                    badge: 'bg-red-800/70 text-white',
-                    sub: 'text-red-100',
-                    timer: 'bg-red-800/60 text-white',
-                  }
-                : isWarning || ticket.status === KotStatus.PREPARING
-                ? {
-                    container: 'bg-amber-400 text-slate-950',
-                    badge: 'bg-amber-500/40 text-amber-950',
-                    sub: 'text-amber-950/80',
-                    timer: 'bg-amber-500/30 text-amber-950',
-                  }
-                : {
-                    container: 'bg-emerald-600 text-white',
-                    badge: 'bg-emerald-700/60 text-white',
-                    sub: 'text-emerald-100',
-                    timer: 'bg-emerald-700/50 text-white',
-                  };
-
-              const elapsedSecTotal = Math.max(0, Math.floor((now.getTime() - new Date(ticket.createdAt).getTime()) / 1000));
-              const elapsedMins = Math.floor(elapsedSecTotal / 60);
-              const elapsedSecs = elapsedSecTotal % 60;
-              const formattedTimer = `${String(elapsedMins).padStart(2, '0')}:${String(elapsedSecs).padStart(2, '0')}`;
-
-              return (
-                <div
-                  key={ticket.id}
-                  className="bg-white rounded-2xl border border-slate-200/90 shadow-md shadow-slate-200/50 flex flex-col justify-between overflow-hidden transition-all duration-200 min-w-0"
-                >
-                  {/* Urgency-coded Header Block: Red (>10m) / Amber (5-10m / Preparing) / Emerald */}
-                  <div className={`p-3.5 sm:p-4 flex items-start justify-between gap-3 ${headerStyle.container}`}>
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <span className="text-base sm:text-lg font-black tracking-wide truncate">
-                          {ticket.tableNumber ? `Table ${ticket.tableNumber}` : ticket.orderType.replace(/_/g, ' ')}
-                        </span>
-                        <span className={`text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-md ${headerStyle.badge}`}>
-                          {isUrgent ? 'URGENT' : ticket.orderType.replace(/_/g, ' ')}
-                        </span>
-                      </div>
-                      <div className={`text-xs font-mono font-medium mt-1 truncate ${headerStyle.sub}`}>
-                        #{ticket.ticketNumber} · {ticket.station}
-                      </div>
-                    </div>
-
-                    {/* Timer Badge (Digital mm:ss) */}
-                    <div className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg font-mono text-sm font-black shrink-0 ${headerStyle.timer}`}>
-                      <Clock className="w-3.5 h-3.5" />
-                      <span>{formattedTimer}</span>
-                    </div>
-                  </div>
-
-                  {/* Food Items List with Clean Borders */}
-                  <div className="p-4 space-y-2.5 flex-1 bg-white">
-                    {ticket.items.map((it, idx) => (
-                      <div
-                        key={idx}
-                        onClick={() => toggleItemDone(ticket.id, idx)}
-                        className={`py-2 px-3 rounded-xl border transition-all cursor-pointer flex items-start gap-3 select-none ${
-                          it.done
-                            ? 'bg-slate-50 border-slate-200 text-slate-400 line-through opacity-60'
-                            : 'bg-white border-slate-100 hover:bg-slate-50 hover:border-slate-200'
-                        }`}
-                      >
-                        {/* Custom Modern Checkbox */}
-                        <div
-                          className={`w-4 h-4 rounded border flex items-center justify-center shrink-0 mt-0.5 transition-colors ${
-                            it.done
-                              ? 'bg-emerald-600 border-emerald-600 text-white'
-                              : 'border-slate-300 bg-white'
-                          }`}
-                        >
-                          {it.done && <Check className="w-3 h-3 stroke-[3]" />}
-                        </div>
-
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-start justify-between gap-1">
-                            <span
-                              className={`text-sm font-black leading-snug break-words ${
-                                it.done ? 'text-slate-400 line-through' : 'text-slate-900'
-                              }`}
-                            >
-                              <span className="text-amber-600 font-extrabold mr-1.5">
-                                {it.quantity}x
-                              </span>
-                              {it.name}
-                            </span>
-                          </div>
-
-                          {/* Customization Modifiers */}
-                          {it.modifiers && it.modifiers.length > 0 && (
-                            <div className="flex flex-wrap gap-1 mt-1">
-                                {it.modifiers.map((mod, mIdx) => (
-                                <span
-                                  key={mIdx}
-                                  className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-600"
-                                >
-                                  {typeof mod === 'string' ? mod : `${mod.name}: ${mod.optionName}`}
-                                </span>
-                              ))}
-                            </div>
-                          )}
-
-                          {/* Chef Note */}
-                          {it.notes && (
-                            <p className="text-[11px] font-medium text-rose-600 italic mt-1">
-                              Note: {it.notes}
-                            </p>
-                          )}
-                        </div>
-                      </div>
-                    ))}
-
-                    {/* Prominent Station Tag (Matches Reference) */}
-                    <div className="pt-2 text-[11px] font-black tracking-widest text-slate-400 uppercase">
-                      {ticket.station.toUpperCase()}
-                    </div>
-                  </div>
-
-                  {/* Order Action Buttons Footer (min 64px KDS touch target) */}
-                  <div className="p-3 bg-white border-t border-slate-100">
-                    {ticket.status === KotStatus.NEW || ticket.status === KotStatus.ACCEPTED ? (
-                      <button
-                        type="button"
-                        onClick={() => advanceStatus(ticket.id, KotStatus.PREPARING)}
-                        className="w-full min-h-[64px] rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs sm:text-sm tracking-wider uppercase shadow-md shadow-emerald-600/20 flex items-center justify-center gap-2 active:scale-[0.98] transition-all cursor-pointer"
-                      >
-                        <Flame className="w-4 h-4 fill-current" />
-                        <span>START COOKING</span>
-                      </button>
-                    ) : ticket.status === KotStatus.PREPARING ? (
-                      <button
-                        type="button"
-                        onClick={() => advanceStatus(ticket.id, KotStatus.READY)}
-                        className="w-full min-h-[64px] rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-black text-xs sm:text-sm tracking-wider uppercase shadow-md flex items-center justify-center gap-2 active:scale-[0.98] transition-all cursor-pointer"
-                      >
-                        <CheckCircle2 className="w-4 h-4" />
-                        <span>MARK READY</span>
-                      </button>
-                    ) : ticket.status === KotStatus.READY ? (
-                      <button
-                        type="button"
-                        onClick={() => advanceStatus(ticket.id, KotStatus.SERVED)}
-                        className="w-full min-h-[64px] rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs sm:text-sm tracking-wider uppercase shadow-md shadow-emerald-600/20 flex items-center justify-center gap-2 active:scale-[0.98] transition-all cursor-pointer"
-                      >
-                        <CheckCircle2 className="w-4 h-4" />
-                        <span>MARK SERVED</span>
-                      </button>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() => advanceStatus(ticket.id, KotStatus.READY)}
-                        className="w-full min-h-[64px] rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-extrabold text-xs uppercase border border-slate-200 flex items-center justify-center gap-1.5 transition-all cursor-pointer"
-                      >
-                        <RotateCcw className="w-3.5 h-3.5" />
-                        <span>Recall to Ready</span>
-                      </button>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </main>
-    </div>
-  );
+function ageTone(seconds: number) {
+  if (seconds > 20 * 60) return { text: 'text-[#F0B4AE]', bg: 'bg-[#4A2325]', bar: 'bg-[#B65A5E]' };
+  if (seconds > 10 * 60) return { text: 'text-[#F2CFA0]', bg: 'bg-[#46331C]', bar: 'bg-saffron' };
+  return { text: 'text-paper/70', bg: 'bg-cellar', bar: 'bg-sage' };
 }
 
 export default function KitchenPage() {
+  const { user, business, activeBranch, hasPermission, isLoading, feature } = useAuth();
+  const { success, error: toastError } = useToast();
+
+  const canView = hasPermission(Permissions.KITCHEN_VIEW);
+  const canUpdate = hasPermission(Permissions.KITCHEN_STATUS_UPDATE);
+
+  const [station, setStation] = useState('all');
+  const [busy, setBusy] = useState<string | null>(null);
+  const [sound, setSound] = useState(true);
+  const [fullscreen, setFullscreen] = useState(false);
+
+  const tickets = useAsync<Paginated<ApiTicket>>(
+    () =>
+      api.get(
+        `/kot${buildQuery({
+          station: station === 'all' ? undefined : station,
+          limit: 100,
+        })}`
+      ),
+    [station, activeBranch?.id],
+    { enabled: canView, pollMs: 8000 }
+  );
+
+  const rows = useMemo(() => tickets.data?.items || [], [tickets.data]);
+  const stations = business?.kitchenStations || [];
+
+  const counts = useMemo(() => {
+    const map: Record<string, number> = {};
+    rows.forEach((ticket) => {
+      map[ticket.status] = (map[ticket.status] || 0) + 1;
+    });
+    return map;
+  }, [rows]);
+
+  const oldest = rows.length
+    ? rows.reduce((acc, ticket) =>
+        elapsedSince(ticket.createdAt) > elapsedSince(acc.createdAt) ? ticket : acc
+      )
+    : null;
+
+  const move = async (ticket: ApiTicket, status: string, label: string) => {
+    setBusy(`${ticket.id}:${status}`);
+    try {
+      await api.patch(`/kot/${ticket.id}/status`, { status });
+      success(label, `${ticket.ticketNumber} · ${ticket.station}`);
+      await tickets.refresh(true);
+    } catch (err) {
+      toastError('Could not update the ticket', errorMessage(err));
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const toggleFullscreen = async () => {
+    try {
+      if (!document.fullscreenElement) {
+        await document.documentElement.requestFullscreen();
+        setFullscreen(true);
+      } else {
+        await document.exitFullscreen();
+        setFullscreen(false);
+      }
+    } catch {
+      setFullscreen((prev) => !prev);
+    }
+  };
+
+  if (isLoading) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-bottle">
+        <div className="flex flex-col items-center gap-4 text-paper">
+          <Logo tone="paper" />
+          <div className="font-mono text-[10px] uppercase tracking-[0.3em] text-paper/50">Opening the pass…</div>
+        </div>
+      </div>
+    );
+  }
+
+  if (!user) {
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center gap-6 bg-bottle px-6 text-center">
+        <Logo tone="paper" />
+        <div>
+          <h1 className="font-display text-[30px] text-paper">Kitchen display</h1>
+          <p className="mt-2 max-w-sm text-[13px] leading-relaxed text-paper/60">
+            Sign in to see the tickets routed to this kitchen. The display stays live once you are on the line.
+          </p>
+        </div>
+        <Link
+          href="/login"
+          className="inline-flex h-11 items-center gap-2 rounded-lg bg-saffron px-5 text-[14px] font-medium text-[#20180a] transition-colors hover:bg-[#b57815]"
+        >
+          Sign in to the line
+        </Link>
+      </div>
+    );
+  }
+
   return (
-    <ToastProvider>
-      <KitchenKdsContent />
-    </ToastProvider>
+    <div className="flex min-h-screen flex-col bg-bottle text-paper">
+      <header className="border-b border-paper/10 bg-cellar/60 px-3 py-2.5 sm:px-4">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <div className="flex items-center gap-3">
+            <Logo tone="paper" showWord={false} size={26} />
+            <div className="h-7 w-px bg-paper/15" />
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="font-display text-[18px] leading-none text-paper">The pass</span>
+                <span className="inline-flex items-center gap-1 rounded-full border border-sage/30 bg-sage/15 px-1.5 py-0.5 font-mono text-[8.5px] uppercase tracking-wider text-[#BFD3B2]">
+                  <span className="h-1 w-1 rounded-full bg-sage" /> live
+                </span>
+              </div>
+              <div className="mt-0.5 truncate text-[10.5px] text-paper/45">
+                {activeBranch?.name || business?.name || 'Kitchen'} · {rows.length} active ticket
+                {rows.length === 1 ? '' : 's'}
+                {!feature('kitchenDisplay') ? ' · display feature off' : ''}
+              </div>
+            </div>
+          </div>
+
+          <div className="scroll-thin ml-auto flex items-center gap-1.5 overflow-x-auto">
+            <button
+              onClick={() => setStation('all')}
+              className={cn(
+                'shrink-0 rounded-full border px-3 py-1 font-mono text-[10px] uppercase tracking-wider transition-colors',
+                station === 'all'
+                  ? 'border-paper/40 bg-paper text-bottle'
+                  : 'border-paper/15 text-paper/60 hover:border-paper/30 hover:text-paper'
+              )}
+            >
+              All stations
+            </button>
+            {stations.map((entry) => (
+              <button
+                key={entry.id}
+                onClick={() => setStation(entry.id)}
+                className={cn(
+                  'shrink-0 rounded-full border px-3 py-1 font-mono text-[10px] uppercase tracking-wider transition-colors',
+                  station === entry.id
+                    ? 'border-paper/40 bg-paper text-bottle'
+                    : 'border-paper/15 text-paper/60 hover:border-paper/30 hover:text-paper'
+                )}
+              >
+                {entry.label}
+              </button>
+            ))}
+          </div>
+
+          <div className="flex items-center gap-1">
+            <button
+              onClick={() => setSound((prev) => !prev)}
+              className="rounded-md p-2 text-paper/50 transition-colors hover:bg-paper/10 hover:text-paper"
+              aria-label={sound ? 'Mute ticket alerts' : 'Unmute ticket alerts'}
+              title={sound ? 'Ticket alerts on' : 'Ticket alerts off'}
+            >
+              {sound ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
+            </button>
+            <button
+              onClick={() => void toggleFullscreen()}
+              className="rounded-md p-2 text-paper/50 transition-colors hover:bg-paper/10 hover:text-paper"
+              aria-label="Toggle full screen"
+              title="Full screen"
+            >
+              {fullscreen ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
+            </button>
+            <button
+              onClick={() => void tickets.refresh(true)}
+              className="rounded-md p-2 text-paper/50 transition-colors hover:bg-paper/10 hover:text-paper"
+              aria-label="Refresh tickets"
+              title="Refresh"
+            >
+              <RefreshCw className={cn('h-4 w-4', tickets.refreshing && 'animate-spin')} />
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-1 border-b border-paper/10 px-3 py-1.5 font-mono text-[9.5px] uppercase tracking-[0.14em] text-paper/40 sm:px-4">
+        <span className="inline-flex items-center gap-1.5">
+          <Bell className="h-3 w-3" /> {counts.new || 0} waiting
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <Flame className="h-3 w-3 text-saffron" /> {counts.preparing || 0} on the fire
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <Soup className="h-3 w-3 text-sage" /> {counts.ready || 0} at the pass
+        </span>
+        {oldest && (
+          <span className="inline-flex items-center gap-1.5 text-paper/50">
+            <Clock className="h-3 w-3" /> oldest {formatDuration(elapsedSince(oldest.createdAt))}
+          </span>
+        )}
+        <span className="ml-auto hidden items-center gap-1.5 sm:inline-flex">
+          <span className="h-1 w-1 rounded-full bg-sage animate-pulse-dot" /> polling every 8s
+        </span>
+      </div>
+
+      {!canView ? (
+        <div className="flex flex-1 flex-col items-center justify-center gap-3 px-6 text-center">
+          <WifiOff className="h-7 w-7 text-paper/40" />
+          <h2 className="font-display text-[24px] text-paper">No kitchen access</h2>
+          <p className="max-w-md text-[13px] leading-relaxed text-paper/50">
+            Your role does not include kitchen.view. Ask a manager to grant it, or use the orders screen if you only need
+            to read tickets.
+          </p>
+          <Link href="/dashboard" className="text-[12px] text-saffron underline-offset-4 hover:underline">
+            Back to the dashboard
+          </Link>
+        </div>
+      ) : tickets.error && rows.length === 0 ? (
+        <div className="flex flex-1 flex-col items-center justify-center gap-3 px-6 text-center">
+          <WifiOff className="h-7 w-7 text-paper/40" />
+          <h2 className="font-display text-[24px] text-paper">The line is out of reach</h2>
+          <p className="max-w-md text-[13px] leading-relaxed text-paper/50">{tickets.error}</p>
+          <Button variant="saffron" size="sm" onClick={() => void tickets.refresh()}>
+            Try again
+          </Button>
+        </div>
+      ) : (
+        <main className="scroll-thin flex-1 overflow-x-auto p-2.5 sm:p-3">
+          <div className="grid min-w-[980px] grid-cols-4 items-start gap-2.5">
+            {columns.map((column) => {
+              const columnTickets = rows
+                .filter((ticket) => ticket.status === column.status)
+                .sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
+              return (
+                <section key={column.status} className="rounded-lg border border-paper/10 bg-cellar/25">
+                  <div className="flex items-center justify-between gap-2 border-b border-paper/10 px-3 py-2">
+                    <div className="flex items-center gap-2">
+                      <span className={cn('h-1.5 w-1.5 rounded-full', column.accent)} />
+                      <h2 className="font-mono text-[10px] uppercase tracking-[0.18em] text-paper/70">{column.label}</h2>
+                    </div>
+                    <span className="rounded-full border border-paper/15 px-1.5 py-0.5 font-mono text-[9px] text-paper/50">
+                      {columnTickets.length}
+                    </span>
+                  </div>
+
+                  <div className="space-y-2 p-2">
+                    {columnTickets.length === 0 && (
+                      <div className="flex flex-col items-center gap-1.5 rounded-md border border-dashed border-paper/10 px-3 py-8 text-center">
+                        <ChefHat className="h-5 w-5 text-paper/20" />
+                        <span className="font-mono text-[9px] uppercase tracking-[0.16em] text-paper/30">
+                          {column.hint}
+                        </span>
+                      </div>
+                    )}
+
+                    {columnTickets.map((ticket) => {
+                      const age = elapsedSince(ticket.createdAt);
+                      const tone = ageTone(age);
+                      const action = nextAction[ticket.status];
+                      const itemCount = ticket.items.reduce((acc, item) => acc + item.quantity, 0);
+                      return (
+                        <article
+                          key={ticket.id}
+                          className="overflow-hidden rounded-md border border-paper/10 bg-[#FBF9F3] text-ink shadow-[0_10px_24px_-16px_rgba(0,0,0,0.6)]"
+                        >
+                          <div className="flex items-center justify-between gap-2 border-b border-line/80 bg-bone/70 px-2.5 py-1.5">
+                            <div className="flex min-w-0 items-center gap-1.5">
+                              <span className="truncate font-mono text-[9px] uppercase tracking-wider text-ink-soft">
+                                {ticket.ticketNumber}
+                              </span>
+                            </div>
+                            <span
+                              className={cn(
+                                'inline-flex shrink-0 items-center gap-1 rounded px-1.5 py-0.5 font-mono text-[9px] tabular-nums',
+                                tone.bg,
+                                tone.text
+                              )}
+                            >
+                              <Clock className="h-2.5 w-2.5" />
+                              {formatDuration(age)}
+                            </span>
+                          </div>
+
+                          <div className="flex items-center justify-between gap-2 px-2.5 pt-2">
+                            <div className="flex items-baseline gap-1.5">
+                              <span className="font-display text-[24px] leading-none tracking-[-0.03em] text-ink">
+                                {ticket.tableNumber || 'Takeaway'}
+                              </span>
+                              {ticket.tableNumber && (
+                                <span className="font-mono text-[8px] uppercase tracking-wider text-muted">table</span>
+                              )}
+                            </div>
+                            <span className="rounded-full border border-line bg-card px-1.5 py-0.5 font-mono text-[8.5px] uppercase tracking-wider text-muted">
+                              {orderTypeLabel[ticket.orderType || ''] || titleCase(ticket.orderType || 'dine in')}
+                            </span>
+                          </div>
+
+                          <div className="divide-y divide-line/70 px-2.5 py-1.5">
+                            {ticket.items.map((item, index) => (
+                              <div key={`${item.menuItemId}-${index}`} className="flex items-start gap-2 py-1.5">
+                                <span className="mt-px flex h-5 w-5 shrink-0 items-center justify-center rounded bg-ink font-mono text-[10px] text-paper">
+                                  {item.quantity}
+                                </span>
+                                <div className="min-w-0 flex-1">
+                                  <div className="text-[12px] font-medium leading-snug text-ink">{item.name}</div>
+                                  {item.modifiers.length > 0 && (
+                                    <div className="mt-0.5 text-[9.5px] leading-snug text-muted">
+                                      {item.modifiers.map((modifier) => modifier.optionName).join(' · ')}
+                                    </div>
+                                  )}
+                                  {item.notes && (
+                                    <div className="mt-0.5 rounded bg-amber-bg px-1.5 py-0.5 text-[9px] italic leading-snug text-[#6B4710]">
+                                      {item.notes}
+                                    </div>
+                                  )}
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+
+                          <div className="flex items-center justify-between gap-2 border-t border-line/80 bg-bone/40 px-2.5 py-1.5">
+                            <div className="flex items-center gap-1.5 font-mono text-[8.5px] uppercase tracking-wider text-muted">
+                              <UtensilsCrossed className="h-2.5 w-2.5" /> {itemCount} item
+                              {itemCount === 1 ? '' : 's'} · {ticket.station}
+                            </div>
+                            {action && canUpdate && (
+                              <button
+                                onClick={() => void move(ticket, action.status, action.label)}
+                                disabled={busy === `${ticket.id}:${action.status}`}
+                                className={cn(
+                                  'inline-flex h-6 items-center rounded px-2 font-mono text-[9px] font-medium uppercase tracking-wider transition-colors disabled:opacity-50',
+                                  action.tone === 'saffron'
+                                    ? 'bg-saffron text-[#20180a] hover:bg-[#b57815]'
+                                    : action.tone === 'primary'
+                                      ? 'bg-bottle text-paper hover:bg-cellar'
+                                      : 'bg-ink text-paper hover:bg-bottle'
+                                )}
+                              >
+                                {busy === `${ticket.id}:${action.status}` ? '…' : action.label}
+                              </button>
+                            )}
+                          </div>
+
+                          {column.status === 'ready' && (
+                            <div className="flex items-center gap-1 border-t border-dashed border-line px-2.5 py-1 font-mono text-[8px] uppercase tracking-wider text-[#3D5233]">
+                              <span className="h-1 w-1 rounded-full bg-sage" /> waiting for a runner
+                            </div>
+                          )}
+                        </article>
+                      );
+                    })}
+                  </div>
+                </section>
+              );
+            })}
+          </div>
+        </main>
+      )}
+
+      <footer className="border-t border-paper/10 px-3 py-1.5 font-mono text-[8.5px] uppercase tracking-[0.18em] text-paper/30 sm:px-4">
+        Mise · kitchen display · tickets refresh every 8 seconds
+      </footer>
+    </div>
   );
 }

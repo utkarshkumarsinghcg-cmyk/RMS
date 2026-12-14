@@ -1,463 +1,616 @@
 'use client';
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useMemo } from 'react';
 import Link from 'next/link';
-import { Button } from '@/components/ui/Button';
-import { ErrorState } from '@/components/ui/ErrorState';
-import { EmptyState } from '@/components/ui/EmptyState';
-import { apiFetch, formatPaise } from '@/lib/api';
-import { useAuth } from '@/context/AuthContext';
 import {
-  Utensils,
-  Receipt,
-  TrendingUp,
-  RefreshCw,
+  ArrowRight,
+  ArrowUpRight,
+  BedDouble,
   ChefHat,
-  ExternalLink,
-  Camera,
-  MapPin,
-  Clock,
+  Clock3,
+  Plus,
+  ReceiptText,
+  Sparkles,
+  UtensilsCrossed,
 } from 'lucide-react';
+import { Permissions } from '@rms/constants';
+import { useAuth } from '@/context/AuthContext';
+import { useAsync, useNow } from '@/lib/hooks';
+import { api, buildQuery } from '@/lib/api';
+import type {
+  ApiDashboardKpi,
+  ApiOrder,
+  ApiReservation,
+  ApiSalesReport,
+  ApiTable,
+  ApiTicket,
+} from '@/lib/types';
+import {
+  addDaysISO,
+  elapsedSince,
+  formatDuration,
+  formatRelative,
+  formatShortDate,
+  formatTime,
+  orderTypeLabel,
+  todayISO,
+} from '@/lib/format';
+import { PageHeader } from '@/components/ui/PageHeader';
+import { Panel, PanelHeader, PanelBody, Notice } from '@/components/ui/Panel';
+import { Button } from '@/components/ui/Button';
+import { StatusBadge, Badge } from '@/components/ui/Badge';
+import { BarChart, OccupancyMeter } from '@/components/charts/Charts';
+import { cn } from '@/lib/cn';
 
-interface DashboardKpiData {
-  todayRevenuePaise: number;
-  todayOrdersCount: number;
-  activeOrdersCount: number;
-  tableOccupancy: {
-    total: number;
-    occupied: number;
-    billRequested: number;
-    free: number;
-    occupancyRatePercentage: number;
-  };
-  kitchenTickets: {
-    total: number;
-    new: number;
-    preparing: number;
-    ready: number;
-  };
-}
-
-interface RecentOrder {
-  id: string;
-  orderNumber: string;
-  orderType: string;
-  tableName?: string;
-  items: unknown[];
-  grandTotal: number;
-  status: string;
-}
-
-interface FloorTable {
-  id: string;
-  number: string;
-  capacity: number;
-  floor: string;
-  status: string;
-}
-
-interface AttendanceRecord {
-  _id?: string;
-  id?: string;
-  staffName: string;
-  staffEmail: string;
-  staffRole: string;
-  branchName: string;
-  photoUrl?: string;
-  location?: { address?: string };
-  punchInTime: string;
-  status: string;
-  notes?: string;
-}
+const liveStatuses = 'placed,preparing,ready,served';
 
 export default function DashboardPage() {
-  const { activeBranch } = useAuth();
-  const [kpi, setKpi] = useState<DashboardKpiData | null>(null);
-  const [tables, setTables] = useState<FloorTable[]>([]);
-  const [recentOrders, setRecentOrders] = useState<RecentOrder[]>([]);
-  const [attendance, setAttendance] = useState<AttendanceRecord[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const { user, business, activeBranch, formatMoney, hasPermission, feature } = useAuth();
+  const canReports = hasPermission(Permissions.REPORTS_SALES_VIEW) && feature('reports');
+  const canOrders = hasPermission(Permissions.ORDERS_VIEW);
+  const canTables = hasPermission(Permissions.TABLE_VIEW);
+  const canKitchen = hasPermission(Permissions.KITCHEN_VIEW);
+  const canHotel = Boolean(business?.modules?.hotel) && hasPermission(Permissions.RESERVATIONS_VIEW);
 
-  const loadDashboard = useCallback(async () => {
-    setIsLoading(true);
-    setError(null);
-    try {
-      const [kpiRes, tablesRes, ordersRes, attendanceRes] = await Promise.all([
-        apiFetch<DashboardKpiData>('/reports/dashboard-kpi'),
-        apiFetch<FloorTable[]>('/tables'),
-        apiFetch<{ orders: RecentOrder[] }>('/orders?limit=6'),
-        apiFetch<AttendanceRecord[]>('/staff/attendance').catch(() => []),
-      ]);
-      setKpi(kpiRes);
-      setTables(Array.isArray(tablesRes) ? tablesRes : []);
-      setRecentOrders(ordersRes?.orders || []);
-      setAttendance(Array.isArray(attendanceRes) ? attendanceRes.slice(0, 6) : []);
-    } catch (err: any) {
-      setError(err?.message || 'Unable to load dashboard metrics from API');
-    } finally {
-      setIsLoading(false);
-    }
-  }, [activeBranch?.id]);
+  const branchId = activeBranch?.id;
 
-  useEffect(() => {
-    loadDashboard();
-    const interval = setInterval(loadDashboard, 15000);
-    return () => clearInterval(interval);
-  }, [loadDashboard]);
+  const kpi = useAsync<ApiDashboardKpi>(() => api.get('/reports/dashboard-kpi'), [branchId], {
+    enabled: canReports,
+    pollMs: 30000,
+  });
 
-  const getStatusBadge = (status: string) => {
-    switch (status.toLowerCase()) {
-      case 'ready':
-        return 'bg-emerald-100 text-emerald-800';
-      case 'preparing':
-        return 'bg-blue-100 text-blue-800';
-      case 'placed':
-        return 'bg-amber-100 text-amber-800';
-      case 'served':
-        return 'bg-indigo-100 text-indigo-800';
-      case 'cancelled':
-        return 'bg-rose-100 text-rose-800';
-      default:
-        return 'bg-slate-100 text-slate-700';
-    }
-  };
+  const sales = useAsync<ApiSalesReport>(
+    () =>
+      api.get(
+        `/reports/sales${buildQuery({
+          startDate: addDaysISO(-6),
+          endDate: todayISO(),
+          groupBy: 'day',
+        })}`
+      ),
+    [branchId],
+    { enabled: canReports, pollMs: 60000 }
+  );
+
+  const orders = useAsync<ApiOrder[]>(
+    () => api.get(`/orders${buildQuery({ status: liveStatuses, limit: 10 })}`),
+    [branchId],
+    { enabled: canOrders, pollMs: 15000 }
+  );
+
+  const tickets = useAsync<ApiTicket[]>(
+    () => api.get(`/kitchen/tickets${buildQuery({ limit: 50 })}`),
+    [branchId],
+    { enabled: canKitchen, pollMs: 10000 }
+  );
+
+  const tables = useAsync<ApiTable[]>(() => api.get('/tables'), [branchId], {
+    enabled: canTables,
+    pollMs: 30000,
+  });
+
+  const arrivals = useAsync<ApiReservation[]>(
+    () =>
+      api.get(
+        `/hotel/reservations${buildQuery({
+          startDate: todayISO(),
+          endDate: todayISO(),
+          limit: 8,
+        })}`
+      ),
+    [branchId],
+    { enabled: canHotel, pollMs: 60000 }
+  );
+
+  const now = useNow(30000);
+
+  const greeting = useMemo(() => {
+    const hour = new Date(now).getHours();
+    if (hour < 12) return 'Good morning';
+    if (hour < 17) return 'Good afternoon';
+    return 'Good evening';
+  }, [now]);
+
+  const liveOrders = orders.data || [];
+  const activeTickets = (tickets.data || []).filter((t) =>
+    ['new', 'accepted', 'preparing', 'ready'].includes(t.status)
+  );
+  const readyTickets = activeTickets.filter((t) => t.status === 'ready');
+  const tableRows = tables.data || [];
+  const occupied = tableRows.filter((t) => t.status !== 'free').length;
+  const billRequested = tableRows.filter((t) => t.status === 'bill_requested').length;
+
+  const chartData = (sales.data?.breakdown || []).map((d) => ({
+    label: new Date(d.date).toLocaleDateString('en-IN', { weekday: 'short' }),
+    value: d.salesPaise / 100,
+    detail: `${d.ordersCount} orders`,
+  }));
+
+  const floors = useMemo(() => {
+    const map = new Map<string, ApiTable[]>();
+    tableRows.forEach((t) => {
+      const key = t.floor || 'Main floor';
+      if (!map.has(key)) map.set(key, []);
+      map.get(key)!.push(t);
+    });
+    return Array.from(map.entries());
+  }, [tableRows]);
+
+  const revenue = kpi.data?.todayRevenuePaise ?? 0;
+  const todayOrders = kpi.data?.todayOrdersCount ?? 0;
+
+  const kpis = [
+    canReports
+      ? {
+          label: 'Revenue today',
+          value: formatMoney(revenue, { showZeroDecimals: false }),
+          sub: `${todayOrders} orders settled or open`,
+          tone: 'saffron' as const,
+        }
+      : {
+          label: 'Open orders',
+          value: String(liveOrders.length),
+          sub: 'Across the floor and counter',
+          tone: 'saffron' as const,
+        },
+    {
+      label: 'Seated tables',
+      value: canTables ? `${occupied}/${tableRows.length}` : `${liveOrders.length}`,
+      sub: canTables ? `${billRequested} asking for the bill` : 'Live service',
+      tone: 'ink' as const,
+    },
+    {
+      label: 'In the pass',
+      value: String(activeTickets.length),
+      sub: `${activeTickets.filter((t) => t.status === 'new').length} new · ${activeTickets.filter((t) => t.status === 'preparing').length} cooking`,
+      tone: 'ink' as const,
+    },
+    {
+      label: 'Ready to serve',
+      value: String(readyTickets.length),
+      sub: readyTickets.length ? 'Call the pass' : 'Nothing waiting',
+      tone: readyTickets.length ? ('sage' as const) : ('ink' as const),
+    },
+  ];
 
   return (
-    <div className="space-y-6 max-w-7xl mx-auto pb-12">
-      {/* Top Banner */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-slate-200 pb-5">
-        <div>
-          <div className="flex items-center gap-2 flex-wrap">
-            <h1 className="text-2xl font-black text-slate-900 tracking-tight">
-              Owner &amp; Manager Command Center
-            </h1>
-            <span className="text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-800 border border-indigo-200">
-              {activeBranch?.name || 'Active Branch'}
+    <div>
+      <PageHeader
+        title={`${greeting}, ${user?.name?.split(' ')[0] || 'there'}.`}
+        description={
+          <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1">
+            <span>{formatShortDate(new Date(now))}</span>
+            <span className="text-line-strong">·</span>
+            <span>{activeBranch?.name}</span>
+            <span className="text-line-strong">·</span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="h-1.5 w-1.5 rounded-full bg-sage" /> Service is live
             </span>
-          </div>
-          <p className="text-xs text-slate-500 mt-1">
-            Live branch KPIs, table occupancy, recent orders &amp; verified staff check-ins.
-          </p>
-        </div>
-        <div className="flex items-center gap-2 flex-wrap">
-          <Button variant="outline" size="sm" onClick={loadDashboard} disabled={isLoading}>
-            <RefreshCw className={`w-4 h-4 mr-1.5 ${isLoading ? 'animate-spin' : ''}`} />
-            Refresh
-          </Button>
+          </span>
+        }
+        actions={
+          <>
+            {hasPermission(Permissions.ORDERS_CREATE) && (
+              <Link href="/qsr">
+                <Button variant="secondary" size="sm" icon={<Plus className="h-3.5 w-3.5" />}>
+                  New order
+                </Button>
+              </Link>
+            )}
+            {hasPermission(Permissions.KITCHEN_VIEW) && (
+              <Link href="/kitchen">
+                <Button variant="dark" size="sm" icon={<ChefHat className="h-3.5 w-3.5" />}>
+                  Open the pass
+                </Button>
+              </Link>
+            )}
+          </>
+        }
+      />
 
-          <Link href="/kitchen">
-            <Button
-              variant="primary"
-              size="sm"
-              className="bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-600 hover:to-orange-700 text-white font-extrabold shadow-sm"
-            >
-              <ChefHat className="w-4 h-4 mr-1.5" />
-              Live Kitchen Screen (KDS)
-            </Button>
-          </Link>
-
-          <Link href="/qsr">
-            <Button variant="secondary" size="sm" className="bg-indigo-600 hover:bg-indigo-700 text-white font-bold">
-              <Utensils className="w-4 h-4 mr-1.5" />
-              Fast QSR POS
-            </Button>
-          </Link>
-        </div>
-      </div>
-
-      {error && (
-        <ErrorState
-          title="Could not load live branch metrics"
-          message={error}
-          onRetry={loadDashboard}
-        />
+      {(orders.error || tables.error || kpi.error) && (
+        <Notice tone="warning" className="mb-4">
+          Some parts of the board could not refresh. {orders.error || tables.error || kpi.error}
+        </Notice>
       )}
 
-      {/* KPI Cards Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-xs">
-          <div className="flex items-center justify-between text-slate-500 mb-2">
-            <span className="text-xs font-semibold uppercase tracking-wider">Today&apos;s Revenue</span>
-            <div className="p-2 bg-emerald-50 text-emerald-600 rounded-lg">
-              <TrendingUp className="w-4 h-4" />
+      {/* KPI strip */}
+      <section className="sheet grid divide-y divide-line sm:grid-cols-2 sm:divide-y-0 lg:grid-cols-4">
+        {kpis.map((item, i) => (
+          <div
+            key={item.label}
+            className={cn(
+              'px-4 py-4 sm:px-5 sm:py-5',
+              i > 0 && 'sm:border-l sm:border-line',
+              i === 1 && 'sm:border-l-0 lg:border-l',
+              i < 2 && 'sm:border-b lg:border-b-0',
+              i === 3 && 'sm:border-l-0 lg:border-l'
+            )}
+          >
+            <div className="label">{item.label}</div>
+            <div
+              className={cn(
+                'mt-1.5 font-display text-[30px] leading-none tracking-[-0.03em] mono',
+                item.tone === 'saffron' ? 'text-[#8A5B13]' : item.tone === 'sage' ? 'text-[#3D5233]' : 'text-ink'
+              )}
+            >
+              {item.value}
             </div>
+            <div className="mt-1.5 text-[11.5px] text-muted">{item.sub}</div>
           </div>
-          <div className="text-2xl font-bold text-slate-900">
-            {kpi ? formatPaise(kpi.todayRevenuePaise) : '—'}
-          </div>
-          <div className="text-xs text-emerald-600 font-medium mt-1">
-            {kpi ? `${kpi.todayOrdersCount} orders placed today` : 'Loading...'}
-          </div>
-        </div>
+        ))}
+      </section>
 
-        <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-xs">
-          <div className="flex items-center justify-between text-slate-500 mb-2">
-            <span className="text-xs font-semibold uppercase tracking-wider">Active Orders</span>
-            <div className="p-2 bg-blue-50 text-blue-600 rounded-lg">
-              <Utensils className="w-4 h-4" />
-            </div>
-          </div>
-          <div className="text-2xl font-bold text-slate-900">{kpi?.activeOrdersCount ?? '—'}</div>
-          <div className="text-xs text-blue-600 font-medium mt-1">
-            {kpi ? `${kpi.kitchenTickets.preparing} in prep, ${kpi.kitchenTickets.ready} ready` : 'Loading...'}
-          </div>
-        </div>
-
-        <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-xs">
-          <div className="flex items-center justify-between text-slate-500 mb-2">
-            <span className="text-xs font-semibold uppercase tracking-wider">Table Occupancy</span>
-            <div className="p-2 bg-amber-50 text-amber-600 rounded-lg">
-              <Receipt className="w-4 h-4" />
-            </div>
-          </div>
-          <div className="text-2xl font-bold text-slate-900">
-            {kpi
-              ? `${kpi.tableOccupancy.occupied + kpi.tableOccupancy.billRequested} / ${kpi.tableOccupancy.total}`
-              : '—'}
-          </div>
-          <div className="text-xs text-amber-600 font-medium mt-1">
-            {kpi
-              ? `${kpi.tableOccupancy.occupancyRatePercentage}% occupancy (${kpi.tableOccupancy.free} free)`
-              : 'Loading...'}
-          </div>
-        </div>
-
-        <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-xs">
-          <div className="flex items-center justify-between text-slate-500 mb-2">
-            <span className="text-xs font-semibold uppercase tracking-wider">Kitchen Queue</span>
-            <div className="p-2 bg-purple-50 text-purple-600 rounded-lg">
-              <ChefHat className="w-4 h-4" />
-            </div>
-          </div>
-          <div className="text-2xl font-bold text-slate-900">{kpi?.kitchenTickets.total ?? '—'}</div>
-          <div className="text-xs text-purple-600 font-medium mt-1">
-            {kpi
-              ? `${kpi.kitchenTickets.new} new, ${kpi.kitchenTickets.preparing} preparing`
-              : 'Loading...'}
-          </div>
-        </div>
-      </div>
-
-      {/* Live Floor & Table Mini-Grid */}
-      <div className="bg-white rounded-xl border border-slate-200 shadow-xs p-5">
-        <div className="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
-          <div>
-            <h2 className="text-base font-extrabold text-slate-900">Live Table Floor &amp; Grid</h2>
-            <p className="text-xs text-slate-500 mt-0.5">
-              Real-time table states in {activeBranch?.name || 'your active branch'}
-            </p>
-          </div>
-          <Link href="/tables">
-            <Button variant="outline" size="sm" className="text-xs font-bold">
-              Full Floor Manager &rarr;
-            </Button>
-          </Link>
-        </div>
-
-        {tables.length === 0 ? (
-          <EmptyState
-            title="No tables configured"
-            description="Add restaurant tables in Floor & Tables to track live occupancy."
-          />
-        ) : (
-          <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-3">
-            {tables.map((t) => (
-              <div
-                key={t.id}
-                className={`p-3 rounded-xl border text-center transition-all ${
-                  t.status === 'occupied'
-                    ? 'bg-blue-50/70 border-blue-200 text-blue-900'
-                    : t.status === 'bill_requested'
-                    ? 'bg-amber-50 border-amber-300 text-amber-900 ring-2 ring-amber-300'
-                    : 'bg-emerald-50/60 border-emerald-200 text-emerald-900'
-                }`}
-              >
-                <div className="text-sm font-black text-slate-900">{t.number}</div>
-                <div className="text-[10px] text-slate-500 font-medium">
-                  {t.capacity} Guests · {t.floor}
-                </div>
-                <div className="mt-1.5">
-                  <span
-                    className={`text-[9px] font-black px-1.5 py-0.5 rounded uppercase tracking-wider ${
-                      t.status === 'occupied'
-                        ? 'bg-blue-200 text-blue-800'
-                        : t.status === 'bill_requested'
-                        ? 'bg-amber-300 text-amber-900 font-extrabold'
-                        : 'bg-emerald-200 text-emerald-800'
-                    }`}
+      <div className="mt-4 grid gap-4 xl:grid-cols-[1.6fr_1fr]">
+        <div className="space-y-4">
+          {canReports ? (
+            <Panel>
+              <PanelHeader
+                title="The week so far"
+                description={`${formatMoney(sales.data?.netSalesPaise ?? 0, { showZeroDecimals: false })} net · ${sales.data?.ordersCount ?? 0} orders`}
+                actions={
+                  <Link
+                    href="/reports"
+                    className="inline-flex items-center gap-1 text-[11.5px] text-muted transition-colors hover:text-ink"
                   >
-                    {t.status === 'bill_requested' ? 'BILL REQ.' : t.status}
-                  </span>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
-
-      {/* Quick Action Station Links */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <Link href="/tables" className="group">
-          <div className="bg-white p-5 rounded-xl border border-slate-200 hover:border-brand-500 hover:shadow-md transition-all flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="p-3 bg-blue-50 text-blue-600 rounded-xl group-hover:bg-brand-600 group-hover:text-white transition-colors">
-                <Receipt className="w-5 h-5" />
-              </div>
-              <div>
-                <h3 className="font-bold text-slate-900">Floor &amp; Tables Map</h3>
-                <p className="text-xs text-slate-500">Manage seating &amp; QR table links</p>
-              </div>
-            </div>
-            <ExternalLink className="w-4 h-4 text-slate-400 group-hover:text-brand-600 transition-colors" />
-          </div>
-        </Link>
-
-        <Link href="/kitchen" className="group">
-          <div className="bg-white p-5 rounded-xl border border-slate-200 hover:border-orange-500 hover:shadow-md transition-all flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="p-3 bg-orange-50 text-orange-600 rounded-xl group-hover:bg-orange-600 group-hover:text-white transition-colors">
-                <ChefHat className="w-5 h-5" />
-              </div>
-              <div>
-                <h3 className="font-bold text-slate-900">Kitchen Display System</h3>
-                <p className="text-xs text-slate-500">Live KOT bump &amp; station dispatch</p>
-              </div>
-            </div>
-            <ExternalLink className="w-4 h-4 text-slate-400 group-hover:text-orange-600 transition-colors" />
-          </div>
-        </Link>
-
-        <Link href="/invoices" className="group">
-          <div className="bg-white p-5 rounded-xl border border-slate-200 hover:border-purple-500 hover:shadow-md transition-all flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="p-3 bg-purple-50 text-purple-600 rounded-xl group-hover:bg-purple-600 group-hover:text-white transition-colors">
-                <TrendingUp className="w-5 h-5" />
-              </div>
-              <div>
-                <h3 className="font-bold text-slate-900">Billing &amp; Settlements</h3>
-                <p className="text-xs text-slate-500">Cash, Card, UPI &amp; refunds</p>
-              </div>
-            </div>
-            <ExternalLink className="w-4 h-4 text-slate-400 group-hover:text-purple-600 transition-colors" />
-          </div>
-        </Link>
-      </div>
-
-      {/* Recent Orders Snapshot */}
-      <div className="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
-        <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
-          <div>
-            <h2 className="text-base font-bold text-slate-900">Recent Dine-In &amp; Takeaway Orders</h2>
-            <p className="text-xs text-slate-500 mt-0.5">Server-calculated snapshots from MongoDB</p>
-          </div>
-          <Link href="/orders" className="text-xs font-semibold text-brand-600 hover:text-brand-700">
-            View All Orders &rarr;
-          </Link>
-        </div>
-
-        {recentOrders.length === 0 ? (
-          <div className="p-6">
-            <EmptyState
-              title="No recent orders"
-              description="Placed dine-in and takeaway orders will appear here."
-            />
-          </div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm text-slate-600">
-              <thead className="bg-slate-50 text-xs uppercase font-bold text-slate-500 border-b border-slate-200">
-                <tr>
-                  <th className="px-6 py-3">Order Number</th>
-                  <th className="px-6 py-3">Table / Source</th>
-                  <th className="px-6 py-3">Items</th>
-                  <th className="px-6 py-3">Total</th>
-                  <th className="px-6 py-3">Status</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {recentOrders.map((ord) => (
-                  <tr key={ord.id} className="hover:bg-slate-50/80 transition-colors">
-                    <td className="px-6 py-3.5 font-semibold text-brand-600">{ord.orderNumber}</td>
-                    <td className="px-6 py-3.5 font-medium text-slate-800">
-                      {ord.tableName ? `Table ${ord.tableName}` : ord.orderType.replace(/_/g, ' ')}
-                    </td>
-                    <td className="px-6 py-3.5">{ord.items?.length || 0} items</td>
-                    <td className="px-6 py-3.5 font-bold text-slate-900">{formatPaise(ord.grandTotal)}</td>
-                    <td className="px-6 py-3.5">
-                      <span
-                        className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold capitalize ${getStatusBadge(
-                          ord.status
-                        )}`}
-                      >
-                        {ord.status}
-                      </span>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </div>
-
-      {/* Live Staff Attendance */}
-      <section className="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
-        <div className="px-6 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-indigo-50 border border-indigo-200 flex items-center justify-center text-indigo-600">
-              <Camera className="w-4 h-4" />
-            </div>
-            <div>
-              <h2 className="text-base font-bold text-slate-900">Recent Staff Attendance Check-Ins</h2>
-              <p className="text-xs text-slate-500">Authenticated &amp; branch-scoped shift punch records</p>
-            </div>
-          </div>
-          <Link href="/staff">
-            <Button variant="outline" size="sm" className="text-xs font-bold">
-              Manage Staff &amp; Attendance &rarr;
-            </Button>
-          </Link>
-        </div>
-
-        <div className="p-6">
-          {attendance.length === 0 ? (
-            <EmptyState
-              title="No attendance check-ins recorded yet"
-              description="Staff check-ins from the Waiter mobile app or web portal appear here."
-            />
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {attendance.map((rec, idx) => (
-                <div
-                  key={rec._id || rec.id || idx}
-                  className="bg-slate-50 rounded-xl border border-slate-200 p-4 space-y-2 text-xs"
-                >
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <div className="font-bold text-slate-900 text-sm">{rec.staffName}</div>
-                      <div className="text-slate-500 capitalize">{rec.staffRole.replace(/_/g, ' ')}</div>
+                    Reports <ArrowUpRight className="h-3 w-3" />
+                  </Link>
+                }
+              />
+              <PanelBody className="pb-2">
+                {chartData.length ? (
+                  <BarChart
+                    data={chartData}
+                    height={196}
+                    formatValue={(v) => formatMoney(Math.round(v * 100), { showZeroDecimals: false })}
+                    accentLast
+                  />
+                ) : (
+                  <div className="flex h-[196px] items-center justify-center text-[12.5px] text-muted">
+                    {sales.loading ? 'Reading the ledger…' : 'No settled sales in this window yet.'}
+                  </div>
+                )}
+              </PanelBody>
+              <div className="grid grid-cols-2 gap-px border-t border-line bg-line sm:grid-cols-4">
+                {[
+                  ['Gross', sales.data?.grossSalesPaise ?? 0],
+                  ['Tax', sales.data?.taxTotalPaise ?? 0],
+                  ['Discounts', sales.data?.discountTotalPaise ?? 0],
+                  ['Refunds', sales.data?.totalRefundedPaise ?? 0],
+                ].map(([label, value]) => (
+                  <div key={label as string} className="bg-card px-4 py-2.5">
+                    <div className="text-[10px] text-muted">{label}</div>
+                    <div className="mt-0.5 font-mono text-[12px] text-ink">
+                      {formatMoney(value as number, { showZeroDecimals: false })}
                     </div>
-                    <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[10px]">
-                      {rec.status}
+                  </div>
+                ))}
+              </div>
+            </Panel>
+          ) : (
+            <Panel>
+              <PanelHeader title="Service pulse" description="Everything moving through the house right now" />
+              <PanelBody className="space-y-3">
+                {[
+                  { icon: UtensilsCrossed, label: 'Orders on the floor', value: liveOrders.length, href: '/orders' },
+                  { icon: ChefHat, label: 'Tickets with the kitchen', value: activeTickets.length, href: '/kitchen' },
+                  { icon: ReceiptText, label: 'Tables asking for the bill', value: billRequested, href: '/tables' },
+                ].map((row) => {
+                  const Icon = row.icon;
+                  return (
+                    <Link
+                      key={row.label}
+                      href={row.href}
+                      className="flex items-center gap-3 rounded-lg border border-line bg-paper px-3.5 py-3 transition-colors hover:border-line-strong"
+                    >
+                      <Icon className="h-4 w-4 text-muted" />
+                      <span className="text-[12.5px] text-ink-soft">{row.label}</span>
+                      <span className="ml-auto font-mono text-[18px] text-ink">{row.value}</span>
+                      <ArrowRight className="h-3.5 w-3.5 text-muted" />
+                    </Link>
+                  );
+                })}
+              </PanelBody>
+            </Panel>
+          )}
+
+          <Panel>
+            <PanelHeader
+              title="Live orders"
+              description="Open tickets, newest first"
+              actions={
+                canOrders ? (
+                  <Link
+                    href="/orders"
+                    className="inline-flex items-center gap-1 text-[11.5px] text-muted transition-colors hover:text-ink"
+                  >
+                    All orders <ArrowUpRight className="h-3 w-3" />
+                  </Link>
+                ) : undefined
+              }
+            />
+            {canOrders ? (
+              <div className="divide-y divide-line">
+                {orders.loading && (
+                  <div className="space-y-3 p-4 sm:p-5">
+                    {[0, 1, 2].map((i) => (
+                      <div key={i} className="h-10 animate-pulse rounded bg-bone" />
+                    ))}
+                  </div>
+                )}
+                {!orders.loading && liveOrders.length === 0 && (
+                  <div className="px-5 py-10 text-center">
+                    <div className="font-display text-[19px] text-ink">The floor is quiet.</div>
+                    <p className="mt-1 text-[12.5px] text-muted">New orders will land here the moment they fire.</p>
+                    {hasPermission(Permissions.ORDERS_CREATE) && (
+                      <Link href="/qsr" className="mt-3 inline-block">
+                        <Button size="sm" variant="secondary">
+                          Start an order
+                        </Button>
+                      </Link>
+                    )}
+                  </div>
+                )}
+                {liveOrders.slice(0, 7).map((order) => (
+                  <Link
+                    key={order.id}
+                    href={`/orders?focus=${order.id}`}
+                    className="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-bone/40 sm:px-5"
+                  >
+                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-line bg-paper text-[10px] font-medium text-ink-soft">
+                      {order.tableName ? order.tableName.replace(/[^0-9]/g, '') || order.tableName.slice(0, 2) : 'TA'}
+                    </div>
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2">
+                        <span className="font-mono text-[11.5px] text-ink">{order.orderNumber}</span>
+                        <StatusBadge status={order.status} />
+                      </div>
+                      <div className="mt-0.5 truncate text-[11px] text-muted">
+                        {order.tableName ? `Table ${order.tableName}` : orderTypeLabel[order.orderType]} ·{' '}
+                        {order.items.reduce((acc, i) => acc + i.quantity, 0)} items · {formatRelative(order.createdAt)}
+                      </div>
+                    </div>
+                    <span className="ml-auto font-mono text-[12.5px] text-ink">
+                      {formatMoney(order.grandTotal, { showZeroDecimals: false })}
+                    </span>
+                  </Link>
+                ))}
+              </div>
+            ) : (
+              <PanelBody className="text-[12.5px] text-muted">
+                Your role does not include order visibility. Ask a manager for access.
+              </PanelBody>
+            )}
+          </Panel>
+
+          {canHotel && (
+            <Panel>
+              <PanelHeader
+                title="Arrivals today"
+                description="Guests expected at the front desk"
+                actions={
+                  <Link
+                    href="/reservations"
+                    className="inline-flex items-center gap-1 text-[11.5px] text-muted transition-colors hover:text-ink"
+                  >
+                    Front desk <ArrowUpRight className="h-3 w-3" />
+                  </Link>
+                }
+              />
+              <div className="divide-y divide-line">
+                {(arrivals.data || []).slice(0, 5).map((res) => (
+                  <div key={res.id} className="flex items-center gap-3 px-4 py-3 sm:px-5">
+                    <span className="flex h-7 w-7 items-center justify-center rounded-full border border-line bg-bone text-[9px] font-medium text-ink-soft">
+                      {res.guestSnapshot?.name
+                        ?.split(' ')
+                        .map((p) => p[0])
+                        .slice(0, 2)
+                        .join('')}
+                    </span>
+                    <div className="min-w-0">
+                      <div className="truncate text-[12px] font-medium text-ink">{res.guestSnapshot?.name}</div>
+                      <div className="text-[10.5px] text-muted">
+                        {res.totalNights} night{res.totalNights === 1 ? '' : 's'} ·{' '}
+                        {typeof res.roomTypeId === 'object' ? res.roomTypeId.name : 'Room'}
+                      </div>
+                    </div>
+                    <span className="ml-auto text-right">
+                      <StatusBadge status={res.status} />
+                      <div className="mt-1 font-mono text-[10px] text-muted">
+                        {typeof res.roomId === 'object' ? `#${res.roomId.roomNumber}` : 'Unassigned'}
+                      </div>
                     </span>
                   </div>
-                  <div className="flex items-center gap-1.5 text-slate-600 pt-1">
-                    <Clock className="w-3.5 h-3.5 text-indigo-500 shrink-0" />
-                    <span>{new Date(rec.punchInTime).toLocaleString()}</span>
+                ))}
+                {!arrivals.loading && (arrivals.data || []).length === 0 && (
+                  <div className="px-5 py-8 text-center text-[12.5px] text-muted">
+                    No check-ins booked for today.
                   </div>
-                  {rec.location?.address && (
-                    <div className="flex items-start gap-1.5 text-slate-600">
-                      <MapPin className="w-3.5 h-3.5 text-rose-500 shrink-0 mt-0.5" />
-                      <span className="break-words">{rec.location.address}</span>
-                    </div>
-                  )}
+                )}
+                {arrivals.loading && <div className="h-24 animate-pulse bg-bone/40" />}
+              </div>
+            </Panel>
+          )}
+        </div>
+
+        <div className="space-y-4">
+          <Panel>
+            <PanelHeader
+              title="The pass"
+              description={activeTickets.length ? `${activeTickets.length} tickets moving` : 'All quiet'}
+              actions={
+                canKitchen ? (
+                  <Link
+                    href="/kitchen"
+                    className="inline-flex items-center gap-1 text-[11.5px] text-muted transition-colors hover:text-ink"
+                  >
+                    Open <ArrowUpRight className="h-3 w-3" />
+                  </Link>
+                ) : undefined
+              }
+            />
+            <div className="space-y-2 p-3 sm:p-4">
+              {!canKitchen && (
+                <div className="rounded-lg border border-line bg-paper px-3 py-6 text-center text-[12px] text-muted">
+                  Kitchen tickets are not part of your role.
                 </div>
-              ))}
+              )}
+              {canKitchen &&
+                activeTickets.slice(0, 5).map((ticket) => {
+                  const age = elapsedSince(ticket.createdAt);
+                  const tone = age > 15 * 60 ? 'red' : age > 8 * 60 ? 'amber' : 'sage';
+                  return (
+                    <div key={ticket.id} className="rounded-lg border border-line bg-paper p-3">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-mono text-[10px] text-muted">{ticket.ticketNumber}</span>
+                        <Badge tone={tone}>{ticket.station}</Badge>
+                      </div>
+                      <div className="mt-1.5 flex items-baseline justify-between gap-2">
+                        <span className="text-[12px] font-medium text-ink">
+                          {ticket.tableNumber ? `Table ${ticket.tableNumber}` : orderTypeLabel[ticket.orderType || '']}
+                        </span>
+                        <span
+                          className={cn(
+                            'font-mono text-[11px]',
+                            tone === 'red' ? 'text-oxblood' : tone === 'amber' ? 'text-[#8A5B13]' : 'text-muted'
+                          )}
+                        >
+                          {formatDuration(age)}
+                        </span>
+                      </div>
+                      <div className="mt-1 truncate text-[10.5px] text-muted">
+                        {ticket.items.map((i) => `${i.quantity}× ${i.name}`).join(' · ')}
+                      </div>
+                    </div>
+                  );
+                })}
+              {canKitchen && !tickets.loading && activeTickets.length === 0 && (
+                <div className="rounded-lg border border-dashed border-line px-4 py-9 text-center">
+                  <div className="mx-auto flex h-9 w-9 items-center justify-center rounded-full bg-sage-bg text-[#3D5233]">
+                    <Sparkles className="h-4 w-4" />
+                  </div>
+                  <div className="mt-2 font-display text-[17px] text-ink">Nothing on the pass.</div>
+                  <div className="text-[11.5px] text-muted">A rare and beautiful thing.</div>
+                </div>
+              )}
+            </div>
+            {readyTickets.length > 0 && (
+              <div className="border-t border-line bg-sage-bg/40 px-4 py-2.5 text-[11.5px] text-[#3D5233]">
+                {readyTickets.length} ticket{readyTickets.length === 1 ? '' : 's'} ready — call the pass.
+              </div>
+            )}
+          </Panel>
+
+          <Panel>
+            <PanelHeader
+              title="The floor"
+              description={canTables ? `${tableRows.length} tables across ${floors.length} areas` : 'Table map'}
+              actions={
+                canTables ? (
+                  <Link
+                    href="/tables"
+                    className="inline-flex items-center gap-1 text-[11.5px] text-muted transition-colors hover:text-ink"
+                  >
+                    Floor plan <ArrowUpRight className="h-3 w-3" />
+                  </Link>
+                ) : undefined
+              }
+            />
+            <PanelBody className="space-y-4">
+              {canTables ? (
+                floors.map(([floor, rows]) => {
+                  const busy = rows.filter((t) => t.status !== 'free').length;
+                  return (
+                    <div key={floor}>
+                      <div className="mb-1.5 flex items-center justify-between text-[11px]">
+                        <span className="font-medium text-ink-soft">{floor}</span>
+                        <span className="font-mono text-[10.5px] text-muted">
+                          {busy}/{rows.length}
+                        </span>
+                      </div>
+                      <div className="grid grid-cols-6 gap-1.5">
+                        {rows.map((t) => (
+                          <div
+                            key={t.id}
+                            title={`Table ${t.number} · ${t.status}`}
+                            className={cn(
+                              'flex h-7 items-center justify-center rounded border font-mono text-[9.5px]',
+                              t.status === 'free'
+                                ? 'border-line bg-paper text-muted'
+                                : t.status === 'bill_requested'
+                                  ? 'border-[#E6C2BE] bg-red-bg text-[#6E2427]'
+                                  : 'border-[#E3C68C] bg-amber-bg text-[#7A5310]'
+                            )}
+                          >
+                            {t.number.replace(/^T-?/i, '')}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  );
+                })
+              ) : (
+                <div className="text-[12px] text-muted">The floor plan is not part of your role.</div>
+              )}
+              {canTables && tableRows.length === 0 && !tables.loading && (
+                <div className="text-[12px] text-muted">No tables have been set up yet.</div>
+              )}
+              {canTables && tableRows.length > 0 && (
+                <div className="border-t border-line pt-3">
+                  <OccupancyMeter occupied={occupied} total={tableRows.length} />
+                  <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5 text-[10px] text-muted">
+                    <span className="inline-flex items-center gap-1.5">
+                      <i className="h-1.5 w-1.5 rounded-full bg-sage" /> Free
+                    </span>
+                    <span className="inline-flex items-center gap-1.5">
+                      <i className="h-1.5 w-1.5 rounded-full bg-saffron" /> Seated
+                    </span>
+                    <span className="inline-flex items-center gap-1.5">
+                      <i className="h-1.5 w-1.5 rounded-full bg-oxblood" /> Bill
+                    </span>
+                  </div>
+                </div>
+              )}
+            </PanelBody>
+          </Panel>
+
+          <Panel className="bg-bone/50">
+            <PanelBody>
+              <div className="flex items-center gap-2 text-[11.5px] text-muted">
+                <ReceiptText className="h-3.5 w-3.5" /> End of day
+              </div>
+              <div className="mt-2 font-display text-[19px] leading-snug text-ink">
+                Close the ledger honestly.
+              </div>
+              <p className="mt-1 text-[11.5px] leading-relaxed text-muted">
+                Review settlement, refunds, and voids before the night is filed away.
+              </p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                {hasPermission(Permissions.INVOICE_VIEW) && (
+                  <Link href="/invoices">
+                    <Button size="sm" variant="secondary" icon={<ReceiptText className="h-3.5 w-3.5" />}>
+                      Invoices
+                    </Button>
+                  </Link>
+                )}
+                {canReports && (
+                  <Link href="/reports">
+                    <Button size="sm" variant="ghost" icon={<Clock3 className="h-3.5 w-3.5" />}>
+                      Daily report
+                    </Button>
+                  </Link>
+                )}
+              </div>
+            </PanelBody>
+          </Panel>
+
+          {business?.modules?.hotel && (
+            <div className="flex items-center gap-2 px-1 text-[10.5px] text-muted">
+              <BedDouble className="h-3 w-3" /> Hotel module active · front desk shares this ledger
             </div>
           )}
         </div>
-      </section>
+      </div>
     </div>
   );
 }

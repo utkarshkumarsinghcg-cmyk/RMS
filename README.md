@@ -1,11 +1,11 @@
-# 🍽️ RMS — Next-Generation Restaurant & Hospitality Management Platform
+# 🍽️ Mise — Every Table, Ticket, and Room in Place
 
 <p align="center">
-  <img src="apps/web/public/logo.png" alt="RMS Logo" width="160" height="160" />
+  <img src="apps/web/src/app/icon.svg" alt="Mise logo" width="120" height="120" />
 </p>
 
 <p align="center">
-  <strong>A Unified, Real-Time Hospitality Suite connecting Guests, Waiters, Kitchen Staff, and Restaurant Owners.</strong>
+  <strong>The calm operating system for restaurants, cafés, and hotels — floor, kitchen, front desk, billing, and reports in one place.</strong>
 </p>
 
 <p align="center">
@@ -50,9 +50,9 @@ Running a busy restaurant, hotel, or café is notoriously chaotic. Traditional r
 
 ---
 
-## 🚀 The Solution: RMS Unified Ecosystem
+## 🚀 The Solution: Mise Unified Ecosystem
 
-**RMS** completely eliminates these friction points through an event-driven, role-segregated platform designed for speed, precision, and customer delight:
+**Mise** (built in the RMS monorepo) removes those friction points with an event-driven, role-segregated platform designed for speed, precision, and customer delight:
 
 ```
 ┌────────────────────────────────────────────────────────────────────────┐

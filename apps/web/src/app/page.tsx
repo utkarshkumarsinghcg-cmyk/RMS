@@ -1,681 +1,676 @@
 import React from 'react';
-import type { Metadata } from 'next';
 import Link from 'next/link';
-import { RestaurantUsagePresets, RestaurantUsageType, SupportedCurrencies } from '@rms/constants';
 import {
   ArrowRight,
-  BarChart3,
-  Building2,
-  CheckCircle2,
+  ArrowUpRight,
+  BedDouble,
   ChefHat,
-  CreditCard,
-  Layers,
-  Lock,
+  Check,
+  Clock3,
+  Layers3,
+  Printer,
   QrCode,
-  Receipt,
+  ReceiptText,
   ShieldCheck,
-  Sliders,
-  Smartphone,
   Sparkles,
-  SquareSlash,
-  Store,
   Users,
-  UtensilsCrossed,
-  Zap,
 } from 'lucide-react';
+import { Logo } from '@/components/ui/Logo';
+import { VenuePresets } from '@/components/marketing/VenuePresets';
 
-export const metadata: Metadata = {
-  title: 'RMS — Multi-Tenant Restaurant, Café, QSR & Hospitality Platform',
-  description:
-    'Launch and customize your restaurant workspace in minutes: digital menu, modifier groups, custom kitchen stations, QR table ordering, staff roles, billing & live analytics.',
+const navLinks = [
+  { href: '#product', label: 'Product' },
+  { href: '#service', label: 'The floor' },
+  { href: '#hospitality', label: 'Hospitality' },
+  { href: '#presets', label: 'Presets' },
+];
+
+const tables = [
+  { n: '1', s: 'free' },
+  { n: '2', s: 'free' },
+  { n: '3', s: 'occ' },
+  { n: '4', s: 'free' },
+  { n: '5', s: 'bill' },
+  { n: '6', s: 'occ' },
+  { n: '7', s: 'active' },
+  { n: '8', s: 'free' },
+  { n: '9', s: 'occ' },
+  { n: '10', s: 'free' },
+  { n: '11', s: 'free' },
+  { n: '12', s: 'free' },
+];
+
+const tableClass: Record<string, string> = {
+  free: 'border-line bg-paper text-muted',
+  occ: 'border-[#E3C68C] bg-saffron-soft/70 text-[#6B4710]',
+  bill: 'border-[#E6C2BE] bg-red-bg text-[#6E2427]',
+  active: 'border-bottle bg-bottle text-paper shadow-[0_0_0_3px_rgba(198,134,31,0.18)]',
 };
 
-const WORKFLOW_CARDS = [
+const detailRows = [
   {
-    icon: Sliders,
-    title: 'Customize App to Your Venue',
-    description:
-      'Set your restaurant name, logo, tagline, brand color, currency, GST/VAT & service charge rates, and turn modules on or off based on how your floor runs.',
-    badge: '/settings',
+    n: '01',
+    title: 'Money is integer paise. Always.',
+    body: 'Every line, tax, service charge, discount, and refund is stored in minor units. No floating point, no ₹0.01 drift at close.',
+    tag: 'Server-authoritative',
   },
   {
-    icon: Layers,
-    title: 'Full Menu & Modifier Builder',
-    description:
-      'Create categories, Veg/Non-Veg tags, prep times, single or multi-select add-ons (crust, spice, extra toppings), and toggle 86 out-of-stock status instantly.',
-    badge: '/menu',
+    n: '02',
+    title: 'A bill never changes its mind.',
+    body: 'Orders and invoices keep immutable item snapshots. Reprice the menu tomorrow — yesterday’s receipt is still exactly what the guest paid.',
+    tag: 'Immutable snapshots',
   },
   {
-    icon: QrCode,
-    title: 'Instant Table QR Self-Ordering',
-    description:
-      'Generate printable QR tent cards for every real table. Guests scan to browse your branded live menu, customize items, call staff, and track kitchen status.',
-    badge: '/qr · /t/[code]',
+    n: '03',
+    title: 'One state machine per workflow.',
+    body: 'Tables, orders, tickets, rooms, and reservations move through explicit transitions. The UI only offers the moves that are actually legal.',
+    tag: 'No accidental jumps',
   },
   {
-    icon: ChefHat,
-    title: 'Station-Routed Kitchen Display',
-    description:
-      'Define custom stations like Main Kitchen, Bar, Grill, Espresso, or Matcha Bar. Orders split cleanly to each station screen with color-coded urgency timers.',
-    badge: '/kitchen',
+    n: '04',
+    title: 'The interface is permission-shaped.',
+    body: 'A waiter sees tables and orders. A chef sees the pass. A cashier sees bills. Owners see the whole house — without the noise.',
+    tag: 'Role-aware',
   },
   {
-    icon: Users,
-    title: 'Flexible Staff Onboarding & RBAC',
-    description:
-      'Add Waiters, Chefs, Cashiers, or Branch Managers using a shareable onboarding link or direct password. Assign multiple outlets and audit attendance punches.',
-    badge: '/staff',
-  },
-  {
-    icon: Receipt,
-    title: 'Exact Billing, Invoices & Reports',
-    description:
-      'Server-calculated totals in integer minor units (paise/cents) eliminate rounding errors. Accept split Cash/Card/UPI payments, track refunds, and view daily KPIs.',
-    badge: '/invoices · /reports',
+    n: '05',
+    title: 'Paper still matters.',
+    body: 'Receipts, QR table cards, and folios are print-ready out of the box. The pass can work on a screen or on the wall.',
+    tag: 'Print-first',
   },
 ];
 
-const ONBOARDING_STEPS = [
-  {
-    step: '01',
-    title: 'Create Your Restaurant Account',
-    description:
-      'Sign up in under 2 minutes, pick your restaurant style preset, choose your local currency and timezone, and name your first branch.',
-    cta: { label: 'Register Workspace', href: '/register' },
-  },
-  {
-    step: '02',
-    title: 'Configure Stations, Branding & Taxes',
-    description:
-      'Add your logo and brand color, set GST/VAT percentages, enable or hide modules (Dine-In, QSR, QR Menu, KDS), and create custom prep stations.',
-    cta: { label: 'Settings Overview', href: '/settings' },
-  },
-  {
-    step: '03',
-    title: 'Build Your Menu, Floor & Team',
-    description:
-      'Add categories, dishes, and modifiers assigned to your stations, set up your floor tables, and onboard waiters, chefs, and cashiers.',
-    cta: { label: 'Sign In to Manage', href: '/login' },
-  },
-  {
-    step: '04',
-    title: 'Print Table QRs & Go Live',
-    description:
-      'Open the QR Launch Hub to print table tent cards and launch the Kitchen Display and Waiter Mobile App — orders synchronize across screens in real time.',
-    cta: { label: 'View QR Launch Hub', href: '/qr' },
-  },
+const roles = [
+  { role: 'Owner', sees: 'Every branch, every rupee, every exception.', move: 'Close the month' },
+  { role: 'Manager', sees: 'Floor, staff, menu, and the odd fire.', move: 'Approve a discount' },
+  { role: 'Waiter', sees: 'Tables, the menu, and their own orders.', move: 'Fire a course' },
+  { role: 'Chef', sees: 'Tickets by station, timers, and recall.', move: 'Call the pass' },
+  { role: 'Cashier', sees: 'Bills, split payments, and refunds.', move: 'Settle a table' },
+  { role: 'Front desk', sees: 'Arrivals, rooms, folios, housekeeping.', move: 'Check a guest in' },
 ];
 
-const ROLE_EXPERIENCE = [
-  {
-    role: 'Restaurant Owner',
-    access: 'Full multi-branch control, customization, pricing, staff invites, tax rules & sales reports',
-    highlight: 'Switch between branches live from the header without re-logging in.',
-  },
-  {
-    role: 'Branch Manager',
-    access: 'Assigned branch tables, menu 86 toggles, staff onboarding (Waiter/Chef/Cashier), shifts & refunds',
-    highlight: 'Scoped strictly to assigned outlets; cannot escalate to Owner.',
-  },
-  {
-    role: 'Waiter / Floor Staff',
-    access: 'Expo Mobile Waiter App & Table Grid, shift selfie check-in, order taking & table status updates',
-    highlight: 'Receives live KDS ready alerts and customer "Call Staff" notifications.',
-  },
-  {
-    role: 'Chef / Kitchen Staff',
-    access: 'Live Kitchen Display (/kitchen) filtered by custom station, item completion & recall controls',
-    highlight: 'Audio alerts and >10 min escalation highlighting keep tickets moving.',
-  },
-  {
-    role: 'Cashier / Counter POS',
-    access: 'Fast QSR Counter POS (/qsr), order checkout, split Cash/Card/UPI settlements & receipts',
-    highlight: 'Double-tap protection prevents duplicate orders or over-payments.',
-  },
-  {
-    role: 'Dine-In Guest',
-    access: 'Zero-login QR table menu (/t/[code]) with live prices, add-on selection, order tracker & waiter call',
-    highlight: 'Shows your restaurant branding, currency, and live out-of-stock status.',
-  },
-];
-
-const FAQS = [
-  {
-    q: 'Can each restaurant add its own menu, categories, and add-ons?',
-    a: 'Yes. Every registered business gets an isolated menu catalog where owners and managers can create, edit, and delete categories, dishes, Veg/Non-Veg badges, prep times, custom station routing, and single/multi-choice modifier groups.',
-  },
-  {
-    q: 'How do we customize the app if we only run a QSR counter or café?',
-    a: 'During registration or inside Settings (/settings), pick a usage preset (Full-Service Restaurant, QSR Counter, Café & Bakery, Cloud Kitchen, or Hotel + Restaurant) and toggle individual screens like Dine-In Tables, QSR Counter, QR Self-Ordering, KDS, or Reports.',
-  },
-  {
-    q: 'Does it work outside India / INR?',
-    a: `Yes. You can configure your currency (${SupportedCurrencies.map((c) => c.code).join(', ')}), timezone, and tax/service charge percentages per business, and all prices update across Web, QR Menu, Invoices, and the Waiter Mobile App.`,
-  },
-  {
-    q: 'How do staff members join without sharing passwords?',
-    a: 'Inside /staff you can either generate a secure one-time onboarding link (/accept-invite?token=...) to copy and share with your employee, or set an initial password for immediate login on shared floor tablets.',
-  },
+const strip = [
+  'Floor plan',
+  'Counter POS',
+  'Kitchen display',
+  'QR menus',
+  'Billing & refunds',
+  'Hotel folios',
+  'Housekeeping',
+  'Sales reports',
+  'Staff & shifts',
 ];
 
 export default function LandingPage() {
-  const presetList = (Object.keys(RestaurantUsagePresets) as RestaurantUsageType[]).map((key) => ({
-    key,
-    ...RestaurantUsagePresets[key],
-  }));
-
   return (
-    <div className="min-h-screen bg-surface-light text-slate-900">
-      {/* Top Navigation */}
-      <header className="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-slate-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
-          <Link href="/" className="flex items-center gap-2.5 shrink-0">
-            <img
-              src="/logo.svg"
-              alt="RMS Logo"
-              className="w-9 h-9 rounded-xl border border-slate-200 shadow-sm"
-            />
-            <div>
-              <span className="font-extrabold text-sm sm:text-base tracking-tight text-slate-900 block leading-none">
-                RMS Platform
-              </span>
-              <span className="text-[11px] font-semibold text-brand-600">
-                Restaurants · Cafés · QSR · Hotels
-              </span>
-            </div>
+    <div className="min-h-screen bg-paper">
+      <header className="sticky top-0 z-40 border-b border-line/80 bg-paper/85 backdrop-blur-md">
+        <div className="mx-auto flex h-16 max-w-[1240px] items-center gap-8 px-5 sm:px-8">
+          <Link href="/" aria-label="Mise home">
+            <Logo size={28} />
           </Link>
-
-          <nav className="hidden md:flex items-center gap-6 text-xs font-semibold text-slate-600">
-            <a href="#workflows" className="hover:text-slate-900 transition-colors">
-              Features
-            </a>
-            <a href="#presets" className="hover:text-slate-900 transition-colors">
-              Venue Presets
-            </a>
-            <a href="#how-it-works" className="hover:text-slate-900 transition-colors">
-              Setup Guide
-            </a>
-            <a href="#roles" className="hover:text-slate-900 transition-colors">
-              Team Roles
-            </a>
-            <a href="#security" className="hover:text-slate-900 transition-colors">
-              Reliability
-            </a>
-            <a href="#faq" className="hover:text-slate-900 transition-colors">
-              FAQ
-            </a>
+          <nav className="hidden items-center gap-6 lg:flex">
+            {navLinks.map((link) => (
+              <a
+                key={link.href}
+                href={link.href}
+                className="text-[13px] text-ink-soft transition-colors hover:text-ink"
+              >
+                {link.label}
+              </a>
+            ))}
           </nav>
-
-          <div className="flex items-center gap-2.5 shrink-0">
+          <div className="ml-auto flex items-center gap-2">
             <Link
               href="/login"
-              className="px-3.5 py-2 rounded-lg text-xs font-bold text-slate-700 hover:bg-slate-100 border border-slate-200 transition-colors"
+              className="hidden rounded-lg px-3 py-2 text-[13px] font-medium text-ink-soft transition-colors hover:bg-bone hover:text-ink sm:inline-flex"
             >
-              Sign In
+              Sign in
             </Link>
             <Link
               href="/register"
-              className="px-4 py-2 rounded-lg text-xs font-bold text-white bg-brand-600 hover:bg-brand-700 shadow-xs inline-flex items-center gap-1.5 transition-colors"
+              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-bottle bg-bottle px-3.5 text-[13px] font-medium text-paper transition-colors hover:bg-cellar"
             >
-              <span>Launch Restaurant</span>
-              <ArrowRight className="w-3.5 h-3.5" />
+              Start free <ArrowRight className="h-3.5 w-3.5" />
             </Link>
           </div>
         </div>
       </header>
 
-      {/* Hero Section */}
-      <section className="relative overflow-hidden bg-white border-b border-slate-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-20">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
-            <div className="lg:col-span-7 space-y-6">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-brand-50 border border-brand-100 text-brand-700 text-xs font-bold">
-                <Sparkles className="w-3.5 h-3.5" />
-                <span>Self-Service Multi-Tenant Hospitality Operating System</span>
+      <main>
+        {/* HERO */}
+        <section className="relative overflow-hidden">
+          <div
+            aria-hidden
+            className="pointer-events-none absolute -right-40 -top-40 h-[560px] w-[560px] rounded-full"
+            style={{ background: 'radial-gradient(circle, rgba(198,134,31,0.13) 0%, rgba(251,249,243,0) 68%)' }}
+          />
+          <div className="paper-texture">
+            <div className="mx-auto grid max-w-[1240px] items-center gap-14 px-5 py-16 sm:px-8 lg:grid-cols-[1.02fr_0.98fr] lg:gap-12 lg:py-24">
+              <div className="stagger">
+                <div className="inline-flex items-center gap-2 rounded-full border border-line bg-card px-3 py-1 text-[11.5px] text-ink-soft">
+                  <span className="relative flex h-1.5 w-1.5">
+                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-saffron opacity-60" />
+                    <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-saffron" />
+                  </span>
+                  Restaurant · Café · Hotel operations
+                </div>
+                <h1 className="mt-6 font-display text-[46px] leading-[0.98] tracking-[-0.04em] text-ink sm:text-[62px] lg:text-[72px]">
+                  Every table,
+                  <br />
+                  ticket, and room —
+                  <br />
+                  <em className="font-light italic text-[#8A5B13]">in place.</em>
+                </h1>
+                <p className="mt-6 max-w-[30rem] text-[15px] leading-[1.7] text-ink-soft sm:text-[16px]">
+                  Mise is the quiet operating system behind a busy house. Floor, kitchen, front desk,
+                  billing, and reports — one place, one source of truth.
+                </p>
+                <div className="mt-8 flex flex-wrap items-center gap-3">
+                  <Link
+                    href="/register"
+                    className="inline-flex h-11 items-center gap-2 rounded-lg border border-bottle bg-bottle px-5 text-[14px] font-medium text-paper transition-all hover:bg-cellar hover:gap-3"
+                  >
+                    Start free <ArrowUpRight className="h-4 w-4" />
+                  </Link>
+                  <a
+                    href="#product"
+                    className="inline-flex h-11 items-center gap-2 rounded-lg border border-line-strong bg-card px-5 text-[14px] font-medium text-ink transition-colors hover:border-ink"
+                  >
+                    See the floor
+                  </a>
+                </div>
+                <p className="mt-4 text-[12px] text-muted">
+                  No card required · Set up in an evening · INR, USD, EUR, GBP, AED and more
+                </p>
               </div>
 
-              <h1 className="text-3xl sm:text-5xl font-black tracking-tight text-slate-900 leading-[1.12]">
-                Run your entire restaurant from one customizable command center.
-              </h1>
+              {/* SERVICE BOARD */}
+              <div className="relative mx-auto w-full max-w-[520px] animate-rise lg:mx-0" style={{ animationDelay: '180ms' }}>
+                <div aria-hidden className="absolute -inset-4 -z-10 rounded-[26px] border border-line/70 bg-bone/50" />
+                <div className="relative rounded-2xl border border-line bg-card p-3.5 shadow-lift sm:p-4">
+                  <div className="flex items-center justify-between border-b border-line pb-3">
+                    <div>
+                      <div className="text-[10.5px] text-muted">Dinner service</div>
+                      <div className="mt-0.5 text-[13.5px] font-medium text-ink">Indiranagar · Main floor</div>
+                    </div>
+                    <div className="flex items-center gap-1.5 rounded-full border border-line bg-paper px-2 py-1 font-mono text-[10.5px] text-ink-soft">
+                      <span className="h-1.5 w-1.5 animate-pulse-dot rounded-full bg-saffron" />
+                      19:42
+                    </div>
+                  </div>
 
-              <p className="text-base sm:text-lg text-slate-600 leading-relaxed max-w-2xl">
-                Register your outlet in minutes, build your own menu &amp; modifier pricing, assign custom
-                kitchen stations, onboard waiters and chefs, print table QR codes, and track live sales — all
-                tailored to your restaurant, café, QSR counter, or cloud kitchen.
+                  <div className="mt-3 grid gap-3 sm:grid-cols-[1.02fr_0.98fr]">
+                    <div className="rounded-lg border border-line bg-paper p-3">
+                      <div className="flex items-baseline justify-between">
+                        <span className="text-[11px] font-medium text-ink">Floor</span>
+                        <span className="font-mono text-[10px] text-muted">12 tables</span>
+                      </div>
+                      <div className="mt-2.5 grid grid-cols-3 gap-1.5">
+                        {tables.map((t) => (
+                          <div
+                            key={t.n}
+                            className={`relative flex h-[42px] flex-col justify-between rounded-md border px-1.5 py-1 font-mono text-[10px] ${tableClass[t.s]}`}
+                          >
+                            <span>{t.n.padStart(2, '0')}</span>
+                            <span className="h-0.5 w-4 rounded-full bg-current opacity-50" />
+                            {t.s === 'active' && (
+                              <span className="absolute right-1 top-1 h-1.5 w-1.5 rounded-full bg-saffron" />
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                      <div className="mt-2.5 flex flex-wrap gap-x-3 gap-y-1 text-[9.5px] text-muted">
+                        <span className="inline-flex items-center gap-1"><i className="h-1.5 w-1.5 rounded-full bg-sage" /> Free</span>
+                        <span className="inline-flex items-center gap-1"><i className="h-1.5 w-1.5 rounded-full bg-saffron" /> Seated</span>
+                        <span className="inline-flex items-center gap-1"><i className="h-1.5 w-1.5 rounded-full bg-oxblood" /> Bill</span>
+                      </div>
+                    </div>
+
+                    <div className="space-y-3">
+                      <div className="rounded-lg border border-line bg-bone/50 p-3">
+                        <div className="flex items-center justify-between">
+                          <span className="font-mono text-[10px] text-muted">KOT-BLR-4821</span>
+                          <span className="rounded-full bg-saffron-soft px-1.5 py-0.5 text-[9px] font-medium text-[#6B4710]">
+                            In the pass
+                          </span>
+                        </div>
+                        <div className="mt-2 space-y-1 text-[11px] text-ink">
+                          <div className="flex justify-between gap-2"><span>2 × Truffle khichdi</span><span className="font-mono text-muted">01</span></div>
+                          <div className="flex justify-between gap-2"><span>1 × Burnt garlic prawns</span><span className="font-mono text-muted">02</span></div>
+                          <div className="flex justify-between gap-2"><span>1 × Lime soda</span><span className="font-mono text-muted">03</span></div>
+                        </div>
+                        <div className="mt-2 flex items-center justify-between border-t border-line pt-2 text-[9.5px] text-muted">
+                          <span>Table 07 · 2 guests</span>
+                          <span className="font-mono">19:38</span>
+                        </div>
+                      </div>
+
+                      <div className="rounded-lg border border-line bg-paper p-3">
+                        <div className="space-y-1 font-mono text-[10.5px] text-ink-soft">
+                          <div className="flex justify-between"><span>Subtotal</span><span>₹2,240.00</span></div>
+                          <div className="flex justify-between text-muted"><span>GST 5%</span><span>₹112.00</span></div>
+                          <div className="flex justify-between text-muted"><span>Service 5%</span><span>₹112.00</span></div>
+                        </div>
+                        <div className="mt-2 flex items-center justify-between border-t border-dashed border-line-strong pt-2">
+                          <span className="text-[10px] text-muted">Total</span>
+                          <span className="font-mono text-[13px] font-medium text-ink">₹2,464.00</span>
+                        </div>
+                        <div className="mt-2 flex items-center justify-between">
+                          <span className="-rotate-2 rounded border border-sage/40 bg-sage-bg px-1.5 py-0.5 text-[9px] font-medium text-[#3D5233]">
+                            PAID · UPI
+                          </span>
+                          <span className="font-mono text-[9px] text-muted">INV-BLR-0912</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-2.5 text-[10px] text-muted">
+                    <span className="inline-flex items-center gap-1.5">
+                      <span className="relative flex h-1.5 w-1.5">
+                        <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-saffron opacity-50" />
+                        <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-saffron" />
+                      </span>
+                      3 tickets in the pass
+                    </span>
+                    <span>5 on shift · 0 voids</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* STRIP */}
+        <div className="overflow-hidden border-y border-line bg-bottle py-3 text-paper">
+          <div className="flex w-max animate-marquee items-center gap-8 whitespace-nowrap px-4 [animation-play-state:running] motion-reduce:animate-none">
+            {[...strip, ...strip].map((item, i) => (
+              <span key={`${item}-${i}`} className="inline-flex items-center gap-8 text-[11.5px] tracking-wide text-paper/70">
+                {item}
+                <span className="h-1 w-1 rounded-full bg-saffron/70" />
+              </span>
+            ))}
+          </div>
+        </div>
+
+        {/* THREE RHYTHMS */}
+        <section id="product" className="mx-auto max-w-[1240px] px-5 py-20 sm:px-8 lg:py-28">
+          <div className="grid gap-6 lg:grid-cols-[0.9fr_1.1fr] lg:items-end">
+            <h2 className="font-display text-[38px] leading-[1.02] tracking-[-0.035em] text-ink sm:text-[50px]">
+              One system.
+              <br />
+              <span className="italic text-muted">Three rhythms.</span>
+            </h2>
+            <p className="max-w-xl text-[14.5px] leading-[1.75] text-ink-soft lg:pb-2">
+              The dining room moves fast. The pass moves faster. The front desk moves in days, not minutes.
+              Mise gives each one its own surface, then keeps them on the same ledger.
+            </p>
+          </div>
+
+          <div className="mt-10 grid gap-4 lg:grid-cols-12">
+            <article className="relative overflow-hidden rounded-2xl border border-line bg-card p-5 sm:p-7 lg:col-span-7">
+              <div className="flex items-center gap-2 text-[11.5px] text-muted">
+                <Layers3 className="h-3.5 w-3.5" /> Service
+              </div>
+              <h3 className="mt-3 max-w-md font-display text-[27px] leading-[1.1] tracking-[-0.025em] text-ink sm:text-[32px]">
+                The floor, without the guesswork.
+              </h3>
+              <p className="mt-2.5 max-w-md text-[13.5px] leading-relaxed text-muted">
+                See which tables are seated, which are waiting on the pass, and which need the bill —
+                before a guest has to ask.
+              </p>
+              <div className="mt-6 grid gap-3 sm:grid-cols-[0.95fr_1.05fr]">
+                <div className="rounded-lg border border-line bg-paper p-3">
+                  <div className="mb-2 flex items-center justify-between text-[10.5px] text-muted">
+                    <span>Main floor</span>
+                    <span className="font-mono">gap 14%</span>
+                  </div>
+                  <div className="grid grid-cols-4 gap-1.5">
+                    {tables.slice(0, 12).map((t) => (
+                      <div key={t.n} className={`flex h-9 items-center justify-center rounded border font-mono text-[10px] ${tableClass[t.s]}`}>
+                        {t.n}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+                <div className="rounded-lg border border-line bg-bone/50 p-3">
+                  <div className="flex items-center justify-between text-[10.5px]">
+                    <span className="font-mono text-muted">ORD-BLR-7719</span>
+                    <span className="rounded-full border border-[#E3C68C] bg-saffron-soft px-1.5 py-0.5 text-[9px] text-[#6B4710]">Served</span>
+                  </div>
+                  <div className="mt-2 space-y-1.5 text-[11.5px]">
+                    <div className="flex justify-between"><span>Masala dosa</span><span className="font-mono text-muted">×2</span></div>
+                    <div className="flex justify-between"><span>Filter coffee</span><span className="font-mono text-muted">×2</span></div>
+                    <div className="flex justify-between"><span>Kesari bath</span><span className="font-mono text-muted">×1</span></div>
+                  </div>
+                  <div className="mt-2.5 flex items-center justify-between border-t border-line pt-2 text-[10px] text-muted">
+                    <span>Table 03 · 4 guests</span>
+                    <span className="font-mono text-ink">₹486.00</span>
+                  </div>
+                </div>
+              </div>
+            </article>
+
+            <article className="relative overflow-hidden rounded-2xl border border-bottle bg-bottle p-5 text-paper sm:p-7 lg:col-span-5">
+              <div aria-hidden className="pointer-events-none absolute inset-0 bg-dot-grid opacity-40" />
+              <div className="relative">
+                <div className="flex items-center gap-2 text-[11.5px] text-paper/55">
+                  <ChefHat className="h-3.5 w-3.5" /> Kitchen
+                </div>
+                <h3 className="mt-3 font-display text-[27px] leading-[1.1] tracking-[-0.025em] sm:text-[32px]">
+                  The pass, at a glance.
+                </h3>
+                <p className="mt-2.5 text-[13.5px] leading-relaxed text-paper/65">
+                  Tickets split by station. Timers that age honestly. A single tap from fire to pass.
+                </p>
+                <div className="mt-6 space-y-2">
+                  {[
+                    { t: 'KOT · Grill', n: '04:12', s: 'Cooking', tone: 'bg-saffron' },
+                    { t: 'KOT · Bar', n: '01:38', s: 'New', tone: 'bg-paper/70' },
+                    { t: 'KOT · Bakery', n: '07:55', s: 'In the pass', tone: 'bg-sage' },
+                  ].map((k) => (
+                    <div key={k.t} className="flex items-center gap-3 rounded-lg border border-paper/15 bg-cellar/80 px-3 py-2.5">
+                      <span className={`h-1.5 w-1.5 rounded-full ${k.tone}`} />
+                      <span className="text-[11.5px] text-paper/80">{k.t}</span>
+                      <span className="ml-auto font-mono text-[12px] text-paper">{k.n}</span>
+                      <span className="rounded border border-paper/15 px-1.5 py-0.5 text-[9px] text-paper/55">{k.s}</span>
+                    </div>
+                  ))}
+                </div>
+                <div className="mt-5 flex items-center gap-2 text-[10.5px] text-paper/45">
+                  <Clock3 className="h-3 w-3" /> Timers start at fire, not at print.
+                </div>
+              </div>
+            </article>
+
+            <article id="hospitality" className="rounded-2xl border border-line bg-bone/50 p-5 sm:p-7 lg:col-span-12">
+              <div className="grid gap-6 lg:grid-cols-[0.85fr_1.15fr] lg:items-center">
+                <div>
+                  <div className="flex items-center gap-2 text-[11.5px] text-muted">
+                    <BedDouble className="h-3.5 w-3.5" /> Hospitality
+                  </div>
+                  <h3 className="mt-3 font-display text-[27px] leading-[1.1] tracking-[-0.025em] text-ink sm:text-[32px]">
+                    Rooms, guests, and the quiet turn.
+                  </h3>
+                  <p className="mt-2.5 max-w-md text-[13.5px] leading-relaxed text-muted">
+                    Reservations become arrivals. Check-outs become housekeeping turns. Room service
+                    lands on the folio — not on a napkin.
+                  </p>
+                  <Link
+                    href="/register"
+                    className="mt-5 inline-flex items-center gap-1.5 border-b border-ink pb-1 text-[13px] font-medium text-ink transition-colors hover:border-saffron hover:text-[#8A5B13]"
+                  >
+                    Add hotel operations <ArrowUpRight className="h-3.5 w-3.5" />
+                  </Link>
+                </div>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div className="rounded-lg border border-line bg-card p-3.5">
+                    <div className="text-[10.5px] text-muted">Arrivals today</div>
+                    <div className="mt-2 space-y-2">
+                      {[
+                        ['A. Menon', '204', 'Ready'],
+                        ['S. Iyer', '112', 'Cleaning'],
+                        ['R. Kapoor', '301', 'Ready'],
+                      ].map(([name, room, status]) => (
+                        <div key={name} className="flex items-center gap-2 text-[11.5px]">
+                          <span className="flex h-6 w-6 items-center justify-center rounded-full border border-line bg-bone text-[9px] font-medium text-ink-soft">
+                            {name.split(' ').map((p) => p[0]).join('')}
+                          </span>
+                          <span className="text-ink">{name}</span>
+                          <span className="ml-auto font-mono text-[10px] text-muted">#{room}</span>
+                          <span className={`rounded-full px-1.5 py-0.5 text-[9px] ${status === 'Ready' ? 'bg-sage-bg text-[#3D5233]' : 'bg-amber-bg text-[#7A5310]'}`}>
+                            {status}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                  <div className="rounded-lg border border-line bg-card p-3.5">
+                    <div className="text-[10.5px] text-muted">Folio · Room 204</div>
+                    <div className="mt-2 space-y-1.5 font-mono text-[10.5px] text-ink-soft">
+                      <div className="flex justify-between"><span>Room · 2 nights</span><span>₹9,000.00</span></div>
+                      <div className="flex justify-between"><span>Room service</span><span>₹640.00</span></div>
+                      <div className="flex justify-between"><span>Laundry</span><span>₹180.00</span></div>
+                    </div>
+                    <div className="mt-2 flex justify-between border-t border-dashed border-line-strong pt-2 text-[11px]">
+                      <span className="text-muted">Balance</span>
+                      <span className="font-mono font-medium text-ink">₹9,820.00</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        {/* QUIET DETAILS */}
+        <section className="border-y border-line bg-bone/40">
+          <div className="mx-auto grid max-w-[1240px] gap-12 px-5 py-20 sm:px-8 lg:grid-cols-[0.82fr_1.18fr] lg:gap-16 lg:py-28">
+            <div className="lg:sticky lg:top-24 lg:self-start">
+              <div className="text-[11.5px] text-muted">The quiet details</div>
+              <h2 className="mt-3 font-display text-[38px] leading-[1.02] tracking-[-0.035em] text-ink sm:text-[46px]">
+                Built for the
+                <br />
+                <span className="italic">morning after.</span>
+              </h2>
+              <p className="mt-4 max-w-sm text-[13.5px] leading-[1.75] text-ink-soft">
+                Anyone can draw a dashboard. Mise is opinionated about the parts nobody photographs:
+                rounding, reversals, failed tickets, and the audit trail.
               </p>
 
-              <div className="flex flex-wrap items-center gap-3 pt-1">
+              <div className="relative mt-8 max-w-[300px] -rotate-1 rounded-lg border border-line bg-card p-4 shadow-lift">
+                <div className="text-center">
+                  <div className="font-display text-[18px] text-ink">Mise</div>
+                  <div className="text-[9px] text-muted">Indiranagar · GSTIN 29ABCDE1234F1Z5</div>
+                </div>
+                <div className="my-3 border-t border-dashed border-line-strong" />
+                <div className="space-y-1 font-mono text-[10px] text-ink-soft">
+                  <div className="flex justify-between"><span>2 × Truffle khichdi</span><span>1,120.00</span></div>
+                  <div className="flex justify-between"><span>1 × Prawns</span><span>680.00</span></div>
+                  <div className="flex justify-between"><span>2 × Lime soda</span><span>240.00</span></div>
+                  <div className="flex justify-between"><span>1 × Dessert</span><span>200.00</span></div>
+                </div>
+                <div className="my-2 border-t border-dashed border-line-strong" />
+                <div className="space-y-1 font-mono text-[10px]">
+                  <div className="flex justify-between text-muted"><span>Subtotal</span><span>2,240.00</span></div>
+                  <div className="flex justify-between text-muted"><span>GST 5%</span><span>112.00</span></div>
+                  <div className="flex justify-between text-muted"><span>Service 5%</span><span>112.00</span></div>
+                  <div className="flex justify-between pt-1 text-[12px] font-medium text-ink"><span>Total</span><span>₹2,464.00</span></div>
+                </div>
+                <div className="mt-3 flex items-center justify-between">
+                  <div className="-rotate-3 rounded border border-sage/50 px-2 py-0.5 font-mono text-[9px] tracking-widest text-sage">
+                    SETTLED
+                  </div>
+                  <div className="flex h-6 items-end gap-[2px]" aria-hidden>
+                    {[3, 1, 4, 1, 5, 9, 2, 6, 5, 3, 5].map((h, i) => (
+                      <span key={i} className="w-[1.5px] bg-ink" style={{ height: `${h * 2}px` }} />
+                    ))}
+                  </div>
+                </div>
+                <div className="mt-2 text-center text-[8px] text-muted">Paise-precise · thank you for dining with us</div>
+              </div>
+            </div>
+
+            <div>
+              {detailRows.map((row) => (
+                <div
+                  key={row.n}
+                  className="group grid gap-2 border-t border-line py-5 transition-colors first:border-t-0 hover:bg-card/70 sm:grid-cols-[42px_1fr_auto] sm:gap-5 sm:px-3"
+                >
+                  <span className="font-mono text-[11px] text-muted">{row.n}</span>
+                  <div>
+                    <h3 className="font-display text-[20px] leading-snug text-ink">{row.title}</h3>
+                    <p className="mt-1.5 max-w-xl text-[13px] leading-relaxed text-muted">{row.body}</p>
+                  </div>
+                  <span className="self-start whitespace-nowrap rounded-full border border-line bg-bone px-2.5 py-1 text-[10.5px] text-ink-soft">
+                    {row.tag}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* ROLES */}
+        <section className="mx-auto max-w-[1240px] px-5 py-20 sm:px-8 lg:py-28">
+          <div className="grid gap-6 lg:grid-cols-[1fr_1fr] lg:items-end">
+            <div>
+              <div className="text-[11.5px] text-muted">Built for the whole house</div>
+              <h2 className="mt-3 font-display text-[38px] leading-[1.02] tracking-[-0.035em] text-ink sm:text-[46px]">
+                Everyone gets
+                <br />
+                <span className="italic">their own room.</span>
+              </h2>
+            </div>
+            <p className="max-w-md text-[13.5px] leading-[1.75] text-ink-soft lg:pb-2">
+              Mise is one product with many front doors. Roles come from the same permission model that
+              guards the API, so the screen and the server always agree.
+            </p>
+          </div>
+
+          <div className="mt-9 overflow-hidden rounded-xl border border-line bg-card">
+            <div className="hidden grid-cols-[0.8fr_1.4fr_0.7fr] gap-4 border-b border-line px-5 py-2.5 text-[10.5px] text-muted sm:grid">
+              <span>Role</span>
+              <span>What they see</span>
+              <span className="text-right">Signature move</span>
+            </div>
+            {roles.map((r) => (
+              <div
+                key={r.role}
+                className="grid gap-1 border-b border-line px-5 py-4 transition-colors last:border-0 hover:bg-bone/40 sm:grid-cols-[0.8fr_1.4fr_0.7fr] sm:items-center sm:gap-4"
+              >
+                <span className="inline-flex items-center gap-2 text-[13.5px] font-medium text-ink">
+                  <span className="flex h-6 w-6 items-center justify-center rounded-full border border-line bg-bone text-muted">
+                    <Users className="h-3 w-3" />
+                  </span>
+                  {r.role}
+                </span>
+                <span className="text-[12.5px] text-muted">{r.sees}</span>
+                <span className="text-[11.5px] text-ink-soft sm:text-right">{r.move}</span>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* PRESETS */}
+        <section id="presets" className="border-t border-line bg-bone/40">
+          <div className="mx-auto max-w-[1240px] px-5 py-20 sm:px-8 lg:py-28">
+            <div className="grid gap-6 lg:grid-cols-[0.9fr_1.1fr] lg:items-end">
+              <div>
+                <div className="text-[11.5px] text-muted">Start where you are</div>
+                <h2 className="mt-3 font-display text-[38px] leading-[1.02] tracking-[-0.035em] text-ink sm:text-[46px]">
+                  Five ways to
+                  <br />
+                  <span className="italic">set the table.</span>
+                </h2>
+              </div>
+              <p className="max-w-md text-[13.5px] leading-[1.75] text-ink-soft lg:pb-2">
+                Choose a preset at signup. Mise creates the right modules, features, and kitchen
+                stations — then you can change any of it later.
+              </p>
+            </div>
+            <div className="mt-9">
+              <VenuePresets />
+            </div>
+          </div>
+        </section>
+
+        {/* CTA */}
+        <section className="mx-auto max-w-[1240px] px-5 py-16 sm:px-8 lg:py-24">
+          <div className="rail-texture relative overflow-hidden rounded-2xl px-6 py-14 text-paper sm:px-12 sm:py-20">
+            <div aria-hidden className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full border border-paper/10" />
+            <div aria-hidden className="pointer-events-none absolute -bottom-32 -left-16 h-80 w-80 rounded-full border border-paper/10" />
+            <div className="relative max-w-2xl">
+              <div className="inline-flex items-center gap-2 rounded-full border border-paper/20 px-3 py-1 text-[11px] text-paper/70">
+                <Sparkles className="h-3 w-3 text-saffron" /> A calmer service starts here
+              </div>
+              <h2 className="mt-5 font-display text-[40px] leading-[1.02] tracking-[-0.035em] sm:text-[54px]">
+                Set the table.
+                <br />
+                <span className="italic text-[#E9C98B]">Mise handles the rest.</span>
+              </h2>
+              <p className="mt-4 max-w-lg text-[14px] leading-[1.75] text-paper/70">
+                Bring your floor, your menu, and your people. We will keep the tickets moving and the
+                numbers honest.
+              </p>
+              <div className="mt-7 flex flex-wrap gap-3">
                 <Link
                   href="/register"
-                  className="px-5 py-3 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-bold shadow-sm inline-flex items-center gap-2 transition-colors"
+                  className="inline-flex h-11 items-center gap-2 rounded-lg bg-paper px-5 text-[14px] font-medium text-bottle transition-colors hover:bg-bone"
                 >
-                  <Store className="w-4 h-4" />
-                  <span>Create Your Restaurant Workspace</span>
-                  <ArrowRight className="w-4 h-4" />
+                  Start free <ArrowRight className="h-4 w-4" />
                 </Link>
                 <Link
                   href="/login"
-                  className="px-5 py-3 rounded-xl bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 text-sm font-bold inline-flex items-center gap-2 transition-colors"
+                  className="inline-flex h-11 items-center gap-2 rounded-lg border border-paper/30 px-5 text-[14px] font-medium text-paper transition-colors hover:bg-paper/10"
                 >
-                  <span>Staff &amp; Owner Sign In</span>
-                </Link>
-                <Link
-                  href="/qr"
-                  className="px-4 py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-sm font-bold inline-flex items-center gap-2 transition-colors"
-                >
-                  <QrCode className="w-4 h-4 text-brand-600" />
-                  <span>QR Launch Hub</span>
+                  Sign in
                 </Link>
               </div>
-
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-4 border-t border-slate-100 text-xs">
-                {[
-                  { label: 'Multi-Branch', value: 'Isolated Tenants' },
-                  { label: 'Currencies', value: '8 Supported' },
-                  { label: 'Kitchen Display', value: 'Custom Stations' },
-                  { label: 'Money Math', value: 'Exact Integer Units' },
-                ].map((stat) => (
-                  <div key={stat.label} className="bg-slate-50 rounded-xl p-3 border border-slate-200/70">
-                    <div className="font-extrabold text-slate-900">{stat.value}</div>
-                    <div className="text-slate-500 mt-0.5">{stat.label}</div>
-                  </div>
+              <div className="mt-7 flex flex-wrap gap-x-5 gap-y-2 text-[11px] text-paper/50">
+                <span className="inline-flex items-center gap-1.5"><Check className="h-3 w-3" /> No card required</span>
+                <span className="inline-flex items-center gap-1.5"><QrCode className="h-3 w-3" /> QR cards included</span>
+                <span className="inline-flex items-center gap-1.5"><ShieldCheck className="h-3 w-3" /> Tenant-isolated data</span>
+              </div>
+            </div>
+            <div aria-hidden className="absolute bottom-10 right-10 hidden w-52 rotate-2 rounded-lg border border-paper/15 bg-cellar/80 p-4 lg:block">
+              <div className="text-[9px] text-paper/40">Tonight’s close</div>
+              <div className="mt-2 font-display text-[25px] text-paper mono">₹1,84,260</div>
+              <div className="mt-1 text-[10px] text-sage">+12.4% vs last Friday</div>
+              <div className="mt-3 flex h-10 items-end gap-1">
+                {[30, 52, 41, 68, 55, 82, 74, 96, 61, 88, 72, 100].map((h, i) => (
+                  <span key={i} className="flex-1 rounded-t-[1px] bg-saffron/60" style={{ height: `${h}%` }} />
                 ))}
               </div>
             </div>
-
-            {/* Right Visual Connected Flow Card */}
-            <div className="lg:col-span-5">
-              <div className="bg-slate-900 text-white rounded-2xl p-6 shadow-xl border border-slate-800 space-y-4">
-                <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-                  <div>
-                    <span className="text-[10px] font-bold uppercase tracking-widest text-indigo-300">
-                      Connected Live Flow
-                    </span>
-                    <h2 className="text-base font-extrabold">Table to Kitchen to Settlement</h2>
-                  </div>
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 text-[11px] font-bold border border-emerald-500/30">
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-                    Real-Time Sync
-                  </span>
-                </div>
-
-                <div className="space-y-3">
-                  {[
-                    {
-                      icon: QrCode,
-                      color: 'bg-amber-500 text-slate-950',
-                      title: '1. Guest Scans Table QR',
-                      desc: 'Opens your branded menu, picks add-ons, calls staff, or places a live order.',
-                    },
-                    {
-                      icon: Smartphone,
-                      color: 'bg-sky-500 text-slate-950',
-                      title: '2. Waiter Mobile & Floor Grid',
-                      desc: 'Waiters seat guests, take orders at the table, punch shifts, and get ready alerts.',
-                    },
-                    {
-                      icon: ChefHat,
-                      color: 'bg-emerald-500 text-slate-950',
-                      title: '3. Custom Station KDS',
-                      desc: 'Tickets route automatically to your kitchen, bar, grill, or bakery display.',
-                    },
-                    {
-                      icon: CreditCard,
-                      color: 'bg-indigo-500 text-white',
-                      title: '4. Checkout & Sales Analytics',
-                      desc: 'Split Cash/Card/UPI invoices settle tables free and update revenue reports.',
-                    },
-                  ].map((item) => {
-                    const Icon = item.icon;
-                    return (
-                      <div
-                        key={item.title}
-                        className="flex items-start gap-3 p-3 rounded-xl bg-slate-800/80 border border-slate-700/80"
-                      >
-                        <div className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ${item.color}`}>
-                          <Icon className="w-4 h-4" />
-                        </div>
-                        <div>
-                          <div className="text-xs font-extrabold text-white">{item.title}</div>
-                          <p className="text-[11px] text-slate-300 mt-0.5 leading-relaxed">{item.desc}</p>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            </div>
           </div>
-        </div>
-      </section>
+        </section>
+      </main>
 
-      {/* Core Capabilities Section */}
-      <section id="workflows" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 space-y-10">
-        <div className="max-w-2xl space-y-2">
-          <span className="text-xs font-extrabold uppercase tracking-wider text-brand-600">
-            Complete Restaurant Suite
-          </span>
-          <h2 className="text-2xl sm:text-3xl font-black text-slate-900">
-            Everything a restaurant owner needs — customizable per business
-          </h2>
-          <p className="text-sm text-slate-600">
-            Every business workspace stays completely isolated. Change your menu, staff permissions, currency,
-            and active modules anytime without touching code.
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {WORKFLOW_CARDS.map((card) => {
-            const Icon = card.icon;
-            return (
-              <div
-                key={card.title}
-                className="bg-white rounded-2xl border border-slate-200 p-6 shadow-2xs flex flex-col justify-between space-y-4"
-              >
-                <div className="space-y-3">
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="w-10 h-10 rounded-xl bg-brand-50 text-brand-600 flex items-center justify-center">
-                      <Icon className="w-5 h-5" />
-                    </div>
-                    <code className="text-[10px] font-mono font-semibold text-slate-500 bg-slate-100 px-2 py-0.5 rounded">
-                      {card.badge}
-                    </code>
-                  </div>
-                  <h3 className="text-base font-extrabold text-slate-900">{card.title}</h3>
-                  <p className="text-xs text-slate-600 leading-relaxed">{card.description}</p>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      </section>
-
-      {/* Venue Usage Presets Section */}
-      <section id="presets" className="bg-white border-y border-slate-200 py-16">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-            <div className="max-w-2xl space-y-2">
-              <span className="text-xs font-extrabold uppercase tracking-wider text-brand-600">
-                Built For Your Format
-              </span>
-              <h2 className="text-2xl sm:text-3xl font-black text-slate-900">
-                Pick your venue preset, then toggle any feature on or off
-              </h2>
-              <p className="text-sm text-slate-600">
-                Only see the screens your staff actually uses. Hide dining tables for a Cloud Kitchen, or add
-                QSR Fast POS and Coffee Stations for a busy café.
+      <footer className="border-t border-line">
+        <div className="mx-auto max-w-[1240px] px-5 py-12 sm:px-8">
+          <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1fr]">
+            <div>
+              <Logo size={26} />
+              <p className="mt-3 max-w-[220px] text-[12.5px] leading-relaxed text-muted">
+                From <em className="font-display italic">mise en place</em> — everything in its place.
+                An operating system for hospitality.
               </p>
-            </div>
-            <Link
-              href="/register"
-              className="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold inline-flex items-center gap-1.5 shrink-0"
-            >
-              <span>Choose Your Preset</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </Link>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-            {presetList.map((preset) => (
-              <div
-                key={preset.key}
-                className="rounded-2xl border border-slate-200 bg-slate-50/70 p-5 space-y-4 flex flex-col justify-between"
-              >
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between gap-2">
-                    <h3 className="text-sm font-extrabold text-slate-900">{preset.label}</h3>
-                    <span className="text-[10px] font-mono uppercase px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-600">
-                      {preset.key}
-                    </span>
-                  </div>
-                  <p className="text-xs text-slate-600 leading-relaxed">{preset.description}</p>
-                </div>
-
-                <div className="space-y-2.5 pt-3 border-t border-slate-200/80">
-                  <div className="flex flex-wrap gap-1.5 text-[11px]">
-                    {preset.features.dineIn && (
-                      <span className="px-2 py-0.5 rounded-md bg-white border border-slate-200 font-semibold text-slate-700 inline-flex items-center gap-1">
-                        <SquareSlash className="w-3 h-3 text-brand-600" /> Tables
-                      </span>
-                    )}
-                    {preset.features.qsr && (
-                      <span className="px-2 py-0.5 rounded-md bg-white border border-slate-200 font-semibold text-slate-700 inline-flex items-center gap-1">
-                        <Zap className="w-3 h-3 text-amber-600" /> QSR POS
-                      </span>
-                    )}
-                    {preset.features.qrOrdering && (
-                      <span className="px-2 py-0.5 rounded-md bg-white border border-slate-200 font-semibold text-slate-700 inline-flex items-center gap-1">
-                        <QrCode className="w-3 h-3 text-emerald-600" /> QR Menu
-                      </span>
-                    )}
-                    {preset.features.kitchenDisplay && (
-                      <span className="px-2 py-0.5 rounded-md bg-white border border-slate-200 font-semibold text-slate-700 inline-flex items-center gap-1">
-                        <ChefHat className="w-3 h-3 text-indigo-600" /> KDS
-                      </span>
-                    )}
-                    {preset.modules.hotel && (
-                      <span className="px-2 py-0.5 rounded-md bg-white border border-slate-200 font-semibold text-slate-700 inline-flex items-center gap-1">
-                        <Building2 className="w-3 h-3 text-purple-600" /> Hotel PMS
-                      </span>
-                    )}
-                  </div>
-                  <div className="text-[11px] text-slate-500">
-                    <strong className="text-slate-700">Default Stations:</strong>{' '}
-                    {preset.kitchenStations.map((s) => s.label).join(', ')}
-                  </div>
-                </div>
+              <div className="mt-4 flex items-center gap-2 text-[10.5px] text-muted">
+                <span className="h-1.5 w-1.5 rounded-full bg-sage" /> All systems calm
               </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* How It Works Section */}
-      <section id="how-it-works" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 space-y-10">
-        <div className="max-w-2xl space-y-2">
-          <span className="text-xs font-extrabold uppercase tracking-wider text-brand-600">
-            Owner Onboarding Guide
-          </span>
-          <h2 className="text-2xl sm:text-3xl font-black text-slate-900">
-            From zero to live service in four steps
-          </h2>
-          <p className="text-sm text-slate-600">
-            No developer needed. Configure everything right inside your browser dashboard.
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-          {ONBOARDING_STEPS.map((item) => (
-            <div
-              key={item.step}
-              className="bg-white rounded-2xl border border-slate-200 p-5 flex flex-col justify-between space-y-5 shadow-2xs"
-            >
-              <div className="space-y-2.5">
-                <span className="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-brand-600 text-white text-xs font-black">
-                  {item.step}
-                </span>
-                <h3 className="text-sm font-extrabold text-slate-900">{item.title}</h3>
-                <p className="text-xs text-slate-600 leading-relaxed">{item.description}</p>
-              </div>
-              <Link
-                href={item.cta.href}
-                className="text-xs font-bold text-brand-600 hover:text-brand-700 inline-flex items-center gap-1"
-              >
-                <span>{item.cta.label}</span>
-                <ArrowRight className="w-3.5 h-3.5" />
-              </Link>
             </div>
-          ))}
-        </div>
-      </section>
-
-      {/* Role-Based Experience Matrix */}
-      <section id="roles" className="bg-white border-y border-slate-200 py-16">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
-          <div className="max-w-2xl space-y-2">
-            <span className="text-xs font-extrabold uppercase tracking-wider text-brand-600">
-              Built For Every Team Member
+            <FooterCol title="Product" links={[['Floor plan', '/tables'], ['Counter POS', '/qsr'], ['Kitchen display', '/kitchen'], ['QR menu', '/qr']]} />
+            <FooterCol title="Hospitality" links={[['Reservations', '/reservations'], ['Rooms', '/rooms'], ['Guests', '/guests'], ['Reports', '/reports']]} />
+            <FooterCol title="Get started" links={[['Create an account', '/register'], ['Sign in', '/login'], ['Forgot password', '/forgot-password'], ['Staff invite', '/accept-invite']]} />
+          </div>
+          <div className="mt-10 flex flex-col gap-3 border-t border-line pt-5 text-[11px] text-muted sm:flex-row sm:items-center sm:justify-between">
+            <span>© 2026 Mise. Built for the floor.</span>
+            <span className="inline-flex items-center gap-4">
+              <span className="inline-flex items-center gap-1.5"><ReceiptText className="h-3 w-3" /> Paise-precise billing</span>
+              <span className="inline-flex items-center gap-1.5"><Printer className="h-3 w-3" /> Print-ready</span>
             </span>
-            <h2 className="text-2xl sm:text-3xl font-black text-slate-900">
-              Focused workspaces &amp; permissions for each role
-            </h2>
-            <p className="text-sm text-slate-600">
-              Waiters only manage floor tables and orders; Chefs see live preparation tickets; Cashiers handle
-              settlements; Owners retain full multi-branch visibility and financial governance.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {ROLE_EXPERIENCE.map((row) => (
-              <div
-                key={row.role}
-                className="p-5 rounded-2xl border border-slate-200 bg-slate-50/50 space-y-2"
-              >
-                <div className="flex items-center justify-between">
-                  <h3 className="text-sm font-extrabold text-slate-900">{row.role}</h3>
-                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                </div>
-                <p className="text-xs text-slate-700 font-medium">{row.access}</p>
-                <p className="text-[11px] text-slate-500">{row.highlight}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* Financial Accuracy & Security Trust Section */}
-      <section id="security" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
-        <div className="bg-slate-900 text-white rounded-3xl p-8 sm:p-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-          <div className="lg:col-span-5 space-y-3">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-300 text-xs font-bold border border-emerald-500/30">
-              <ShieldCheck className="w-4 h-4" />
-              <span>Engineered For Operational Trust</span>
-            </div>
-            <h2 className="text-2xl sm:text-3xl font-black leading-tight">
-              No tampered prices. No duplicate charges. Clean tenant boundaries.
-            </h2>
-            <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-              Every financial calculation, tax rule, permission check, and tenant boundary runs on the server
-              before data reaches your kitchen or ledger.
-            </p>
-          </div>
-
-          <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-4">
-            {[
-              {
-                icon: Lock,
-                title: 'Server-Verified Menu & Modifiers',
-                desc: 'Customer and waiter apps cannot alter dish or add-on prices — totals and taxes always recompute server-side.',
-              },
-              {
-                icon: UtensilsCrossed,
-                title: 'Idempotent Orders & Payments',
-                desc: 'Unstable Wi-Fi taps won’t create double kitchen tickets, over-payments, or cumulative refund overflows.',
-              },
-              {
-                icon: Building2,
-                title: 'Strict Restaurant Isolation',
-                desc: 'Menus, tables, branches, staff rosters, Socket.IO rooms, and invoices are scoped to your business ID.',
-              },
-              {
-                icon: BarChart3,
-                title: 'Auditable Financial Ledger',
-                desc: 'Settled invoices remain append-only with traceable audit records for refunds, role edits, and tax changes.',
-              },
-            ].map((item) => {
-              const Icon = item.icon;
-              return (
-                <div
-                  key={item.title}
-                  className="p-4 rounded-2xl bg-slate-800/80 border border-slate-700/80 space-y-2"
-                >
-                  <Icon className="w-5 h-5 text-indigo-400" />
-                  <h3 className="text-sm font-bold text-white">{item.title}</h3>
-                  <p className="text-xs text-slate-300 leading-relaxed">{item.desc}</p>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      </section>
-
-      {/* FAQ Section */}
-      <section id="faq" className="bg-white border-t border-slate-200 py-16">
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
-          <div className="text-center space-y-2">
-            <span className="text-xs font-extrabold uppercase tracking-wider text-brand-600">
-              Common Questions
-            </span>
-            <h2 className="text-2xl sm:text-3xl font-black text-slate-900">
-              Answers for restaurant owners
-            </h2>
-          </div>
-
-          <div className="space-y-4">
-            {FAQS.map((faq) => (
-              <div
-                key={faq.q}
-                className="rounded-2xl border border-slate-200 bg-slate-50/60 p-5 space-y-1.5"
-              >
-                <h3 className="text-sm font-extrabold text-slate-900">{faq.q}</h3>
-                <p className="text-xs text-slate-600 leading-relaxed">{faq.a}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* Final CTA Footer */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
-        <div className="rounded-3xl bg-gradient-to-r from-brand-600 to-indigo-700 text-white p-8 sm:p-12 flex flex-col md:flex-row items-center justify-between gap-6 shadow-lg">
-          <div className="space-y-2 max-w-xl">
-            <h2 className="text-2xl sm:text-3xl font-black">
-              Ready to set up your restaurant on RMS?
-            </h2>
-            <p className="text-xs sm:text-sm text-indigo-100">
-              Launch your isolated workspace right now, customize your stations &amp; menu, invite your staff,
-              and print your table QR codes in minutes.
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-3 shrink-0">
-            <Link
-              href="/register"
-              className="px-5 py-3 rounded-xl bg-white text-brand-700 hover:bg-indigo-50 text-sm font-extrabold inline-flex items-center gap-2 transition-colors"
-            >
-              <span>Create Restaurant Account</span>
-              <ArrowRight className="w-4 h-4" />
-            </Link>
-            <Link
-              href="/login"
-              className="px-5 py-3 rounded-xl bg-brand-800/70 hover:bg-brand-800 text-white border border-indigo-400/40 text-sm font-bold transition-colors"
-            >
-              Sign In
-            </Link>
-          </div>
-        </div>
-      </section>
-
-      <footer className="border-t border-slate-200 bg-white py-8 text-xs text-slate-500">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4">
-          <div className="font-semibold text-slate-700">
-            RMS Hospitality Platform — Multi-Tenant Restaurant, Café, QSR &amp; Hotel Operations
-          </div>
-          <div className="flex items-center gap-5">
-            <Link href="/register" className="hover:text-slate-900">
-              Register
-            </Link>
-            <Link href="/login" className="hover:text-slate-900">
-              Sign In
-            </Link>
-            <Link href="/qr" className="hover:text-slate-900">
-              QR Hub
-            </Link>
-            <Link href="/kitchen" className="hover:text-slate-900">
-              KDS
-            </Link>
           </div>
         </div>
       </footer>
+    </div>
+  );
+}
+
+function FooterCol({ title, links }: { title: string; links: Array<[string, string]> }) {
+  return (
+    <div>
+      <div className="text-[11px] font-medium text-ink">{title}</div>
+      <ul className="mt-3 space-y-2">
+        {links.map(([label, href]) => (
+          <li key={href}>
+            <Link href={href} className="text-[12px] text-muted transition-colors hover:text-ink">
+              {label}
+            </Link>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }
