@@ -2,112 +2,140 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import { Input } from '@/components/ui/Input';
+import { Eye, EyeOff, LogIn, ShieldCheck } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
-import { Mail, Lock, AlertCircle } from 'lucide-react';
+import { Field, Input } from '@/components/ui/Input';
+import { Notice } from '@/components/ui/Panel';
+import { api, errorMessage } from '@/lib/api';
+
+const demos = [
+  { role: 'Owner', email: 'owner@rms.com' },
+  { role: 'Manager', email: 'manager@rms.com' },
+  { role: 'Chef', email: 'chef@rms.com' },
+];
 
 export default function LoginPage() {
-  const router = useRouter();
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [isLoading, setIsLoading] = useState(false);
+  const [email, setEmail] = useState('owner@rms.com');
+  const [password, setPassword] = useState('Password123');
+  const [show, setShow] = useState(false);
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setIsLoading(true);
+  const submit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setLoading(true);
     setError(null);
-
     try {
-      const res = await fetch('/api/v1/auth/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password }),
-        credentials: 'include',
-      });
-
-      const data = await res.json();
-
-      if (!res.ok) {
-        throw new Error(data.error?.message || 'Invalid email or password');
-      }
-
-      const nextParam =
-        typeof window !== 'undefined'
-          ? new URLSearchParams(window.location.search).get('next')
-          : null;
-      const safeTarget =
-        nextParam && nextParam.startsWith('/') && !nextParam.startsWith('//')
-          ? nextParam
-          : '/dashboard';
-      router.push(safeTarget);
-    } catch (err: any) {
-      setError(err.message || 'Login failed');
-    } finally {
-      setIsLoading(false);
+      await api.post('/auth/login', { email: email.trim(), password });
+      window.location.assign('/dashboard');
+    } catch (err) {
+      setError(errorMessage(err));
+      setLoading(false);
     }
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-5">
-      <div>
-        <h2 className="text-lg font-bold text-slate-900">Sign in to your account</h2>
-        <p className="text-xs text-slate-500 mt-0.5">Enter your staff email and password</p>
+    <div>
+      <div className="flex h-10 w-10 items-center justify-center rounded-full border border-line bg-card text-ink">
+        <LogIn className="h-4 w-4" strokeWidth={1.75} />
       </div>
+      <h1 className="mt-5 font-display text-[34px] leading-[1.05] tracking-[-0.03em] text-ink">
+        Welcome back.
+      </h1>
+      <p className="mt-2 text-[13.5px] leading-relaxed text-muted">
+        Sign in to open the house. Your branch and permissions follow you in.
+      </p>
 
-      {error && (
-        <div className="p-3 bg-red-50 border border-red-200 rounded-lg flex items-center gap-2 text-xs text-red-700">
-          <AlertCircle className="w-4 h-4 shrink-0" />
-          <span>{error}</span>
+      <form onSubmit={submit} className="mt-7 space-y-4">
+        {error && <Notice tone="danger">{error}</Notice>}
+
+        <Field label="Email" htmlFor="email">
+          <Input
+            id="email"
+            type="email"
+            autoComplete="email"
+            placeholder="you@yourrestaurant.com"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            required
+          />
+        </Field>
+
+        <Field
+          label="Password"
+          htmlFor="password"
+          hint={
+            <span className="flex items-center justify-between">
+              <span>At least 8 characters</span>
+              <Link href="/forgot-password" className="text-ink-soft underline decoration-line-strong underline-offset-4 hover:text-ink">
+                Forgot?
+              </Link>
+            </span>
+          }
+        >
+          <div className="relative">
+            <Input
+              id="password"
+              type={show ? 'text' : 'password'}
+              autoComplete="current-password"
+              placeholder="••••••••"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              className="pr-11"
+              required
+            />
+            <button
+              type="button"
+              onClick={() => setShow((v) => !v)}
+              className="absolute right-1.5 top-1.5 flex h-7 w-8 items-center justify-center rounded text-muted transition-colors hover:bg-bone hover:text-ink"
+              aria-label={show ? 'Hide password' : 'Show password'}
+            >
+              {show ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+            </button>
+          </div>
+        </Field>
+
+        <Button type="submit" size="lg" className="w-full" loading={loading}>
+          Open the house
+        </Button>
+      </form>
+
+      <div className="mt-7 rounded-xl border border-line bg-bone/40 p-3.5">
+        <div className="flex items-center gap-1.5 text-[11.5px] font-medium text-ink-soft">
+          <ShieldCheck className="h-3.5 w-3.5" /> Demo house · one password
         </div>
-      )}
+        <p className="mt-1 text-[11.5px] text-muted">
+          Seeded accounts use <span className="mono text-ink-soft">Password123</span>. Pick a seat:
+        </p>
+        <div className="mt-2.5 flex flex-wrap gap-1.5">
+          {demos.map((demo) => (
+            <button
+              key={demo.email}
+              type="button"
+              onClick={() => {
+                setEmail(demo.email);
+                setPassword('Password123');
+                setError(null);
+              }}
+              className={
+                'rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors ' +
+                (email === demo.email
+                  ? 'border-bottle bg-bottle text-paper'
+                  : 'border-line bg-card text-ink-soft hover:border-line-strong')
+              }
+            >
+              {demo.role}
+            </button>
+          ))}
+        </div>
+      </div>
 
-      <Input
-        label="Email Address"
-        type="email"
-        placeholder="staff@restaurant.com"
-        value={email}
-        onChange={(e) => setEmail(e.target.value)}
-        leftIcon={<Mail className="w-4 h-4" />}
-        required
-      />
-
-      <Input
-        label="Password"
-        type="password"
-        placeholder="••••••••"
-        value={password}
-        onChange={(e) => setPassword(e.target.value)}
-        leftIcon={<Lock className="w-4 h-4" />}
-        required
-      />
-
-      <div className="flex items-center justify-between text-xs">
-        <label className="flex items-center gap-2 cursor-pointer text-slate-600">
-          <input type="checkbox" className="rounded border-slate-300 text-brand-600 focus:ring-brand-500" />
-          <span>Remember me</span>
-        </label>
-        <Link href="/forgot-password" className="font-semibold text-brand-600 hover:text-brand-700">
-          Forgot password?
+      <p className="mt-7 text-center text-[12.5px] text-muted">
+        New to Mise?{' '}
+        <Link href="/register" className="font-medium text-ink underline decoration-line-strong underline-offset-4 hover:decoration-ink">
+          Set a new table
         </Link>
-      </div>
-
-      <Button type="submit" variant="primary" className="w-full" isLoading={isLoading}>
-        Sign In
-      </Button>
-
-      <div className="pt-3 border-t border-slate-100 text-center space-y-2">
-        <p className="text-xs text-slate-600">
-          Setting up a new restaurant, café, or cloud kitchen?{' '}
-          <Link href="/register" className="font-bold text-brand-600 hover:text-brand-700">
-            Create Your Restaurant Account
-          </Link>
-        </p>
-        <p className="text-[11px] text-slate-400">
-          Seeded Demo Owner: <code className="bg-slate-100 px-1 py-0.5 rounded text-slate-700">owner@rms.dev</code>
-        </p>
-      </div>
-    </form>
+      </p>
+    </div>
   );
 }

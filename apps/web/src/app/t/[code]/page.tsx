@@ -1,13 +1,24 @@
-'use client';
+import React from 'react';
+import type { Metadata } from 'next';
+import { GuestMenuView } from '@/components/customer/GuestMenuView';
 
-import React, { use } from 'react';
-import { CustomerDiningView } from '@/components/customer/CustomerDiningView';
+export const dynamic = 'force-dynamic';
 
-export default function TableQrRedirectPage({
+export const metadata: Metadata = {
+  title: 'Table menu',
+  description: 'Browse the menu, order from your table, and call your server.',
+};
+
+export default async function TableMenuPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ code: string }>;
+  searchParams: Promise<{ branchId?: string | string[] }>;
 }) {
-  const { code } = use(params);
-  return <CustomerDiningView initialTableCode={code} />;
+  const { code } = await params;
+  const query = await searchParams;
+  const branchId = typeof query.branchId === 'string' ? query.branchId : undefined;
+
+  return <GuestMenuView code={code} branchId={branchId} />;
 }

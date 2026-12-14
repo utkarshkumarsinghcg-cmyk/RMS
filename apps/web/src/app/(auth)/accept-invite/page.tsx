@@ -1,111 +1,135 @@
 'use client';
 
-import React, { useState, Suspense } from 'react';
-import { useRouter, useSearchParams } from 'next/navigation';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Input } from '@/components/ui/Input';
+import { ArrowRight, UserPlus } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
-import { Lock, User, Phone, CheckCircle, AlertCircle } from 'lucide-react';
+import { Field, Input } from '@/components/ui/Input';
+import { Notice } from '@/components/ui/Panel';
+import { api, errorMessage } from '@/lib/api';
 
-function AcceptInviteForm() {
-  const router = useRouter();
-  const searchParams = useSearchParams();
-  const token = searchParams.get('token') || '';
-
+export default function AcceptInvitePage() {
+  const [token, setToken] = useState('');
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
-  const [isLoading, setIsLoading] = useState(false);
+  const [confirm, setConfirm] = useState('');
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [isSuccess, setIsSuccess] = useState(false);
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!token) {
-      setError('Invite token is missing from the URL.');
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const params = new URLSearchParams(window.location.search);
+    const fromUrl = params.get('token');
+    if (fromUrl) setToken(fromUrl);
+  }, []);
+
+  const submit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (password !== confirm) {
+      setError('The two passwords do not match.');
       return;
     }
-    if (password !== confirmPassword) {
-      setError('Passwords do not match');
-      return;
-    }
-
-    setIsLoading(true);
+    setLoading(true);
     setError(null);
     try {
-      const res = await fetch('/api/v1/auth/accept-invite', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify({
-          token,
-          password,
-          ...(name.trim() ? { name: name.trim() } : {}),
-          ...(phone.trim() ? { phone: phone.trim() } : {}),
-        }),
+      await api.post('/auth/accept-invite', {
+        token: token.trim(),
+        password,
+        name: name.trim() || undefined,
+        phone: phone.trim() || undefined,
       });
-      const json = await res.json();
-      if (!res.ok) {
-        throw new Error(json?.error?.message || 'Unable to accept invitation');
-      }
-      setIsSuccess(true);
-      setTimeout(() => router.push('/dashboard'), 900);
-    } catch (err: any) {
-      setError(err?.message || 'Invite activation failed');
-    } finally {
-      setIsLoading(false);
+      window.location.assign('/dashboard');
+    } catch (err) {
+      setError(errorMessage(err));
+      setLoading(false);
     }
   };
 
-  if (isSuccess) {
-    return (
-      <div className="text-center space-y-4 py-2">
-        <div className="w-12 h-12 bg-green-50 text-green-600 rounded-full flex items-center justify-center mx-auto">
-          <CheckCircle className="w-6 h-6" />
-        </div>
-        <h2 className="text-base font-bold text-slate-900">Account Activated</h2>
-        <p className="text-xs text-slate-500">Redirecting you to your branch workspace...</p>
-      </div>
-    );
-  }
-
   return (
-    <form onSubmit={handleSubmit} className="space-y-4">
-      <div>
-        <h2 className="text-lg font-bold text-slate-900">Activate Staff Account</h2>
-        <p className="text-xs text-slate-500 mt-0.5">Set a strong password to accept your branch invitation.</p>
+    <div>
+      <div className="flex h-10 w-10 items-center justify-center rounded-full border border-line bg-card text-ink">
+        <UserPlus className="h-4 w-4" strokeWidth={1.75} />
       </div>
+      <h1 className="mt-5 font-display text-[32px] leading-[1.05] tracking-[-0.03em] text-ink">
+        You have a seat.
+      </h1>
+      <p className="mt-2 text-[13.5px] leading-relaxed text-muted">
+        Your manager saved you a place on the team. Accept the invite to set your password and step
+        onto the floor.
+      </p>
 
-      {error && (
-        <div role="alert" className="p-3 bg-red-50 border border-red-200 rounded-lg flex items-center gap-2 text-xs text-red-700">
-          <AlertCircle className="w-4 h-4 shrink-0" />
-          <span>{error}</span>
+      <form onSubmit={submit} className="mt-7 space-y-4">
+        {error && <Notice tone="danger">{error}</Notice>}
+        <Field label="Invite token" htmlFor="invite-token" hint="Usually filled from your invite link" required>
+          <Input
+            id="invite-token"
+            value={token}
+            onChange={(e) => setToken(e.target.value)}
+            placeholder="Paste your invite token"
+            autoComplete="off"
+            required
+          />
+        </Field>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Field label="Your name" htmlFor="invite-name">
+            <Input
+              id="invite-name"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="Sara Connor"
+              autoComplete="name"
+              minLength={2}
+            />
+          </Field>
+          <Field label="Phone" htmlFor="invite-phone" hint="Optional">
+            <Input
+              id="invite-phone"
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+              placeholder="+91 98765 43210"
+              autoComplete="tel"
+            />
+          </Field>
         </div>
-      )}
+        <Field label="Password" htmlFor="invite-password" hint="At least 8 characters" required>
+          <Input
+            id="invite-password"
+            type="password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            placeholder="Choose a password"
+            autoComplete="new-password"
+            minLength={8}
+            required
+          />
+        </Field>
+        <Field label="Repeat password" htmlFor="invite-confirm" required>
+          <Input
+            id="invite-confirm"
+            type="password"
+            value={confirm}
+            onChange={(e) => setConfirm(e.target.value)}
+            placeholder="Repeat the password"
+            autoComplete="new-password"
+            minLength={8}
+            required
+          />
+        </Field>
+        <Button type="submit" size="lg" className="w-full" loading={loading}>
+          Take the seat <ArrowRight className="h-4 w-4" />
+        </Button>
+      </form>
 
-      <Input label="Display Name (optional)" value={name} onChange={(e) => setName(e.target.value)} leftIcon={<User className="w-4 h-4" />} />
-      <Input label="Phone (optional)" value={phone} onChange={(e) => setPhone(e.target.value)} leftIcon={<Phone className="w-4 h-4" />} />
-      <Input label="New Password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} leftIcon={<Lock className="w-4 h-4" />} required minLength={8} />
-      <Input label="Confirm Password" type="password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} leftIcon={<Lock className="w-4 h-4" />} required minLength={8} />
-
-      <Button type="submit" variant="primary" className="w-full" isLoading={isLoading}>
-        Activate &amp; Sign In
-      </Button>
-
-      <div className="text-center pt-1">
-        <Link href="/login" className="text-xs font-semibold text-brand-600 hover:text-brand-700">
-          Already activated? Sign in
+      <div className="mt-6 rounded-lg border border-line bg-bone/40 px-3.5 py-3 text-[11.5px] leading-relaxed text-muted">
+        Invites expire. If yours has lapsed, ask an owner or manager to send a fresh one from Staff.
+      </div>
+      <p className="mt-5 text-center text-[12.5px] text-muted">
+        Not expecting this?{' '}
+        <Link href="/login" className="font-medium text-ink underline decoration-line-strong underline-offset-4 hover:decoration-ink">
+          Sign in instead
         </Link>
-      </div>
-    </form>
-  );
-}
-
-export default function AcceptInvitePage() {
-  return (
-    <Suspense fallback={<div className="text-xs text-slate-500 text-center py-4">Loading invitation...</div>}>
-      <AcceptInviteForm />
-    </Suspense>
+      </p>
+    </div>
   );
 }

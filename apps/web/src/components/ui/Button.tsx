@@ -1,65 +1,65 @@
 import React from 'react';
-import { clsx } from 'clsx';
-import { twMerge } from 'tailwind-merge';
 import { Loader2 } from 'lucide-react';
+import { cn } from '@/lib/cn';
 
-export function cn(...inputs: (string | undefined | null | false)[]) {
-  return twMerge(clsx(inputs));
+export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'saffron' | 'dark';
+export type ButtonSize = 'sm' | 'md' | 'lg' | 'icon';
+
+const variants: Record<ButtonVariant, string> = {
+  primary:
+    'bg-bottle text-paper border border-bottle hover:bg-cellar active:translate-y-px disabled:hover:bg-bottle',
+  secondary:
+    'bg-card text-ink border border-line-strong hover:border-ink hover:bg-bone active:translate-y-px',
+  ghost:
+    'bg-transparent text-ink border border-transparent hover:bg-bone active:translate-y-px',
+  danger:
+    'bg-oxblood text-paper border border-oxblood hover:bg-[#6a2226] active:translate-y-px',
+  saffron:
+    'bg-saffron text-[#20180a] border border-saffron hover:bg-[#b57815] active:translate-y-px',
+  dark:
+    'bg-ink text-paper border border-ink hover:bg-bottle active:translate-y-px',
+};
+
+const sizes: Record<ButtonSize, string> = {
+  sm: 'h-8 px-3 text-[13px] gap-1.5 rounded-lg',
+  md: 'h-10 px-4 text-[14px] gap-2 rounded-lg',
+  lg: 'h-12 px-6 text-[15px] gap-2.5 rounded-lg',
+  icon: 'h-9 w-9 rounded-lg justify-center',
+};
+
+export function buttonStyles(
+  variant: ButtonVariant = 'primary',
+  size: ButtonSize = 'md',
+  className?: string
+) {
+  return cn(
+    'inline-flex select-none items-center justify-center font-medium transition-colors duration-150 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50',
+    variants[variant],
+    sizes[size],
+    className
+  );
 }
 
 export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
-  variant?: 'primary' | 'secondary' | 'outline' | 'ghost' | 'danger';
-  size?: 'sm' | 'md' | 'lg';
-  isLoading?: boolean;
+  variant?: ButtonVariant;
+  size?: ButtonSize;
+  loading?: boolean;
+  icon?: React.ReactNode;
 }
 
-export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
-  (
-    {
-      className,
-      variant = 'primary',
-      size = 'md',
-      isLoading = false,
-      disabled,
-      children,
-      ...props
-    },
-    ref
-  ) => {
-    const baseStyles =
-      'inline-flex items-center justify-center font-medium rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 disabled:opacity-50 disabled:pointer-events-none';
-
-    const variants = {
-      primary:
-        'bg-brand-600 text-white hover:bg-brand-700 focus:ring-brand-500 shadow-sm',
-      secondary:
-        'bg-slate-100 text-slate-900 hover:bg-slate-200 focus:ring-slate-400',
-      outline:
-        'border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 focus:ring-brand-500 shadow-sm',
-      ghost:
-        'text-slate-700 hover:bg-slate-100 focus:ring-slate-400',
-      danger:
-        'bg-red-600 text-white hover:bg-red-700 focus:ring-red-500 shadow-sm',
-    };
-
-    const sizes = {
-      sm: 'text-xs px-2.5 py-1.5 gap-1.5 h-8',
-      md: 'text-sm px-4 py-2 gap-2 h-10',
-      lg: 'text-base px-5 py-2.5 gap-2.5 h-12',
-    };
-
-    return (
-      <button
-        ref={ref}
-        disabled={disabled || isLoading}
-        className={cn(baseStyles, variants[variant], sizes[size], className)}
-        {...props}
-      >
-        {isLoading && <Loader2 className="w-4 h-4 animate-spin" />}
-        {children}
-      </button>
-    );
-  }
-);
-
-Button.displayName = 'Button';
+export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(function Button(
+  { variant = 'primary', size = 'md', loading, icon, className, children, disabled, ...props },
+  ref
+) {
+  return (
+    <button
+      ref={ref}
+      className={buttonStyles(variant, size, className)}
+      disabled={disabled || loading}
+      {...props}
+    >
+      {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : icon}
+      {children}
+    </button>
+  );
+});

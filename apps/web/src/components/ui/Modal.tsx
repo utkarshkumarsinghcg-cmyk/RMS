@@ -1,144 +1,203 @@
 'use client';
 
-import React, { useEffect, useId, useRef } from 'react';
+import React, { useEffect } from 'react';
 import { X } from 'lucide-react';
-import { cn } from './Button';
+import { cn } from '@/lib/cn';
+import { Button } from './Button';
 
-export interface ModalProps {
-  isOpen: boolean;
-  onClose: () => void;
-  title?: React.ReactNode;
-  description?: React.ReactNode;
-  children: React.ReactNode;
-  footer?: React.ReactNode;
-  maxWidth?: 'sm' | 'md' | 'lg' | 'xl';
+function useLock(open: boolean) {
+  useEffect(() => {
+    if (!open) return;
+    const original = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        document.dispatchEvent(new CustomEvent('mise:close-overlay'));
+      }
+    };
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.body.style.overflow = original;
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [open]);
 }
 
+const sizes = {
+  sm: 'max-w-md',
+  md: 'max-w-xl',
+  lg: 'max-w-3xl',
+  xl: 'max-w-5xl',
+};
+
 export function Modal({
-  isOpen,
+  open,
   onClose,
   title,
   description,
   children,
   footer,
-  maxWidth = 'md',
-}: ModalProps) {
-  const titleId = useId();
-  const descId = useId();
-  const dialogRef = useRef<HTMLDivElement>(null);
-  const previousFocusRef = useRef<HTMLElement | null>(null);
-
+  size = 'md',
+  className,
+}: {
+  open: boolean;
+  onClose: () => void;
+  title?: React.ReactNode;
+  description?: React.ReactNode;
+  children: React.ReactNode;
+  footer?: React.ReactNode;
+  size?: keyof typeof sizes;
+  className?: string;
+}) {
+  useLock(open);
   useEffect(() => {
-    if (!isOpen) return;
+    if (!open) return;
+    const handler = () => onClose();
+    document.addEventListener('mise:close-overlay', handler);
+    return () => document.removeEventListener('mise:close-overlay', handler);
+  }, [open, onClose]);
 
-    previousFocusRef.current = document.activeElement as HTMLElement | null;
-    const focusTimer = setTimeout(() => {
-      const container = dialogRef.current;
-      if (!container) return;
-      const focusable = container.querySelector<HTMLElement>(
-        'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
-      );
-      (focusable || container).focus();
-    }, 0);
-
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        onClose();
-        return;
-      }
-      if (e.key === 'Tab' && dialogRef.current) {
-        const focusables = Array.from(
-          dialogRef.current.querySelectorAll<HTMLElement>(
-            'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
-          )
-        );
-        if (focusables.length === 0) return;
-        const first = focusables[0];
-        const last = focusables[focusables.length - 1];
-        if (e.shiftKey && document.activeElement === first) {
-          e.preventDefault();
-          last.focus();
-        } else if (!e.shiftKey && document.activeElement === last) {
-          e.preventDefault();
-          first.focus();
-        }
-      }
-    };
-
-    window.addEventListener('keydown', handleKeyDown);
-    return () => {
-      clearTimeout(focusTimer);
-      window.removeEventListener('keydown', handleKeyDown);
-      previousFocusRef.current?.focus?.();
-    };
-  }, [isOpen, onClose]);
-
-  if (!isOpen) return null;
-
-  const maxWidths = {
-    sm: 'max-w-sm',
-    md: 'max-w-md',
-    lg: 'max-w-lg',
-    xl: 'max-w-xl',
-  };
-
+  if (!open) return null;
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      {/* Backdrop */}
-      <div
-        aria-hidden="true"
-        className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm transition-opacity"
+    <div className="fixed inset-0 z-[70] flex items-end justify-center sm:items-center">
+      <button
+        type="button"
+        aria-label="Close dialog"
         onClick={onClose}
+        className="absolute inset-0 cursor-default bg-ink/45 backdrop-blur-[2px]"
       />
-
-      {/* Modal Dialog */}
       <div
-        ref={dialogRef}
         role="dialog"
         aria-modal="true"
-        aria-labelledby={title ? titleId : undefined}
-        aria-describedby={description ? descId : undefined}
-        tabIndex={-1}
         className={cn(
-          'relative w-full rounded-xl bg-white shadow-2xl border border-slate-200 z-10 overflow-hidden flex flex-col focus:outline-none',
-          maxWidths[maxWidth]
+          'relative z-10 max-h-[92vh] w-full overflow-hidden rounded-t-2xl border border-line bg-card shadow-lift sm:rounded-xl',
+          sizes[size],
+          className
         )}
       >
-        {(Boolean(title) || Boolean(onClose)) && (
-          <div className="flex items-center justify-between border-b border-slate-100 px-6 py-4">
-            <div>
-              {title && (
-                <h3 id={titleId} className="text-base font-semibold text-slate-900">
-                  {title}
-                </h3>
-              )}
-              {description && (
-                <p id={descId} className="text-xs text-slate-500 mt-0.5">
-                  {description}
-                </p>
-              )}
+        {(title || description) && (
+          <div className="flex items-start justify-between gap-4 border-b border-line px-5 py-4">
+            <div className="min-w-0">
+              {title && <h2 className="font-display text-[21px] leading-tight text-ink">{title}</h2>}
+              {description && <p className="mt-1 text-[12.5px] leading-relaxed text-muted">{description}</p>}
             </div>
-            {onClose && (
-              <button
-                type="button"
-                aria-label="Close modal"
-                onClick={onClose}
-                className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600 transition-colors"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            )}
+            <button
+              onClick={onClose}
+              className="-mr-1 -mt-1 rounded-lg p-2 text-muted transition-colors hover:bg-bone hover:text-ink"
+              aria-label="Close"
+            >
+              <X className="h-4 w-4" />
+            </button>
           </div>
         )}
-
-        <div className="px-6 py-4 overflow-y-auto max-h-[75vh]">{children}</div>
-
-        {footer && (
-          <div className="border-t border-slate-100 bg-slate-50 px-6 py-3 flex items-center justify-end gap-3">
-            {footer}
-          </div>
-        )}
+        <div className="scroll-thin max-h-[calc(92vh-8rem)] overflow-y-auto">{children}</div>
+        {footer && <div className="flex flex-wrap items-center justify-end gap-2 border-t border-line bg-bone/50 px-5 py-3.5">{footer}</div>}
       </div>
     </div>
+  );
+}
+
+export function Drawer({
+  open,
+  onClose,
+  title,
+  description,
+  children,
+  footer,
+  width = 'max-w-xl',
+}: {
+  open: boolean;
+  onClose: () => void;
+  title?: React.ReactNode;
+  description?: React.ReactNode;
+  children: React.ReactNode;
+  footer?: React.ReactNode;
+  width?: string;
+}) {
+  useLock(open);
+  useEffect(() => {
+    if (!open) return;
+    const handler = () => onClose();
+    document.addEventListener('mise:close-overlay', handler);
+    return () => document.removeEventListener('mise:close-overlay', handler);
+  }, [open, onClose]);
+
+  if (!open) return null;
+  return (
+    <div className="fixed inset-0 z-[70] flex justify-end">
+      <button
+        type="button"
+        aria-label="Close panel"
+        onClick={onClose}
+        className="absolute inset-0 cursor-default bg-ink/40 backdrop-blur-[1px]"
+      />
+      <aside
+        role="dialog"
+        aria-modal="true"
+        className={cn(
+          'relative z-10 flex h-full w-full flex-col border-l border-line bg-card shadow-lift',
+          width
+        )}
+      >
+        <div className="flex items-start justify-between gap-4 border-b border-line px-5 py-4">
+          <div className="min-w-0">
+            {title && <h2 className="font-display text-[22px] leading-tight text-ink">{title}</h2>}
+            {description && <p className="mt-1 text-[12.5px] text-muted">{description}</p>}
+          </div>
+          <button
+            onClick={onClose}
+            className="-mr-1 rounded-lg p-2 text-muted transition-colors hover:bg-bone hover:text-ink"
+            aria-label="Close"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+        <div className="scroll-thin flex-1 overflow-y-auto">{children}</div>
+        {footer && <div className="flex flex-wrap items-center justify-end gap-2 border-t border-line bg-bone/50 px-5 py-3.5">{footer}</div>}
+      </aside>
+    </div>
+  );
+}
+
+export function ConfirmDialog({
+  open,
+  onClose,
+  onConfirm,
+  title,
+  description,
+  confirmLabel = 'Confirm',
+  tone = 'danger',
+  loading,
+}: {
+  open: boolean;
+  onClose: () => void;
+  onConfirm: () => void;
+  title: string;
+  description?: React.ReactNode;
+  confirmLabel?: string;
+  tone?: 'danger' | 'primary';
+  loading?: boolean;
+}) {
+  return (
+    <Modal
+      open={open}
+      onClose={onClose}
+      title={title}
+      size="sm"
+      footer={
+        <>
+          <Button variant="secondary" onClick={onClose} disabled={loading}>
+            Cancel
+          </Button>
+          <Button variant={tone === 'danger' ? 'danger' : 'primary'} onClick={onConfirm} loading={loading}>
+            {confirmLabel}
+          </Button>
+        </>
+      }
+    >
+      <div className="px-5 py-4 text-[13.5px] leading-relaxed text-ink-soft">
+        {description || 'This action cannot be undone.'}
+      </div>
+    </Modal>
   );
 }

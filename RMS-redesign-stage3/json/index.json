@@ -1,0 +1,19 @@
+{
+  "service": "RMS API",
+  "version": "1.0.0",
+  "baseUrl": "http://localhost:5000",
+  "apiPrefix": "/api/v1",
+  "webProxyPrefix": "/api/v1",
+  "totalEndpoints": 94,
+  "modules": [
+    { "file": "01-health-and-auth.json", "domain": "Health & Authentication", "count": 11 },
+    { "file": "02-business-and-branches.json", "domain": "Business Customization & Branches", "count": 7 },
+    { "file": "03-staff-and-attendance.json", "domain": "Staff & Attendance", "count": 6 },
+    { "file": "04-menu-and-modifiers.json", "domain": "Menu Catalog & Modifiers", "count": 17 },
+    { "file": "05-tables-orders-and-kds.json", "domain": "Tables, Orders & Kitchen Display (KDS)", "count": 14 },
+    { "file": "06-billing-reports-and-audit.json", "domain": "Billing, Invoices, Reports & Audit Logs", "count": 8 },
+    { "file": "07-hotel-pms.json", "domain": "Hotel PMS (Room Types, Rooms, Guests, Reservations, Housekeeping & Folio)", "count": 27 },
+    { "file": "08-public-qr-dining.json", "domain": "Public QR Dining (No Staff Login Required, Strictly Table/Branch Scoped)", "count": 4 }
+  ],
+  "postmanCollection": "rms-postman-collection.json"
+}

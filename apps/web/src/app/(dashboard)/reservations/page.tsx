@@ -1,976 +1,1304 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
-import Link from 'next/link';
-import { Button } from '@/components/ui/Button';
-import { Input } from '@/components/ui/Input';
-import { Modal } from '@/components/ui/Modal';
-import { Table, Column } from '@/components/ui/Table';
-import { useToast } from '@/components/ui/Toast';
+import React, { useMemo, useState } from 'react';
 import {
-  CalendarCheck,
-  Plus,
-  Search,
-  Users,
-  CheckCircle2,
+  Ban,
+  BedDouble,
+  CalendarDays,
+  CalendarPlus,
+  ChevronRight,
   Clock,
-  Sparkles,
-  AlertTriangle,
-  XCircle,
-  LayoutGrid,
-  List,
-  Filter,
-  CreditCard,
-  Bed,
   DoorOpen,
+  IndianRupee,
+  LogIn,
   LogOut,
-  Calendar,
-  Building,
-  UserCheck,
+  Mail,
+  Phone,
+  RefreshCw,
+  Search,
+  UserRound,
+  X,
 } from 'lucide-react';
-import { ReservationStatus, ReservationSource, RoomStatus } from '@rms/constants';
+import { Permissions } from '@rms/constants';
+import { useAuth } from '@/context/AuthContext';
+import { api, buildQuery, errorMessage } from '@/lib/api';
+import { useAsync } from '@/lib/hooks';
+import {
+  addDaysISO,
+  formatDate,
+  formatDateTime,
+  formatRelative,
+  rupeesToPaise,
+  titleCase,
+  todayISO,
+} from '@/lib/format';
+import {
+  guestNameOf,
+  guestOfReservation,
+  guestPhoneOf,
+  idProofOptions,
+  nightsBetween,
+  occupancyLabel,
+  reservationSourceLabel,
+  roomIdOf,
+  roomNumberOf,
+  roomTypeIdOf,
+  roomTypeNameOf,
+  sourceOptions,
+  stayLabel,
+  toDateInput,
+} from '@/lib/hotel';
+import type {
+  ApiAvailability,
+  ApiGuest,
+  ApiReservation,
+  ApiRoom,
+  ApiRoomType,
+  Paginated,
+} from '@/lib/types';
+import { PageHeader } from '@/components/ui/PageHeader';
+import { Button } from '@/components/ui/Button';
+import { Field, Input, Select, Textarea } from '@/components/ui/Input';
+import { Segmented, Tabs } from '@/components/ui/Tabs';
+import { Badge, StatusBadge } from '@/components/ui/Badge';
+import { Drawer, Modal } from '@/components/ui/Modal';
+import { Kpi, Notice } from '@/components/ui/Panel';
+import { DataTable, EmptyState, ErrorState, type Column } from '@/components/ui/DataTable';
+import { useToast } from '@/components/ui/Toast';
+import { cn } from '@/lib/cn';
 
-interface ReservationRow {
-  id: string;
-  reservationNumber: string;
+type ReservationForm = {
+  guestMode: 'new' | 'existing';
+  guestId: string;
   guestName: string;
   guestPhone: string;
-  roomTypeName: string;
-  roomNumber?: string;
+  guestEmail: string;
+  idProofType: string;
+  idProofNumber: string;
+  roomTypeId: string;
+  roomId: string;
   checkInDate: string;
   checkOutDate: string;
-  adults: number;
-  children: number;
-  status: ReservationStatus;
-  source: ReservationSource;
-  totalNights: number;
-  roomRateInPaise: number;
-  totalAmountInPaise: number;
-  advancePaidInPaise: number;
-  balanceAmountInPaise: number;
-  specialRequests?: string;
-}
-
-const initialReservations: ReservationRow[] = [
-  {
-    id: 'res-101',
-    reservationNumber: 'RES-0001',
-    guestName: 'Aarav Sharma',
-    guestPhone: '9876543210',
-    roomTypeName: 'Deluxe Suite',
-    roomNumber: '101',
-    checkInDate: '2026-11-27',
-    checkOutDate: '2026-11-30',
-    adults: 2,
-    children: 1,
-    status: ReservationStatus.CHECKED_IN,
-    source: ReservationSource.WALK_IN,
-    totalNights: 3,
-    roomRateInPaise: 450000,
-    totalAmountInPaise: 1350000,
-    advancePaidInPaise: 500000,
-    balanceAmountInPaise: 850000,
-    specialRequests: 'Extra pillows requested. Early check-in granted.',
-  },
-  {
-    id: 'res-102',
-    reservationNumber: 'RES-0002',
-    guestName: 'Pooja Verma',
-    guestPhone: '9811223344',
-    roomTypeName: 'Standard King',
-    roomNumber: '102',
-    checkInDate: '2026-11-28',
-    checkOutDate: '2026-11-29',
-    adults: 2,
-    children: 0,
-    status: ReservationStatus.CONFIRMED,
-    source: ReservationSource.PHONE,
-    totalNights: 1,
-    roomRateInPaise: 250000,
-    totalAmountInPaise: 250000,
-    advancePaidInPaise: 250000,
-    balanceAmountInPaise: 0,
-    specialRequests: 'Late arrival around 8:00 PM.',
-  },
-  {
-    id: 'res-103',
-    reservationNumber: 'RES-0003',
-    guestName: 'Vikram Malhotra',
-    guestPhone: '9765432109',
-    roomTypeName: 'Executive Suite',
-    roomNumber: '202',
-    checkInDate: '2026-11-26',
-    checkOutDate: '2026-11-27',
-    adults: 1,
-    children: 0,
-    status: ReservationStatus.CHECKED_OUT,
-    source: ReservationSource.DIRECT_WEB,
-    totalNights: 1,
-    roomRateInPaise: 750000,
-    totalAmountInPaise: 750000,
-    advancePaidInPaise: 750000,
-    balanceAmountInPaise: 0,
-    specialRequests: 'Corporate billing required for GST.',
-  },
-  {
-    id: 'res-104',
-    reservationNumber: 'RES-0004',
-    guestName: 'Ananya Iyer',
-    guestPhone: '9988776655',
-    roomTypeName: 'Presidential Penthouse',
-    roomNumber: '301',
-    checkInDate: '2026-12-01',
-    checkOutDate: '2026-12-05',
-    adults: 3,
-    children: 2,
-    status: ReservationStatus.CONFIRMED,
-    source: ReservationSource.OTA,
-    totalNights: 4,
-    roomRateInPaise: 1500000,
-    totalAmountInPaise: 6000000,
-    advancePaidInPaise: 2000000,
-    balanceAmountInPaise: 4000000,
-    specialRequests: 'Airport transfer needed at 3:00 PM.',
-  },
-  {
-    id: 'res-105',
-    reservationNumber: 'RES-0005',
-    guestName: 'Rohan Mehra',
-    guestPhone: '9123456780',
-    roomTypeName: 'Standard King',
-    checkInDate: '2026-11-25',
-    checkOutDate: '2026-11-26',
-    adults: 1,
-    children: 0,
-    status: ReservationStatus.CANCELLED,
-    source: ReservationSource.PHONE,
-    totalNights: 1,
-    roomRateInPaise: 250000,
-    totalAmountInPaise: 250000,
-    advancePaidInPaise: 0,
-    balanceAmountInPaise: 250000,
-    specialRequests: 'Cancelled by guest due to flight rescheduling.',
-  },
-];
-
-const STATUS_BADGES: Record<
-  ReservationStatus,
-  { label: string; badgeClass: string; icon: React.ReactNode }
-> = {
-  [ReservationStatus.CONFIRMED]: {
-    label: 'Confirmed',
-    badgeClass: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-    icon: <CheckCircle2 className="w-3.5 h-3.5" />,
-  },
-  [ReservationStatus.CHECKED_IN]: {
-    label: 'In-House (Checked In)',
-    badgeClass: 'bg-blue-50 text-blue-700 border-blue-200',
-    icon: <DoorOpen className="w-3.5 h-3.5" />,
-  },
-  [ReservationStatus.CHECKED_OUT]: {
-    label: 'Checked Out',
-    badgeClass: 'bg-slate-100 text-slate-700 border-slate-300',
-    icon: <LogOut className="w-3.5 h-3.5" />,
-  },
-  [ReservationStatus.UNCONFIRMED]: {
-    label: 'Unconfirmed',
-    badgeClass: 'bg-amber-50 text-amber-700 border-amber-200',
-    icon: <Clock className="w-3.5 h-3.5" />,
-  },
-  [ReservationStatus.CANCELLED]: {
-    label: 'Cancelled',
-    badgeClass: 'bg-rose-50 text-rose-700 border-rose-200',
-    icon: <XCircle className="w-3.5 h-3.5" />,
-  },
-  [ReservationStatus.NO_SHOW]: {
-    label: 'No Show',
-    badgeClass: 'bg-purple-50 text-purple-700 border-purple-200',
-    icon: <AlertTriangle className="w-3.5 h-3.5" />,
-  },
+  adults: string;
+  children: string;
+  source: string;
+  advance: string;
+  specialRequests: string;
 };
 
+const defaultForm = (): ReservationForm => ({
+  guestMode: 'new',
+  guestId: '',
+  guestName: '',
+  guestPhone: '',
+  guestEmail: '',
+  idProofType: 'aadhaar',
+  idProofNumber: '',
+  roomTypeId: '',
+  roomId: '',
+  checkInDate: todayISO(),
+  checkOutDate: addDaysISO(1),
+  adults: '2',
+  children: '0',
+  source: 'walk_in',
+  advance: '',
+  specialRequests: '',
+});
+
+const statusTabs = [
+  { value: 'all', label: 'All' },
+  { value: 'confirmed', label: 'Confirmed' },
+  { value: 'checked_in', label: 'In house' },
+  { value: 'checked_out', label: 'Departed' },
+  { value: 'cancelled', label: 'Cancelled' },
+];
+
+const statusRank: Record<string, number> = {
+  checked_in: 0,
+  confirmed: 1,
+  unconfirmed: 2,
+  checked_out: 3,
+  no_show: 4,
+  cancelled: 5,
+};
+
+function sortReservations(rows: ApiReservation[]) {
+  return [...rows].sort((a, b) => {
+    const rank = (statusRank[a.status] ?? 9) - (statusRank[b.status] ?? 9);
+    if (rank !== 0) return rank;
+    const time = new Date(a.checkInDate).getTime() - new Date(b.checkInDate).getTime();
+    if (statusRank[a.status] <= 2) return time;
+    return -time;
+  });
+}
+
 export default function ReservationsPage() {
-  const [reservations, setReservations] = useState<ReservationRow[]>(initialReservations);
-  const [selectedStatus, setSelectedStatus] = useState<string>('all');
-  const [searchQuery, setSearchQuery] = useState('');
-  const [viewMode, setViewMode] = useState<'grid' | 'table'>('table');
-  const { toast } = useToast();
+  const { hasPermission, formatMoney, activeBranch } = useAuth();
+  const { success, error: toastError } = useToast();
 
-  // Booking Modal State
-  const [isBookModalOpen, setIsBookModalOpen] = useState(false);
-  const [guestName, setGuestName] = useState('');
-  const [guestPhone, setGuestPhone] = useState('');
-  const [guestEmail, setGuestEmail] = useState('');
-  const [roomTypeName, setRoomTypeName] = useState('Deluxe Suite');
-  const [roomRate, setRoomRate] = useState(4500);
-  const [checkInDate, setCheckInDate] = useState('2026-11-28');
-  const [checkOutDate, setCheckOutDate] = useState('2026-11-30');
-  const [adults, setAdults] = useState('2');
-  const [childrenCount, setChildrenCount] = useState('0');
-  const [source, setSource] = useState<ReservationSource>(ReservationSource.WALK_IN);
-  const [advanceRupees, setAdvanceRupees] = useState('2000');
-  const [specialRequests, setSpecialRequests] = useState('');
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const canView = hasPermission(Permissions.RESERVATIONS_VIEW);
+  const canManage = hasPermission(Permissions.RESERVATIONS_MANAGE);
+  const canGuests = hasPermission(Permissions.GUESTS_MANAGE);
+  const branchId = activeBranch?.id;
 
-  // Check-In / Check-Out Modal State
-  const [selectedRes, setSelectedRes] = useState<ReservationRow | null>(null);
-  const [actionType, setActionType] = useState<'check-in' | 'check-out' | null>(null);
-  const [assignedRoomNumber, setAssignedRoomNumber] = useState('');
-  const [actionNotes, setActionNotes] = useState('');
+  const reservations = useAsync<Paginated<ApiReservation>>(
+    () => api.get(`/hotel/reservations${buildQuery({ limit: 100 })}`),
+    [branchId],
+    { enabled: canView, pollMs: 20000 }
+  );
+  const roomTypes = useAsync<Paginated<ApiRoomType>>(
+    () => api.get(`/hotel/room-types${buildQuery({ limit: 100 })}`),
+    [branchId],
+    { enabled: canView, pollMs: 60000 }
+  );
+  const rooms = useAsync<Paginated<ApiRoom>>(
+    () => api.get(`/hotel/rooms${buildQuery({ limit: 100 })}`),
+    [branchId],
+    { enabled: canView, pollMs: 30000 }
+  );
+  const guests = useAsync<Paginated<ApiGuest>>(
+    () => api.get(`/hotel/guests${buildQuery({ limit: 100 })}`),
+    [branchId],
+    { enabled: canView && canGuests }
+  );
 
-  // Calculations for booking modal
-  const computedNights = useMemo(() => {
-    const start = new Date(checkInDate);
-    const end = new Date(checkOutDate);
-    if (isNaN(start.getTime()) || isNaN(end.getTime()) || end <= start) return 1;
-    return Math.max(1, Math.ceil((end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24)));
-  }, [checkInDate, checkOutDate]);
+  const [statusFilter, setStatusFilter] = useState('all');
+  const [dateWindow, setDateWindow] = useState<'all' | 'today' | 'next7'>('all');
+  const [roomTypeFilter, setRoomTypeFilter] = useState('all');
+  const [search, setSearch] = useState('');
 
-  const computedTotal = computedNights * roomRate;
-  const computedAdvance = parseFloat(advanceRupees) || 0;
-  const computedBalance = Math.max(0, computedTotal - computedAdvance);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
 
-  // Statistics
-  const stats = useMemo(() => {
-    const total = reservations.length;
-    const confirmed = reservations.filter((r) => r.status === ReservationStatus.CONFIRMED).length;
-    const inHouse = reservations.filter((r) => r.status === ReservationStatus.CHECKED_IN).length;
-    const checkedOut = reservations.filter((r) => r.status === ReservationStatus.CHECKED_OUT).length;
-    const totalAdvance = reservations.reduce((acc, r) => acc + r.advancePaidInPaise, 0);
-    const totalBalance = reservations.reduce((acc, r) => acc + r.balanceAmountInPaise, 0);
-    return { total, confirmed, inHouse, checkedOut, totalAdvance, totalBalance };
-  }, [reservations]);
+  const [createOpen, setCreateOpen] = useState(false);
+  const [form, setForm] = useState<ReservationForm>(defaultForm);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
 
-  // Filtered reservations
-  const filteredReservations = useMemo(() => {
-    return reservations.filter((r) => {
-      const matchStatus = selectedStatus === 'all' || r.status === selectedStatus;
-      const matchSearch =
-        !searchQuery ||
-        r.reservationNumber.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        r.guestName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        r.guestPhone.includes(searchQuery) ||
-        (r.roomNumber && r.roomNumber.toLowerCase().includes(searchQuery.toLowerCase()));
-      return matchStatus && matchSearch;
+  const [cancelOpen, setCancelOpen] = useState(false);
+  const [cancelReason, setCancelReason] = useState('');
+  const [cancelBusy, setCancelBusy] = useState(false);
+
+  const [checkInOpen, setCheckInOpen] = useState(false);
+  const [checkInRoomId, setCheckInRoomId] = useState('');
+  const [checkInNotes, setCheckInNotes] = useState('');
+  const [checkInBusy, setCheckInBusy] = useState(false);
+
+  const [checkOutOpen, setCheckOutOpen] = useState(false);
+  const [checkOutNotes, setCheckOutNotes] = useState('');
+  const [checkOutBusy, setCheckOutBusy] = useState(false);
+
+  const rows = useMemo(() => reservations.data?.items || [], [reservations.data]);
+  const typeRows = useMemo(() => roomTypes.data?.items || [], [roomTypes.data]);
+  const roomRows = useMemo(() => rooms.data?.items || [], [rooms.data]);
+  const guestRows = useMemo(() => guests.data?.items || [], [guests.data]);
+
+  const typeById = useMemo(() => {
+    const map = new Map<string, ApiRoomType>();
+    typeRows.forEach((type) => map.set(type.id, type));
+    return map;
+  }, [typeRows]);
+
+  const today = todayISO();
+  const weekAhead = addDaysISO(7);
+
+  const counts = useMemo(
+    () => ({
+      all: rows.length,
+      confirmed: rows.filter((reservation) => reservation.status === 'confirmed').length,
+      checked_in: rows.filter((reservation) => reservation.status === 'checked_in').length,
+      checked_out: rows.filter((reservation) => reservation.status === 'checked_out').length,
+      cancelled: rows.filter((reservation) => reservation.status === 'cancelled').length,
+      arrivals: rows.filter(
+        (reservation) =>
+          toDateInput(reservation.checkInDate) === today &&
+          (reservation.status === 'confirmed' || reservation.status === 'unconfirmed')
+      ).length,
+      departures: rows.filter(
+        (reservation) =>
+          toDateInput(reservation.checkOutDate) === today && reservation.status === 'checked_in'
+      ).length,
+      unassigned: rows.filter(
+        (reservation) =>
+          !reservation.roomId &&
+          (reservation.status === 'confirmed' || reservation.status === 'unconfirmed')
+      ).length,
+      pipeline: rows
+        .filter((reservation) => reservation.status === 'confirmed')
+        .reduce((acc, reservation) => acc + reservation.totalAmountInPaise, 0),
+    }),
+    [rows, today]
+  );
+
+  const filtered = useMemo(() => {
+    const term = search.trim().toLowerCase();
+    const rowsFiltered = rows.filter((reservation) => {
+      if (statusFilter !== 'all' && reservation.status !== statusFilter) return false;
+      if (roomTypeFilter !== 'all' && roomTypeIdOf(reservation) !== roomTypeFilter) return false;
+      const checkIn = toDateInput(reservation.checkInDate);
+      if (dateWindow === 'today' && checkIn !== today) return false;
+      if (dateWindow === 'next7' && (checkIn < today || checkIn > weekAhead)) return false;
+      if (!term) return true;
+      return (
+        guestNameOf(reservation).toLowerCase().includes(term) ||
+        guestPhoneOf(reservation).toLowerCase().includes(term) ||
+        reservation.reservationNumber.toLowerCase().includes(term) ||
+        (roomNumberOf(reservation) || '').toLowerCase().includes(term) ||
+        roomTypeNameOf(reservation).toLowerCase().includes(term)
+      );
     });
-  }, [reservations, selectedStatus, searchQuery]);
+    return sortReservations(rowsFiltered);
+  }, [rows, statusFilter, dateWindow, roomTypeFilter, search, today, weekAhead]);
 
-  const handleOpenCheckIn = (res: ReservationRow) => {
-    setSelectedRes(res);
-    setActionType('check-in');
-    setAssignedRoomNumber(res.roomNumber || '101');
-    setActionNotes('');
-  };
+  const selected = selectedId ? rows.find((reservation) => reservation.id === selectedId) || null : null;
 
-  const handleOpenCheckOut = (res: ReservationRow) => {
-    setSelectedRes(res);
-    setActionType('check-out');
-    setActionNotes('');
-  };
+  const checkInRooms = useMemo(() => {
+    if (!selected) return [];
+    const selectedRoomId = roomIdOf(selected);
+    return roomRows.filter(
+      (room) =>
+        room.isActive &&
+        room.roomTypeId === roomTypeIdOf(selected) &&
+        (room.status === 'available' || room.status === 'reserved' || room.id === selectedRoomId)
+    );
+  }, [roomRows, selected]);
 
-  const handleExecuteAction = () => {
-    if (!selectedRes || !actionType) return;
+  const createEnabled = createOpen && Boolean(form.roomTypeId) && form.checkOutDate > form.checkInDate;
 
-    if (actionType === 'check-in') {
-      setReservations((prev) =>
-        prev.map((r) =>
-          r.id === selectedRes.id
-            ? {
-                ...r,
-                status: ReservationStatus.CHECKED_IN,
-                roomNumber: assignedRoomNumber,
-              }
-            : r
-        )
-      );
-      toast({
-        type: 'success',
-        title: 'Guest Checked In',
-        message: `${selectedRes.guestName} assigned to Room ${assignedRoomNumber}. Status is now In-House.`,
-      });
-    } else if (actionType === 'check-out') {
-      setReservations((prev) =>
-        prev.map((r) =>
-          r.id === selectedRes.id
-            ? {
-                ...r,
-                status: ReservationStatus.CHECKED_OUT,
-                balanceAmountInPaise: 0,
-              }
-            : r
-        )
-      );
-      toast({
-        type: 'success',
-        title: 'Guest Checked Out',
-        message: `${selectedRes.guestName} checked out. Room ${selectedRes.roomNumber || 'N/A'} marked DIRTY for housekeeping.`,
-      });
-    }
-
-    setSelectedRes(null);
-    setActionType(null);
-  };
-
-  const handleCancelBooking = (id: string, ref: string) => {
-    if (confirm(`Cancel reservation ${ref}?`)) {
-      setReservations((prev) =>
-        prev.map((r) => (r.id === id ? { ...r, status: ReservationStatus.CANCELLED } : r))
-      );
-      toast({
-        type: 'info',
-        title: 'Reservation Cancelled',
-        message: `Booking ${ref} has been cancelled.`,
-      });
-    }
-  };
-
-  const handleCreateBooking = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!guestName.trim() || !guestPhone.trim()) {
-      toast({ type: 'error', title: 'Validation Error', message: 'Guest name and phone are required' });
-      return;
-    }
-
-    setIsSubmitting(true);
-
-    setTimeout(() => {
-      const roomRateInPaise = roomRate * 100;
-      const totalAmountInPaise = computedTotal * 100;
-      const advancePaidInPaise = Math.round(computedAdvance * 100);
-      const balanceAmountInPaise = Math.round(computedBalance * 100);
-
-      const newRes: ReservationRow = {
-        id: `res-${Date.now()}`,
-        reservationNumber: `RES-${String(reservations.length + 1).padStart(4, '0')}`,
-        guestName: guestName.trim(),
-        guestPhone: guestPhone.trim(),
-        roomTypeName,
-        checkInDate,
-        checkOutDate,
-        adults: parseInt(adults, 10) || 1,
-        children: parseInt(childrenCount, 10) || 0,
-        status: ReservationStatus.CONFIRMED,
-        source,
-        totalNights: computedNights,
-        roomRateInPaise,
-        totalAmountInPaise,
-        advancePaidInPaise,
-        balanceAmountInPaise,
-        specialRequests: specialRequests.trim() || undefined,
-      };
-
-      setReservations((prev) => [newRes, ...prev]);
-      setIsSubmitting(false);
-      setIsBookModalOpen(false);
-
-      // Reset
-      setGuestName('');
-      setGuestPhone('');
-      setGuestEmail('');
-      setSpecialRequests('');
-
-      toast({
-        type: 'success',
-        title: 'Booking Confirmed',
-        message: `Reservation ${newRes.reservationNumber} confirmed for ${newRes.guestName}.`,
-      });
-    }, 300);
-  };
-
-  const columns: Column<ReservationRow>[] = [
-    {
-      key: 'reservationNumber',
-      header: 'Booking Ref',
-      render: (res) => (
-        <div>
-          <span className="font-mono font-bold text-slate-900 text-xs bg-slate-100 px-2 py-0.5 rounded border border-slate-200">
-            {res.reservationNumber}
-          </span>
-          <div className="text-[11px] text-slate-400 capitalize mt-0.5">{res.source.replace('_', ' ')}</div>
-        </div>
+  const availability = useAsync<ApiAvailability>(
+    () =>
+      api.get(
+        `/hotel/availability${buildQuery({
+          checkInDate: form.checkInDate,
+          checkOutDate: form.checkOutDate,
+          roomTypeId: form.roomTypeId || undefined,
+        })}`
       ),
-    },
+    [createOpen, form.checkInDate, form.checkOutDate, form.roomTypeId],
+    { enabled: createEnabled }
+  );
+
+  const selectedType = typeById.get(form.roomTypeId);
+  const formNights = nightsBetween(form.checkInDate, form.checkOutDate);
+  const formTotal = (selectedType?.basePriceInPaise || 0) * formNights;
+  const formAdvance = rupeesToPaise(form.advance || '0');
+  const formBalance = Math.max(0, formTotal - formAdvance);
+
+  const refreshAll = async () => {
+    await Promise.all([
+      reservations.refresh(true),
+      rooms.refresh(true),
+      canGuests ? guests.refresh(true) : Promise.resolve(),
+    ]);
+  };
+
+  const openCreate = () => {
+    const firstType = typeRows.find((type) => type.isActive) || typeRows[0];
+    setForm({
+      ...defaultForm(),
+      roomTypeId: firstType?.id || '',
+    });
+    setFormError(null);
+    setCreateOpen(true);
+  };
+
+  const submitCreate = async () => {
+    if (!form.roomTypeId) return setFormError('Choose a room type for the stay.');
+    if (form.checkOutDate <= form.checkInDate) return setFormError('Check-out must be after check-in.');
+    if (form.guestMode === 'existing' && !form.guestId) return setFormError('Choose an existing guest.');
+    if (form.guestMode === 'new') {
+      if (form.guestName.trim().length < 2) return setFormError('Guest name is required.');
+      if (form.guestPhone.trim().length < 10) return setFormError('A valid 10-digit phone number is required.');
+    }
+    if (Number(form.adults) < 1) return setFormError('At least one adult is required.');
+
+    setSaving(true);
+    setFormError(null);
+    try {
+      const payload: Record<string, unknown> = {
+        roomTypeId: form.roomTypeId,
+        roomId: form.roomId || undefined,
+        checkInDate: form.checkInDate,
+        checkOutDate: form.checkOutDate,
+        adults: Math.max(1, Number(form.adults) || 1),
+        children: Math.max(0, Number(form.children) || 0),
+        source: form.source,
+        advancePaidInPaise: formAdvance,
+        specialRequests: form.specialRequests.trim() || undefined,
+      };
+      if (form.guestMode === 'existing') {
+        payload.guestId = form.guestId;
+      } else {
+        payload.guest = {
+          name: form.guestName.trim(),
+          phone: form.guestPhone.trim(),
+          email: form.guestEmail.trim() || undefined,
+          idProofType: form.idProofType || undefined,
+          idProofNumber: form.idProofNumber.trim() || undefined,
+        };
+      }
+
+      const created = await api.post<ApiReservation>('/hotel/reservations', payload);
+      success('Reservation created', `${created.reservationNumber} · ${guestNameOf(created)}`);
+      setCreateOpen(false);
+      setSelectedId(created.id);
+      await refreshAll();
+    } catch (err) {
+      setFormError(errorMessage(err));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const submitCheckIn = async () => {
+    if (!selected) return;
+    setCheckInBusy(true);
+    try {
+      await api.post(`/hotel/reservations/${selected.id}/check-in`, {
+        roomId: checkInRoomId || undefined,
+        notes: checkInNotes.trim() || undefined,
+      });
+      success('Guest checked in', `${guestNameOf(selected)} · ${checkInRoomId ? 'room assigned' : 'room auto-assigned'}`);
+      setCheckInOpen(false);
+      setCheckInNotes('');
+      setCheckInRoomId('');
+      await refreshAll();
+    } catch (err) {
+      toastError('Could not check in the guest', errorMessage(err));
+    } finally {
+      setCheckInBusy(false);
+    }
+  };
+
+  const submitCheckOut = async () => {
+    if (!selected) return;
+    setCheckOutBusy(true);
+    try {
+      await api.post(`/hotel/reservations/${selected.id}/check-out`, {
+        notes: checkOutNotes.trim() || undefined,
+      });
+      success('Guest checked out', `${guestNameOf(selected)} · room moved to housekeeping`);
+      setCheckOutOpen(false);
+      setCheckOutNotes('');
+      await refreshAll();
+    } catch (err) {
+      toastError('Could not check out the guest', errorMessage(err));
+    } finally {
+      setCheckOutBusy(false);
+    }
+  };
+
+  const submitCancel = async () => {
+    if (!selected) return;
+    setCancelBusy(true);
+    try {
+      await api.post(`/hotel/reservations/${selected.id}/cancel`, {
+        reason: cancelReason.trim() || undefined,
+      });
+      success('Reservation cancelled', selected.reservationNumber);
+      setCancelOpen(false);
+      setCancelReason('');
+      await refreshAll();
+    } catch (err) {
+      toastError('Could not cancel the reservation', errorMessage(err));
+    } finally {
+      setCancelBusy(false);
+    }
+  };
+
+  const openCheckIn = () => {
+    if (!selected) return;
+    const currentRoomId = roomIdOf(selected);
+    const preferred =
+      currentRoomId ||
+      checkInRooms.find((room) => room.status === 'available')?.id ||
+      '';
+    setCheckInRoomId(preferred);
+    setCheckInNotes('');
+    setCheckInOpen(true);
+  };
+
+  const openCheckOut = () => {
+    setCheckOutNotes('');
+    setCheckOutOpen(true);
+  };
+
+  const openCancel = () => {
+    setCancelReason('');
+    setCancelOpen(true);
+  };
+
+  const columns: Column<ApiReservation>[] = [
     {
       key: 'guest',
-      header: 'Guest Details',
-      render: (res) => (
-        <div>
-          <div className="font-semibold text-slate-900">{res.guestName}</div>
-          <div className="text-xs text-slate-500">{res.guestPhone}</div>
+      header: 'Guest',
+      render: (reservation) => {
+        const guest = guestOfReservation(reservation);
+        return (
+          <div className="min-w-[190px]">
+            <div className="flex items-center gap-1.5">
+              <span className="font-medium text-ink">{guestNameOf(reservation)}</span>
+              {guest?.vipStatus && <Badge tone="saffron">VIP</Badge>}
+            </div>
+            <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 font-mono text-[10px] text-muted">
+              <span>{reservation.reservationNumber}</span>
+              <span className="text-line-strong">·</span>
+              <span>{guestPhoneOf(reservation)}</span>
+            </div>
+          </div>
+        );
+      },
+    },
+    {
+      key: 'stay',
+      header: 'Stay',
+      render: (reservation) => (
+        <div className="min-w-[150px]">
+          <div className="text-[12px] text-ink">
+            {formatDate(reservation.checkInDate)} → {formatDate(reservation.checkOutDate)}
+          </div>
+          <div className="mt-0.5 font-mono text-[10px] text-muted">
+            {stayLabel(reservation.checkInDate, reservation.checkOutDate)} · {occupancyLabel(reservation)}
+          </div>
         </div>
       ),
     },
     {
       key: 'room',
-      header: 'Room & Category',
-      render: (res) => (
-        <div>
-          <div className="font-medium text-slate-800">{res.roomTypeName}</div>
-          <div className="text-xs text-brand-600 font-semibold">
-            {res.roomNumber ? `Room ${res.roomNumber}` : 'Unassigned'}
-          </div>
-        </div>
-      ),
-    },
-    {
-      key: 'dates',
-      header: 'Stay Window',
-      render: (res) => (
-        <div>
-          <div className="text-xs font-semibold text-slate-800">
-            {res.checkInDate} <span className="text-slate-400">→</span> {res.checkOutDate}
-          </div>
-          <div className="text-[11px] text-slate-500">
-            {res.totalNights} night{res.totalNights > 1 ? 's' : ''} ({res.adults}A
-            {res.children > 0 ? `, ${res.children}C` : ''})
-          </div>
-        </div>
-      ),
-    },
-    {
-      key: 'status',
-      header: 'Status',
-      render: (res) => {
-        const conf = STATUS_BADGES[res.status];
+      header: 'Room',
+      render: (reservation) => {
+        const roomNumber = roomNumberOf(reservation);
         return (
-          <span
-            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border ${conf.badgeClass}`}
-          >
-            {conf.icon}
-            {conf.label}
-          </span>
+          <div className="min-w-[110px]">
+            <div className={cn('font-mono text-[12px]', roomNumber ? 'text-ink' : 'text-oxblood')}>
+              {roomNumber ? `Room ${roomNumber}` : 'Unassigned'}
+            </div>
+            <div className="mt-0.5 text-[10px] text-muted">{roomTypeNameOf(reservation)}</div>
+          </div>
         );
       },
     },
     {
-      key: 'financials',
-      header: 'Bill & Balance (Rule #3)',
-      render: (res) => (
+      key: 'status',
+      header: 'Status',
+      render: (reservation) => (
         <div>
-          <div className="text-xs font-bold text-slate-900">
-            ₹{(res.totalAmountInPaise / 100).toLocaleString('en-IN')}
-          </div>
-          <div className="text-[11px]">
-            {res.balanceAmountInPaise > 0 ? (
-              <span className="text-amber-600 font-medium">
-                Due: ₹{(res.balanceAmountInPaise / 100).toLocaleString('en-IN')}
-              </span>
-            ) : (
-              <span className="text-emerald-600 font-medium">Settled</span>
-            )}
+          <StatusBadge status={reservation.status} />
+          <div className="mt-1 text-[10px] text-muted">
+            {reservationSourceLabel[reservation.source] || titleCase(reservation.source)}
           </div>
         </div>
       ),
     },
     {
-      key: 'actions',
-      header: 'Actions',
-      render: (res) => (
-        <div className="flex items-center gap-1.5">
-          {res.status === ReservationStatus.CONFIRMED && (
-            <Button
-              size="sm"
-              className="text-xs h-7 px-2.5 bg-blue-600 hover:bg-blue-700 text-white gap-1"
-              onClick={() => handleOpenCheckIn(res)}
-            >
-              <DoorOpen className="w-3.5 h-3.5" />
-              Check In
-            </Button>
-          )}
-
-          {res.status === ReservationStatus.CHECKED_IN && (
-            <Button
-              size="sm"
-              className="text-xs h-7 px-2.5 bg-slate-900 hover:bg-slate-800 text-white gap-1"
-              onClick={() => handleOpenCheckOut(res)}
-            >
-              <LogOut className="w-3.5 h-3.5" />
-              Check Out
-            </Button>
-          )}
-
-          {res.status !== ReservationStatus.CHECKED_IN &&
-            res.status !== ReservationStatus.CHECKED_OUT &&
-            res.status !== ReservationStatus.CANCELLED && (
-              <Button
-                size="sm"
-                variant="outline"
-                className="text-xs h-7 px-2 text-rose-600 border-rose-200 hover:bg-rose-50"
-                onClick={() => handleCancelBooking(res.id, res.reservationNumber)}
-              >
-                Cancel
-              </Button>
+      key: 'balance',
+      header: 'Balance',
+      align: 'right',
+      render: (reservation) => (
+        <div>
+          <div
+            className={cn(
+              'font-mono text-[12px]',
+              reservation.balanceAmountInPaise > 0 ? 'text-ink' : 'text-[#3D5233]'
             )}
+          >
+            {formatMoney(reservation.balanceAmountInPaise, { showZeroDecimals: false })}
+          </div>
+          <div className="mt-0.5 text-[10px] text-muted">
+            of {formatMoney(reservation.totalAmountInPaise, { showZeroDecimals: false })}
+          </div>
         </div>
+      ),
+    },
+    {
+      key: 'open',
+      header: '',
+      align: 'right',
+      render: () => (
+        <span className="inline-flex items-center gap-1 text-[11px] text-muted">
+          Open <ChevronRight className="h-3.5 w-3.5" />
+        </span>
       ),
     },
   ];
 
+  const loading = reservations.loading && rows.length === 0;
+  const filtersActive = statusFilter !== 'all' || dateWindow !== 'all' || roomTypeFilter !== 'all' || Boolean(search.trim());
+
   return (
-    <div className="space-y-6">
-      {/* Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2">
-            <h1 className="text-2xl font-bold tracking-tight text-slate-900">Reservations Desk</h1>
-            <span className="px-2 py-0.5 text-xs font-bold rounded-full bg-amber-100 text-amber-800 border border-amber-200">
-              Sample Preview Data
-            </span>
-          </div>
-          <p className="text-sm text-slate-500">
-            Booking engine, room availability checking, check-in, and housekeeping check-out flow
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2.5">
-          <Link href="/guests">
-            <Button variant="outline" className="gap-2">
-              <Users className="w-4 h-4" />
-              Guest Directory
+    <div className="pb-10">
+      <PageHeader
+        title="Reservations"
+        description="The arrival book — holds, check-ins, departures, and the room assignment between them."
+        meta={activeBranch ? <Badge tone="neutral">{activeBranch.name}</Badge> : undefined}
+        actions={
+          <>
+            <Button
+              variant="secondary"
+              size="sm"
+              icon={<RefreshCw className={cn('h-3.5 w-3.5', reservations.refreshing && 'animate-spin')} />}
+              onClick={() => void refreshAll()}
+            >
+              Refresh
             </Button>
-          </Link>
-          <Button className="gap-2" onClick={() => setIsBookModalOpen(true)}>
-            <Plus className="w-4 h-4" />
-            Book Reservation
-          </Button>
-        </div>
-      </div>
+            {canManage && (
+              <Button size="sm" icon={<CalendarPlus className="h-3.5 w-3.5" />} onClick={openCreate}>
+                New reservation
+              </Button>
+            )}
+          </>
+        }
+      />
 
-      {/* KPI Cards */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-        <div className="bg-white p-3.5 rounded-xl border border-slate-200 shadow-sm">
-          <div className="text-xs font-medium text-slate-500">Total Bookings</div>
-          <div className="text-2xl font-bold text-slate-900 mt-1">{stats.total}</div>
-        </div>
-        <div className="bg-white p-3.5 rounded-xl border border-blue-200 shadow-sm bg-blue-50/20">
-          <div className="text-xs font-medium text-blue-700">In-House Guests</div>
-          <div className="text-2xl font-bold text-blue-600 mt-1">{stats.inHouse}</div>
-          <div className="text-[11px] text-blue-600/70 mt-0.5">Checked In</div>
-        </div>
-        <div className="bg-white p-3.5 rounded-xl border border-emerald-200 shadow-sm bg-emerald-50/20">
-          <div className="text-xs font-medium text-emerald-700">Confirmed</div>
-          <div className="text-2xl font-bold text-emerald-600 mt-1">{stats.confirmed}</div>
-          <div className="text-[11px] text-emerald-600/70 mt-0.5">Upcoming arrivals</div>
-        </div>
-        <div className="bg-white p-3.5 rounded-xl border border-slate-200 shadow-sm">
-          <div className="text-xs font-medium text-slate-500">Departures Today</div>
-          <div className="text-2xl font-bold text-slate-700 mt-1">{stats.checkedOut}</div>
-        </div>
-        <div className="bg-white p-3.5 rounded-xl border border-slate-200 shadow-sm">
-          <div className="text-xs font-medium text-slate-500">Advance Paid</div>
-          <div className="text-lg font-bold text-emerald-600 mt-1">
-            ₹{(stats.totalAdvance / 100).toLocaleString('en-IN')}
+      {!canView && (
+        <Notice tone="warning">
+          You do not have permission to view reservations. Ask an owner or manager for reservations.view.
+        </Notice>
+      )}
+
+      <section className="sheet mb-4 overflow-hidden">
+        <div className="grid grid-cols-2 divide-line sm:grid-cols-5 sm:divide-x">
+          <div className="px-4 py-4 sm:px-5">
+            <Kpi label="Arrivals today" value={counts.arrivals} tone="saffron" sub="Confirmed & expected" />
+          </div>
+          <div className="border-t border-line px-4 py-4 sm:border-t-0 sm:px-5">
+            <Kpi label="In house" value={counts.checked_in} tone="sage" sub="Currently checked in" />
+          </div>
+          <div className="border-t border-line px-4 py-4 sm:border-t-0 sm:px-5">
+            <Kpi label="Departures today" value={counts.departures} sub="Due to check out" />
+          </div>
+          <div className="border-t border-line px-4 py-4 sm:border-t-0 sm:px-5">
+            <Kpi label="Unassigned" value={counts.unassigned} tone="oxblood" sub="No room held yet" />
+          </div>
+          <div className="border-t border-line px-4 py-4 sm:border-t-0 sm:px-5">
+            <Kpi label="Confirmed value" value={formatMoney(counts.pipeline)} sub="Booked room revenue" />
           </div>
         </div>
-        <div className="bg-white p-3.5 rounded-xl border border-amber-200 shadow-sm bg-amber-50/20">
-          <div className="text-xs font-medium text-amber-700">Pending Dues</div>
-          <div className="text-lg font-bold text-amber-600 mt-1">
-            ₹{(stats.totalBalance / 100).toLocaleString('en-IN')}
-          </div>
-        </div>
-      </div>
+      </section>
 
-      {/* Filter and Search Controls */}
-      <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm space-y-3">
-        <div className="flex flex-col md:flex-row items-center justify-between gap-3">
-          {/* Status Tabs */}
-          <div className="flex items-center gap-1.5 overflow-x-auto w-full md:w-auto pb-1 md:pb-0">
-            <Filter className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-            <button
-              onClick={() => setSelectedStatus('all')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
-                selectedStatus === 'all'
-                  ? 'bg-brand-600 text-white shadow-sm'
-                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-              }`}
-            >
-              All ({reservations.length})
-            </button>
-            <button
-              onClick={() => setSelectedStatus(ReservationStatus.CONFIRMED)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
-                selectedStatus === ReservationStatus.CONFIRMED
-                  ? 'bg-brand-600 text-white shadow-sm'
-                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-              }`}
-            >
-              Confirmed ({stats.confirmed})
-            </button>
-            <button
-              onClick={() => setSelectedStatus(ReservationStatus.CHECKED_IN)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
-                selectedStatus === ReservationStatus.CHECKED_IN
-                  ? 'bg-brand-600 text-white shadow-sm'
-                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-              }`}
-            >
-              In-House ({stats.inHouse})
-            </button>
-            <button
-              onClick={() => setSelectedStatus(ReservationStatus.CHECKED_OUT)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
-                selectedStatus === ReservationStatus.CHECKED_OUT
-                  ? 'bg-brand-600 text-white shadow-sm'
-                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-              }`}
-            >
-              Checked Out ({stats.checkedOut})
-            </button>
-          </div>
-
-          {/* Search + View */}
-          <div className="flex items-center gap-2 w-full md:w-auto justify-end">
-            <div className="relative flex-1 md:w-72">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-              <input
-                type="text"
-                placeholder="Search ref #, guest name, phone..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-9 pr-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500"
+      <section className="sheet mb-4">
+        <div className="flex flex-col gap-3 px-3 py-3">
+          <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between">
+            <Tabs
+              items={statusTabs.map((tab) => ({
+                ...tab,
+                count: counts[tab.value as keyof typeof counts],
+              }))}
+              value={statusFilter}
+              onChange={setStatusFilter}
+              className="border-0 pb-0"
+            />
+            <div className="flex flex-wrap items-center gap-2">
+              <Segmented
+                size="sm"
+                value={dateWindow}
+                onChange={(next) => setDateWindow(next as typeof dateWindow)}
+                options={[
+                  { value: 'all', label: 'All dates' },
+                  { value: 'today', label: 'Today' },
+                  { value: 'next7', label: 'Next 7' },
+                ]}
               />
-            </div>
-            <div className="flex items-center bg-slate-100 p-1 rounded-lg border border-slate-200">
-              <button
-                onClick={() => setViewMode('table')}
-                className={`p-1.5 rounded-md ${
-                  viewMode === 'table' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-700'
-                }`}
-                title="Table View"
+              <Select
+                value={roomTypeFilter}
+                onChange={(e) => setRoomTypeFilter(e.target.value)}
+                className="h-8 w-[150px] text-[11.5px]"
+                aria-label="Filter by room type"
               >
-                <List className="w-4 h-4" />
-              </button>
-              <button
-                onClick={() => setViewMode('grid')}
-                className={`p-1.5 rounded-md ${
-                  viewMode === 'grid' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-700'
-                }`}
-                title="Cards View"
-              >
-                <LayoutGrid className="w-4 h-4" />
-              </button>
+                <option value="all">All room types</option>
+                {typeRows.map((type) => (
+                  <option key={type.id} value={type.id}>
+                    {type.name}
+                  </option>
+                ))}
+              </Select>
             </div>
           </div>
-        </div>
-      </div>
-
-      {/* Main Content Area */}
-      {viewMode === 'table' ? (
-        <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-          <Table data={filteredReservations} columns={columns} />
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {filteredReservations.map((res) => {
-            const conf = STATUS_BADGES[res.status];
-            return (
-              <div
-                key={res.id}
-                className="bg-white rounded-xl border border-slate-200 p-4 shadow-sm hover:shadow-md transition-shadow flex flex-col justify-between"
+          <div className="flex flex-wrap items-center gap-2 border-t border-line pt-2.5">
+            <div className="relative w-full sm:w-72">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted" />
+              <Input
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Guest, phone, reservation, room"
+                className="h-9 pl-9 pr-8 text-[12.5px]"
+                aria-label="Search reservations"
+              />
+              {search && (
+                <button
+                  onClick={() => setSearch('')}
+                  className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-muted hover:text-ink"
+                  aria-label="Clear search"
+                >
+                  <X className="h-3 w-3" />
+                </button>
+              )}
+            </div>
+            <span className="text-[11px] text-muted">
+              {filtered.length} reservation{filtered.length === 1 ? '' : 's'} in view
+            </span>
+            {filtersActive && (
+              <button
+                onClick={() => {
+                  setStatusFilter('all');
+                  setDateWindow('all');
+                  setRoomTypeFilter('all');
+                  setSearch('');
+                }}
+                className="ml-auto text-[11px] text-muted underline-offset-2 hover:text-ink hover:underline"
               >
-                <div>
-                  <div className="flex items-start justify-between gap-2">
-                    <div>
-                      <span className="font-mono text-xs font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-800 border border-slate-200">
-                        {res.reservationNumber}
-                      </span>
-                      <h3 className="font-bold text-slate-900 mt-1">{res.guestName}</h3>
-                      <div className="text-xs text-slate-500">{res.guestPhone}</div>
-                    </div>
-                    <span
-                      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold border ${conf.badgeClass}`}
-                    >
-                      {conf.icon}
-                      {conf.label}
-                    </span>
-                  </div>
+                Clear filters
+              </button>
+            )}
+          </div>
+        </div>
+      </section>
 
-                  <div className="mt-3 pt-3 border-t border-slate-100 space-y-1.5 text-xs text-slate-600">
-                    <div className="flex justify-between">
-                      <span className="text-slate-400">Category:</span>
-                      <span className="font-medium text-slate-800">{res.roomTypeName}</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-slate-400">Room Assigned:</span>
-                      <span className="font-bold text-brand-600">
-                        {res.roomNumber ? `Room ${res.roomNumber}` : 'Unassigned'}
-                      </span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-slate-400">Stay:</span>
-                      <span>
-                        {res.checkInDate} → {res.checkOutDate} ({res.totalNights}N)
-                      </span>
-                    </div>
-                    <div className="flex justify-between font-bold text-slate-900 pt-1 border-t border-slate-100">
-                      <span>Total (Rule #3):</span>
-                      <span>₹{(res.totalAmountInPaise / 100).toLocaleString('en-IN')}</span>
-                    </div>
-                    {res.balanceAmountInPaise > 0 ? (
-                      <div className="flex justify-between text-amber-600 font-semibold">
-                        <span>Balance Due:</span>
-                        <span>₹{(res.balanceAmountInPaise / 100).toLocaleString('en-IN')}</span>
-                      </div>
-                    ) : (
-                      <div className="text-emerald-600 font-semibold text-right">Settled in Full</div>
-                    )}
-                  </div>
-                </div>
-
-                <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-end gap-2">
-                  {res.status === ReservationStatus.CONFIRMED && (
-                    <Button
-                      size="sm"
-                      className="w-full text-xs h-8 bg-blue-600 hover:bg-blue-700 text-white gap-1"
-                      onClick={() => handleOpenCheckIn(res)}
-                    >
-                      <DoorOpen className="w-3.5 h-3.5" />
-                      Check In
-                    </Button>
-                  )}
-                  {res.status === ReservationStatus.CHECKED_IN && (
-                    <Button
-                      size="sm"
-                      className="w-full text-xs h-8 bg-slate-900 hover:bg-slate-800 text-white gap-1"
-                      onClick={() => handleOpenCheckOut(res)}
-                    >
-                      <LogOut className="w-3.5 h-3.5" />
-                      Check Out
-                    </Button>
-                  )}
-                </div>
-              </div>
-            );
-          })}
+      {loading && (
+        <div className="sheet p-4">
+          <div className="space-y-2">
+            {Array.from({ length: 8 }).map((_, i) => (
+              <div key={i} className="h-14 animate-pulse rounded-lg bg-bone/80" />
+            ))}
+          </div>
         </div>
       )}
 
-      {/* Booking Modal */}
-      <Modal
-        isOpen={isBookModalOpen}
-        onClose={() => setIsBookModalOpen(false)}
-        title="Book New Hotel Reservation"
-      >
-        <form onSubmit={handleCreateBooking} className="space-y-4">
-          <div className="bg-brand-50/50 p-3 rounded-lg border border-brand-100 text-xs text-brand-900 flex items-center justify-between">
-            <div>
-              <span className="font-semibold">Nights:</span> {computedNights} night{computedNights > 1 ? 's' : ''}
-            </div>
-            <div>
-              <span className="font-semibold">Total:</span> ₹{computedTotal.toLocaleString('en-IN')}
-            </div>
-            <div>
-              <span className="font-semibold">Balance Due:</span> ₹{computedBalance.toLocaleString('en-IN')}
-            </div>
-          </div>
+      {!loading && reservations.error && rows.length === 0 && (
+        <ErrorState message={reservations.error} onRetry={() => void reservations.refresh()} />
+      )}
 
-          <div className="grid grid-cols-2 gap-3">
-            <Input
-              label="Guest Full Name"
-              placeholder="e.g. Rahul Sharma"
-              value={guestName}
-              onChange={(e) => setGuestName(e.target.value)}
-              required
-            />
-            <Input
-              label="Phone Number"
-              placeholder="e.g. 9876543210"
-              value={guestPhone}
-              onChange={(e) => setGuestPhone(e.target.value)}
-              required
-            />
-          </div>
+      {!loading && !reservations.error && rows.length === 0 && (
+        <div className="sheet paper-texture">
+          <EmptyState
+            title="The arrival book is empty"
+            description="Create the first reservation — a walk-in, a phone hold, or a booking that came in through a channel."
+            icon={<CalendarDays className="h-5 w-5" />}
+            action={
+              canManage ? (
+                <Button size="sm" icon={<CalendarPlus className="h-3.5 w-3.5" />} onClick={openCreate}>
+                  Create the first reservation
+                </Button>
+              ) : undefined
+            }
+          />
+        </div>
+      )}
 
-          <div className="grid grid-cols-2 gap-3">
-            <Input
-              label="Email Address (Optional)"
-              type="email"
-              placeholder="guest@example.com"
-              value={guestEmail}
-              onChange={(e) => setGuestEmail(e.target.value)}
+      {!loading && rows.length > 0 && (
+        <section className="sheet overflow-hidden">
+          {filtered.length === 0 ? (
+            <EmptyState
+              compact
+              icon={<Search className="h-5 w-5" />}
+              title="No reservations match"
+              description="Try another status, date window, or search term."
+              action={
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  onClick={() => {
+                    setStatusFilter('all');
+                    setDateWindow('all');
+                    setRoomTypeFilter('all');
+                    setSearch('');
+                  }}
+                >
+                  Clear filters
+                </Button>
+              }
             />
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">Room Category</label>
-              <select
-                value={roomTypeName}
-                onChange={(e) => {
-                  setRoomTypeName(e.target.value);
-                  if (e.target.value === 'Standard King') setRoomRate(2500);
-                  else if (e.target.value === 'Deluxe Suite') setRoomRate(4500);
-                  else if (e.target.value === 'Executive Suite') setRoomRate(7500);
-                  else if (e.target.value === 'Presidential Penthouse') setRoomRate(15000);
-                }}
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
-              >
-                <option value="Standard King">Standard King — ₹2,500/night</option>
-                <option value="Deluxe Suite">Deluxe Suite — ₹4,500/night</option>
-                <option value="Executive Suite">Executive Suite — ₹7,500/night</option>
-                <option value="Presidential Penthouse">Presidential Penthouse — ₹15,000/night</option>
-              </select>
-            </div>
-          </div>
+          ) : (
+            <DataTable
+              columns={columns}
+              rows={filtered}
+              rowKey={(reservation) => reservation.id}
+              onRowClick={(reservation) => setSelectedId(reservation.id)}
+            />
+          )}
+        </section>
+      )}
 
-          <div className="grid grid-cols-2 gap-3">
-            <Input
-              label="Check-In Date"
-              type="date"
-              value={checkInDate}
-              onChange={(e) => setCheckInDate(e.target.value)}
-              required
-            />
-            <Input
-              label="Check-Out Date"
-              type="date"
-              value={checkOutDate}
-              onChange={(e) => setCheckOutDate(e.target.value)}
-              required
-            />
-          </div>
-
-          <div className="grid grid-cols-3 gap-3">
-            <Input
-              label="Adults"
-              type="number"
-              min="1"
-              value={adults}
-              onChange={(e) => setAdults(e.target.value)}
-              required
-            />
-            <Input
-              label="Children"
-              type="number"
-              min="0"
-              value={childrenCount}
-              onChange={(e) => setChildrenCount(e.target.value)}
-            />
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">Source</label>
-              <select
-                value={source}
-                onChange={(e) => setSource(e.target.value as ReservationSource)}
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
-              >
-                <option value={ReservationSource.WALK_IN}>Walk In</option>
-                <option value={ReservationSource.PHONE}>Phone</option>
-                <option value={ReservationSource.DIRECT_WEB}>Direct Web</option>
-                <option value={ReservationSource.OTA}>OTA (Booking/Agoda)</option>
-              </select>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-2 gap-3">
-            <Input
-              label="Advance Deposit (₹)"
-              type="number"
-              value={advanceRupees}
-              onChange={(e) => setAdvanceRupees(e.target.value)}
-            />
-            <Input
-              label="Special Requests / Notes"
-              placeholder="e.g. Quiet room, extra towels"
-              value={specialRequests}
-              onChange={(e) => setSpecialRequests(e.target.value)}
-            />
-          </div>
-
-          <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
-            <Button type="button" variant="outline" onClick={() => setIsBookModalOpen(false)}>
-              Cancel
-            </Button>
-            <Button type="submit" disabled={isSubmitting}>
-              {isSubmitting ? 'Confirming...' : 'Confirm Reservation'}
-            </Button>
-          </div>
-        </form>
-      </Modal>
-
-      {/* Action Modal (Check-In / Check-Out) */}
-      <Modal
-        isOpen={Boolean(selectedRes && actionType)}
-        onClose={() => {
-          setSelectedRes(null);
-          setActionType(null);
-        }}
-        title={
-          actionType === 'check-in'
-            ? `Check-In Guest: ${selectedRes?.guestName}`
-            : `Check-Out Guest: ${selectedRes?.guestName}`
+      {/* Reservation drawer */}
+      <Drawer
+        open={Boolean(selected)}
+        onClose={() => setSelectedId(null)}
+        title={selected ? selected.reservationNumber : 'Reservation'}
+        description={
+          selected
+            ? `${reservationSourceLabel[selected.source] || titleCase(selected.source)} · created ${
+                selected.createdAt ? formatRelative(selected.createdAt) : 'recently'
+              }`
+            : undefined
+        }
+        width="max-w-xl"
+        footer={
+          selected ? (
+            <>
+              {canManage && selected.status !== 'checked_in' && selected.status !== 'checked_out' && selected.status !== 'cancelled' && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  icon={<Ban className="h-3.5 w-3.5" />}
+                  onClick={openCancel}
+                >
+                  Cancel
+                </Button>
+              )}
+              {canManage && selected.status === 'checked_in' && (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  icon={<LogOut className="h-3.5 w-3.5" />}
+                  onClick={openCheckOut}
+                >
+                  Check out
+                </Button>
+              )}
+              {canManage &&
+                (selected.status === 'confirmed' ||
+                  selected.status === 'unconfirmed' ||
+                  selected.status === 'no_show') && (
+                  <Button size="sm" icon={<LogIn className="h-3.5 w-3.5" />} onClick={openCheckIn}>
+                    Check in
+                  </Button>
+                )}
+            </>
+          ) : undefined
         }
       >
-        {selectedRes && (
-          <div className="space-y-4">
-            <div className="bg-slate-50 p-3 rounded-lg text-xs space-y-1.5 border border-slate-200">
-              <div className="flex justify-between">
-                <span className="text-slate-500">Booking Ref:</span>
-                <span className="font-mono font-bold">{selectedRes.reservationNumber}</span>
+        {selected && (
+          <div className="space-y-4 p-4 sm:p-5">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <StatusBadge status={selected.status} />
+              <span className="font-mono text-[10.5px] text-muted">
+                {selected.actualCheckInAt
+                  ? `In ${formatDateTime(selected.actualCheckInAt)}`
+                  : `Arrives ${formatDate(selected.checkInDate)}`}
+              </span>
+            </div>
+
+            <div className="overflow-hidden rounded-xl border border-line bg-paper">
+              <div className="flex items-start justify-between gap-3 border-b border-line px-3.5 py-3">
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2">
+                    <UserRound className="h-3.5 w-3.5 text-muted" />
+                    <span className="truncate text-[14px] font-medium text-ink">{guestNameOf(selected)}</span>
+                    {guestOfReservation(selected)?.vipStatus && <Badge tone="saffron">VIP</Badge>}
+                  </div>
+                  <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted">
+                    <span className="inline-flex items-center gap-1">
+                      <Phone className="h-3 w-3" /> {guestPhoneOf(selected)}
+                    </span>
+                    {guestOfReservation(selected)?.email && (
+                      <span className="inline-flex items-center gap-1">
+                        <Mail className="h-3 w-3" /> {guestOfReservation(selected)?.email}
+                      </span>
+                    )}
+                  </div>
+                </div>
+                <span className="font-mono text-[10px] text-muted">{selected.reservationNumber}</span>
               </div>
-              <div className="flex justify-between">
-                <span className="text-slate-500">Room Category:</span>
-                <span className="font-semibold">{selectedRes.roomTypeName}</span>
+              <div className="grid grid-cols-2 divide-x divide-line border-b border-line sm:grid-cols-4">
+                <div className="px-3.5 py-2.5">
+                  <div className="label">Check-in</div>
+                  <div className="mt-0.5 font-mono text-[11.5px] text-ink">{formatDate(selected.checkInDate)}</div>
+                </div>
+                <div className="px-3.5 py-2.5">
+                  <div className="label">Check-out</div>
+                  <div className="mt-0.5 font-mono text-[11.5px] text-ink">{formatDate(selected.checkOutDate)}</div>
+                </div>
+                <div className="border-t border-line px-3.5 py-2.5 sm:border-t-0">
+                  <div className="label">Stay</div>
+                  <div className="mt-0.5 text-[11.5px] text-ink">
+                    {stayLabel(selected.checkInDate, selected.checkOutDate)}
+                  </div>
+                </div>
+                <div className="border-t border-line px-3.5 py-2.5 sm:border-t-0">
+                  <div className="label">Party</div>
+                  <div className="mt-0.5 text-[11.5px] text-ink">{selected.adults + selected.children} guests</div>
+                </div>
               </div>
-              <div className="flex justify-between">
-                <span className="text-slate-500">Outstanding Balance:</span>
-                <span className="font-bold text-slate-900">
-                  ₹{(selectedRes.balanceAmountInPaise / 100).toLocaleString('en-IN')}
-                </span>
+              <div className="grid grid-cols-2 divide-x divide-line">
+                <div className="px-3.5 py-2.5">
+                  <div className="label">Room</div>
+                  <div className="mt-0.5 flex items-center gap-1.5 text-[12px] text-ink">
+                    <DoorOpen className="h-3 w-3 text-muted" />
+                    {roomNumberOf(selected) ? `Room ${roomNumberOf(selected)}` : 'Not assigned'}
+                  </div>
+                </div>
+                <div className="px-3.5 py-2.5">
+                  <div className="label">Room type</div>
+                  <div className="mt-0.5 flex items-center gap-1.5 text-[12px] text-ink">
+                    <BedDouble className="h-3 w-3 text-muted" />
+                    {roomTypeNameOf(selected)}
+                  </div>
+                </div>
               </div>
             </div>
 
-            {actionType === 'check-in' ? (
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Assign Room Number
-                </label>
-                <input
-                  type="text"
-                  value={assignedRoomNumber}
-                  onChange={(e) => setAssignedRoomNumber(e.target.value)}
-                  placeholder="e.g. 101, 102"
-                  className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
-                  required
-                />
-                <p className="text-[11px] text-slate-500 mt-1">
-                  Checking in transitions room to <strong>Occupied</strong> and generates electronic keycard link.
-                </p>
+            {(guestOfReservation(selected)?.idProofNumber || guestOfReservation(selected)?.idProofType) && (
+              <div className="flex items-center justify-between gap-3 rounded-lg border border-line bg-paper px-3.5 py-2.5 text-[11.5px]">
+                <span className="text-muted">
+                  {idProofOptions.find((option) => option.value === guestOfReservation(selected)?.idProofType)?.label ||
+                    'ID document'}
+                </span>
+                <span className="font-mono text-ink">{guestOfReservation(selected)?.idProofNumber || '—'}</span>
               </div>
-            ) : (
-              <div className="p-3 bg-amber-50 rounded-lg border border-amber-200 text-xs text-amber-900 space-y-1">
-                <div className="font-bold">Housekeeping Trigger Notice:</div>
-                <p>
-                  Checking out clears the reservation and automatically marks Room{' '}
-                  <strong>{selectedRes.roomNumber || 'N/A'}</strong> as <strong>DIRTY</strong> for housekeeping linen
-                  turnaround.
+            )}
+
+            <div className="rounded-xl border border-line bg-card">
+              <div className="border-b border-line px-3.5 py-2.5">
+                <h3 className="font-display text-[16px] text-ink">Folio forecast</h3>
+              </div>
+              <div className="space-y-1.5 px-3.5 py-3 font-mono text-[11.5px]">
+                <div className="flex justify-between text-muted">
+                  <span>
+                    {formatMoney(selected.roomRateInPaise)} × {selected.totalNights} night
+                    {selected.totalNights === 1 ? '' : 's'}
+                  </span>
+                  <span>{formatMoney(selected.totalAmountInPaise)}</span>
+                </div>
+                <div className="flex justify-between text-muted">
+                  <span>Advance paid</span>
+                  <span>-{formatMoney(selected.advancePaidInPaise)}</span>
+                </div>
+                <div className="flex justify-between border-t border-dashed border-line pt-1.5 text-[13px] font-medium text-ink">
+                  <span className="font-sans">Balance on room</span>
+                  <span className={selected.balanceAmountInPaise > 0 ? 'text-oxblood' : 'text-[#3D5233]'}>
+                    {formatMoney(selected.balanceAmountInPaise)}
+                  </span>
+                </div>
+              </div>
+              <div className="border-t border-line px-3.5 py-2 text-[10.5px] text-muted">
+                Room service charges are added to the room folio and are not included above.
+              </div>
+            </div>
+
+            {selected.specialRequests && (
+              <div>
+                <div className="label mb-1">Special requests</div>
+                <p className="rounded-lg border border-line bg-paper px-3 py-2 text-[12px] leading-relaxed text-ink-soft">
+                  {selected.specialRequests}
                 </p>
               </div>
             )}
 
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">Notes / Remarks</label>
-              <textarea
-                rows={2}
-                value={actionNotes}
-                onChange={(e) => setActionNotes(e.target.value)}
-                placeholder="e.g. Identity verified, room key returned"
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
-              />
-            </div>
-
-            <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
-              <Button
-                variant="outline"
-                onClick={() => {
-                  setSelectedRes(null);
-                  setActionType(null);
-                }}
-              >
-                Cancel
-              </Button>
-              <Button onClick={handleExecuteAction}>
-                {actionType === 'check-in' ? 'Complete Check-In' : 'Complete Check-Out'}
-              </Button>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-line pt-3 text-[10.5px] text-muted">
+              <span className="inline-flex items-center gap-1.5">
+                <Clock className="h-3 w-3" /> Booked {selected.createdAt ? formatRelative(selected.createdAt) : '—'}
+              </span>
+              {selected.actualCheckOutAt && (
+                <span className="inline-flex items-center gap-1.5">
+                  <LogOut className="h-3 w-3" /> Departed {formatDateTime(selected.actualCheckOutAt)}
+                </span>
+              )}
             </div>
           </div>
         )}
+      </Drawer>
+
+      {/* Create reservation */}
+      <Modal
+        open={createOpen}
+        onClose={() => setCreateOpen(false)}
+        title="New reservation"
+        description="Check availability, hold the room, and capture the guest in one pass."
+        size="xl"
+        footer={
+          <>
+            <div className="mr-auto hidden text-[11px] text-muted sm:block">
+              {formNights} night{formNights === 1 ? '' : 's'} · {formatMoney(formTotal)} total ·{' '}
+              <span className={formBalance > 0 ? 'text-oxblood' : 'text-[#3D5233]'}>{formatMoney(formBalance)} balance</span>
+            </div>
+            <Button variant="secondary" onClick={() => setCreateOpen(false)} disabled={saving}>
+              Cancel
+            </Button>
+            <Button onClick={() => void submitCreate()} loading={saving}>
+              Create reservation
+            </Button>
+          </>
+        }
+      >
+        <div className="space-y-5 px-5 py-4">
+          {formError && <Notice tone="danger">{formError}</Notice>}
+
+          <div>
+            <div className="mb-2 flex items-center gap-2 text-[12px] font-medium text-ink">
+              <span className="flex h-5 w-5 items-center justify-center rounded-full border border-line bg-bone font-mono text-[10px]">
+                1
+              </span>
+              Stay
+            </div>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              <Field label="Check-in" required>
+                <Input
+                  type="date"
+                  value={form.checkInDate}
+                  onChange={(e) => setForm((prev) => ({ ...prev, checkInDate: e.target.value }))}
+                />
+              </Field>
+              <Field label="Check-out" required>
+                <Input
+                  type="date"
+                  value={form.checkOutDate}
+                  min={addDaysISO(1, new Date(form.checkInDate || todayISO()))}
+                  onChange={(e) => setForm((prev) => ({ ...prev, checkOutDate: e.target.value }))}
+                />
+              </Field>
+              <Field label="Room type" required>
+                <Select
+                  value={form.roomTypeId}
+                  onChange={(e) =>
+                    setForm((prev) => ({ ...prev, roomTypeId: e.target.value, roomId: '' }))
+                  }
+                >
+                  <option value="">Choose a type</option>
+                  {typeRows.map((type) => (
+                    <option key={type.id} value={type.id}>
+                      {type.name} · {formatMoney(type.basePriceInPaise)}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+              <Field label="Source">
+                <Select
+                  value={form.source}
+                  onChange={(e) => setForm((prev) => ({ ...prev, source: e.target.value }))}
+                >
+                  {sourceOptions.map((option) => (
+                    <option key={option.value} value={option.value}>
+                      {option.label}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+            </div>
+            <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
+              <Field label="Adults">
+                <Input
+                  type="number"
+                  min={1}
+                  value={form.adults}
+                  onChange={(e) => setForm((prev) => ({ ...prev, adults: e.target.value }))}
+                  className="font-mono"
+                />
+              </Field>
+              <Field label="Children">
+                <Input
+                  type="number"
+                  min={0}
+                  value={form.children}
+                  onChange={(e) => setForm((prev) => ({ ...prev, children: e.target.value }))}
+                  className="font-mono"
+                />
+              </Field>
+              <Field label="Nightly rate">
+                <div className="flex h-10 items-center rounded-lg border border-line bg-bone px-3 font-mono text-[13px] text-ink">
+                  {selectedType ? formatMoney(selectedType.basePriceInPaise) : '—'}
+                </div>
+              </Field>
+              <Field label="Stay total">
+                <div className="flex h-10 items-center rounded-lg border border-line bg-bone px-3 font-mono text-[13px] text-ink">
+                  {selectedType ? formatMoney(formTotal) : '—'}
+                </div>
+              </Field>
+            </div>
+          </div>
+
+          <div className="border-t border-line pt-4">
+            <div className="mb-2 flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 text-[12px] font-medium text-ink">
+                <span className="flex h-5 w-5 items-center justify-center rounded-full border border-line bg-bone font-mono text-[10px]">
+                  2
+                </span>
+                Guest
+              </div>
+              <Segmented
+                size="sm"
+                value={form.guestMode}
+                onChange={(next) =>
+                  setForm((prev) => ({ ...prev, guestMode: next as 'new' | 'existing', guestId: '' }))
+                }
+                options={[
+                  { value: 'new', label: 'New guest' },
+                  { value: 'existing', label: 'Returning' },
+                ]}
+              />
+            </div>
+
+            {form.guestMode === 'existing' ? (
+              <Field
+                label="Guest profile"
+                required
+                hint={canGuests ? `${guestRows.length} profiles on file` : 'Guest profiles need guests.manage'}
+              >
+                <Select
+                  value={form.guestId}
+                  onChange={(e) => setForm((prev) => ({ ...prev, guestId: e.target.value }))}
+                  disabled={!canGuests || guestRows.length === 0}
+                >
+                  <option value="">
+                    {guestRows.length === 0 ? 'No guest profiles available' : 'Choose a guest'}
+                  </option>
+                  {guestRows.map((guest) => (
+                    <option key={guest.id} value={guest.id}>
+                      {guest.name} · {guest.phone}
+                      {guest.vipStatus ? ' · VIP' : ''}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+            ) : (
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                <Field label="Full name" required>
+                  <Input
+                    value={form.guestName}
+                    onChange={(e) => setForm((prev) => ({ ...prev, guestName: e.target.value }))}
+                    placeholder="Ananya Rao"
+                  />
+                </Field>
+                <Field label="Phone" required>
+                  <Input
+                    value={form.guestPhone}
+                    onChange={(e) => setForm((prev) => ({ ...prev, guestPhone: e.target.value }))}
+                    placeholder="98765 43210"
+                    inputMode="tel"
+                  />
+                </Field>
+                <Field label="Email">
+                  <Input
+                    type="email"
+                    value={form.guestEmail}
+                    onChange={(e) => setForm((prev) => ({ ...prev, guestEmail: e.target.value }))}
+                    placeholder="guest@email.com"
+                  />
+                </Field>
+                <Field label="ID proof">
+                  <Select
+                    value={form.idProofType}
+                    onChange={(e) => setForm((prev) => ({ ...prev, idProofType: e.target.value }))}
+                  >
+                    {idProofOptions.map((option) => (
+                      <option key={option.value} value={option.value}>
+                        {option.label}
+                      </option>
+                    ))}
+                  </Select>
+                </Field>
+                <Field label="ID number" className="sm:col-span-2">
+                  <Input
+                    value={form.idProofNumber}
+                    onChange={(e) => setForm((prev) => ({ ...prev, idProofNumber: e.target.value }))}
+                    placeholder="XXXX XXXX 1234"
+                    className="font-mono"
+                  />
+                </Field>
+              </div>
+            )}
+          </div>
+
+          <div className="border-t border-line pt-4">
+            <div className="mb-2 flex items-center gap-2 text-[12px] font-medium text-ink">
+              <span className="flex h-5 w-5 items-center justify-center rounded-full border border-line bg-bone font-mono text-[10px]">
+                3
+              </span>
+              Room & payment
+            </div>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <Field
+                label="Assign a room now"
+                hint={
+                  availability.loading
+                    ? 'Checking availability…'
+                    : availability.data
+                      ? `${availability.data.availableCount} of ${availability.data.totalRooms} rooms free for these dates`
+                      : 'Optional — a clean room is auto-assigned at check-in.'
+                }
+              >
+                <Select
+                  value={form.roomId}
+                  onChange={(e) => setForm((prev) => ({ ...prev, roomId: e.target.value }))}
+                  disabled={!form.roomTypeId || availability.loading}
+                >
+                  <option value="">Assign at check-in</option>
+                  {(availability.data?.availableRooms || []).map((room) => (
+                    <option key={room.id} value={room.id}>
+                      Room {room.roomNumber} · {room.floor}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+              <Field label="Advance paid" hint="Recorded against the reservation; balance stays on the folio.">
+                <div className="relative">
+                  <IndianRupee className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted" />
+                  <Input
+                    type="number"
+                    min={0}
+                    step="0.01"
+                    value={form.advance}
+                    onChange={(e) => setForm((prev) => ({ ...prev, advance: e.target.value }))}
+                    placeholder="0"
+                    className="pl-8 font-mono"
+                  />
+                </div>
+              </Field>
+            </div>
+
+            {availability.error && form.roomTypeId && (
+              <Notice tone="warning" className="mt-3">
+                Availability could not be checked: {availability.error}. You can still hold the room type.
+              </Notice>
+            )}
+
+            <Field label="Special requests" className="mt-3">
+              <Textarea
+                value={form.specialRequests}
+                onChange={(e) => setForm((prev) => ({ ...prev, specialRequests: e.target.value }))}
+                placeholder="High floor, airport pickup, early check-in…"
+                rows={2}
+              />
+            </Field>
+          </div>
+        </div>
+      </Modal>
+
+      {/* Check-in */}
+      <Modal
+        open={checkInOpen}
+        onClose={() => setCheckInOpen(false)}
+        title={selected ? `Check in ${guestNameOf(selected)}` : 'Check in'}
+        description={
+          selected
+            ? `${selected.reservationNumber} · ${stayLabel(selected.checkInDate, selected.checkOutDate)} · ${roomTypeNameOf(selected)}`
+            : undefined
+        }
+        size="md"
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setCheckInOpen(false)} disabled={checkInBusy}>
+              Cancel
+            </Button>
+            <Button onClick={() => void submitCheckIn()} loading={checkInBusy} icon={<LogIn className="h-4 w-4" />}>
+              Check in guest
+            </Button>
+          </>
+        }
+      >
+        <div className="space-y-4 px-5 py-4">
+          {selected && (
+            <div className="flex items-center justify-between gap-3 rounded-lg border border-line bg-paper px-3.5 py-2.5">
+              <div className="text-[12px] text-ink">
+                {guestNameOf(selected)} <span className="text-muted">· {guestPhoneOf(selected)}</span>
+              </div>
+              <StatusBadge status={selected.status} />
+            </div>
+          )}
+          <Field
+            label="Assign room"
+            hint={
+              checkInRooms.length
+                ? `${checkInRooms.length} sellable room(s) of this type`
+                : 'No clean room is available right now — the API may still assign one automatically.'
+            }
+          >
+            <Select value={checkInRoomId} onChange={(e) => setCheckInRoomId(e.target.value)}>
+              <option value="">Let the API assign a clean room</option>
+              {checkInRooms.map((room) => (
+                <option key={room.id} value={room.id}>
+                  Room {room.roomNumber} · {room.floor} · {titleCase(room.status)}
+                </option>
+              ))}
+            </Select>
+          </Field>
+          <Field label="Check-in notes">
+            <Textarea
+              value={checkInNotes}
+              onChange={(e) => setCheckInNotes(e.target.value)}
+              placeholder="ID verified, key issued, welcome amenities sent."
+              rows={2}
+            />
+          </Field>
+          <Notice tone="neutral">
+            Check-in marks the room occupied and opens the room folio for room-service charges.
+          </Notice>
+        </div>
+      </Modal>
+
+      {/* Check-out */}
+      <Modal
+        open={checkOutOpen}
+        onClose={() => setCheckOutOpen(false)}
+        title={selected ? `Check out ${guestNameOf(selected)}` : 'Check out'}
+        description={
+          selected
+            ? `Room ${roomNumberOf(selected) || '—'} · departure ${formatDate(selected.checkOutDate)}`
+            : undefined
+        }
+        size="md"
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setCheckOutOpen(false)} disabled={checkOutBusy}>
+              Cancel
+            </Button>
+            <Button onClick={() => void submitCheckOut()} loading={checkOutBusy} icon={<LogOut className="h-4 w-4" />}>
+              Check out guest
+            </Button>
+          </>
+        }
+      >
+        <div className="space-y-4 px-5 py-4">
+          {selected && selected.balanceAmountInPaise > 0 && (
+            <Notice tone="warning">
+              {formatMoney(selected.balanceAmountInPaise)} is still outstanding on the reservation. Settle the folio before
+              the guest leaves — check-out itself does not close the invoice.
+            </Notice>
+          )}
+          <Field label="Check-out notes">
+            <Textarea
+              value={checkOutNotes}
+              onChange={(e) => setCheckOutNotes(e.target.value)}
+              placeholder="Minibar checked, key returned, luggage assisted."
+              rows={2}
+            />
+          </Field>
+          <Notice tone="neutral">
+            Check-out releases the guest and moves the room to dirty, ready for the housekeeping turn.
+          </Notice>
+        </div>
+      </Modal>
+
+      {/* Cancel */}
+      <Modal
+        open={cancelOpen}
+        onClose={() => setCancelOpen(false)}
+        title="Cancel reservation"
+        description={selected ? `${selected.reservationNumber} · ${guestNameOf(selected)}` : undefined}
+        size="sm"
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setCancelOpen(false)} disabled={cancelBusy}>
+              Keep reservation
+            </Button>
+            <Button variant="danger" onClick={() => void submitCancel()} loading={cancelBusy}>
+              Cancel reservation
+            </Button>
+          </>
+        }
+      >
+        <div className="space-y-3 px-5 py-4">
+          <Notice tone="warning">
+            Cancelling releases any held room. Advance payments are recorded on the reservation but are not refunded by this
+            action.
+          </Notice>
+          <Field label="Reason" hint="Optional, but useful for the handover log.">
+            <Textarea
+              value={cancelReason}
+              onChange={(e) => setCancelReason(e.target.value)}
+              placeholder="Guest changed travel plans."
+              rows={3}
+            />
+          </Field>
+        </div>
       </Modal>
     </div>
   );

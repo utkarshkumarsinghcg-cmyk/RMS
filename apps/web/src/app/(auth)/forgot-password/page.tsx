@@ -2,80 +2,99 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
-import { Input } from '@/components/ui/Input';
+import { ArrowLeft, MailCheck, KeyRound } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
-import { Mail, CheckCircle, ArrowLeft } from 'lucide-react';
+import { Field, Input } from '@/components/ui/Input';
+import { Notice } from '@/components/ui/Panel';
+import { api, errorMessage } from '@/lib/api';
 
 export default function ForgotPasswordPage() {
   const [email, setEmail] = useState('');
-  const [isSubmitted, setIsSubmitted] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
+  const [sent, setSent] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setIsLoading(true);
-
+  const submit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setLoading(true);
+    setError(null);
     try {
-      await fetch('/api/v1/auth/forgot-password', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email }),
-      });
-      setIsSubmitted(true);
-    } catch {
-      // Always treat as success to avoid user enumeration
-      setIsSubmitted(true);
+      await api.post('/auth/forgot-password', { email: email.trim() });
+      setSent(true);
+    } catch (err) {
+      setError(errorMessage(err));
     } finally {
-      setIsLoading(false);
+      setLoading(false);
     }
   };
 
-  if (isSubmitted) {
+  if (sent) {
     return (
-      <div className="text-center space-y-4 py-2">
-        <div className="w-12 h-12 bg-green-50 text-green-600 rounded-full flex items-center justify-center mx-auto">
-          <CheckCircle className="w-6 h-6" />
+      <div>
+        <div className="flex h-11 w-11 items-center justify-center rounded-full border border-sage/40 bg-sage-bg text-[#3D5233]">
+          <MailCheck className="h-5 w-5" />
         </div>
-        <h2 className="text-base font-bold text-slate-900">Check your inbox</h2>
-        <p className="text-xs text-slate-500 max-w-xs mx-auto">
-          If an account exists for {email}, a recovery link has been generated.
+        <h1 className="mt-5 font-display text-[32px] leading-[1.05] tracking-[-0.03em] text-ink">
+          Check the inbox.
+        </h1>
+        <p className="mt-2 text-[13.5px] leading-relaxed text-muted">
+          If an account exists for <span className="text-ink">{email}</span>, a reset link is on its way.
+          It expires in one hour.
         </p>
-        <Link href="/login" className="inline-block text-xs font-semibold text-brand-600 hover:text-brand-700">
-          &larr; Back to sign in
-        </Link>
+        <div className="mt-6 rounded-xl border border-line bg-bone/50 px-4 py-3.5 text-[12px] leading-relaxed text-muted">
+          No email provider is configured in this demo house, so the link may not arrive. Ask an owner
+          to reset your password from Staff, or use the seeded demo account.
+        </div>
+        <div className="mt-6 flex gap-2">
+          <Link href="/login" className="flex-1">
+            <Button variant="secondary" size="lg" className="w-full">
+              <ArrowLeft className="h-4 w-4" /> Back to sign in
+            </Button>
+          </Link>
+          <Button variant="ghost" size="lg" onClick={() => setSent(false)}>
+            Try another email
+          </Button>
+        </div>
       </div>
     );
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-5">
-      <div>
-        <h2 className="text-lg font-bold text-slate-900">Reset Password</h2>
-        <p className="text-xs text-slate-500 mt-0.5">
-          Enter your registered email address and we'll send a recovery link.
-        </p>
+    <div>
+      <div className="flex h-10 w-10 items-center justify-center rounded-full border border-line bg-card text-ink">
+        <KeyRound className="h-4 w-4" strokeWidth={1.75} />
       </div>
+      <h1 className="mt-5 font-display text-[32px] leading-[1.05] tracking-[-0.03em] text-ink">
+        A new key.
+      </h1>
+      <p className="mt-2 text-[13.5px] leading-relaxed text-muted">
+        Tell us the email on the account and we will send a link to choose a new password.
+      </p>
 
-      <Input
-        label="Email Address"
-        type="email"
-        placeholder="you@restaurant.com"
-        value={email}
-        onChange={(e) => setEmail(e.target.value)}
-        leftIcon={<Mail className="w-4 h-4" />}
-        required
-      />
+      <form onSubmit={submit} className="mt-7 space-y-4">
+        {error && <Notice tone="danger">{error}</Notice>}
+        <Field label="Email" htmlFor="forgot-email" required>
+          <Input
+            id="forgot-email"
+            type="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder="you@yourrestaurant.com"
+            autoComplete="email"
+            required
+          />
+        </Field>
+        <Button type="submit" size="lg" className="w-full" loading={loading}>
+          Send the link
+        </Button>
+      </form>
 
-      <Button type="submit" variant="primary" className="w-full" isLoading={isLoading}>
-        Send Reset Link
-      </Button>
-
-      <div className="text-center pt-2">
-        <Link href="/login" className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-slate-900">
-          <ArrowLeft className="w-3.5 h-3.5" />
-          Back to sign in
+      <p className="mt-6 text-center text-[12.5px] text-muted">
+        Remembered it?{' '}
+        <Link href="/login" className="font-medium text-ink underline decoration-line-strong underline-offset-4 hover:decoration-ink">
+          Sign in
         </Link>
-      </div>
-    </form>
+      </p>
+    </div>
   );
 }

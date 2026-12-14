@@ -1,59 +1,15 @@
 'use client';
 
-import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { apiFetch, ApiClientError, setDefaultCurrency } from '@/lib/api';
-import { formatPaise } from '@rms/constants';
-import type { BusinessBranding, BusinessFeatures, BusinessKitchenStation } from '@rms/types';
-
-export interface SessionUser {
-  id: string;
-  email: string;
-  name: string;
-  phone?: string;
-}
-
-export interface SessionScope {
-  userId: string;
-  businessId: string;
-  branchIds: string[];
-  activeBranchId: string;
-  role: string;
-  permissions: string[];
-}
-
-export interface SessionBranch {
-  id: string;
-  name: string;
-  code: string;
-  address?: string;
-}
-
-export interface SessionBusiness {
-  id: string;
-  name: string;
-  usageType?: string;
-  currency?: string;
-  timezone?: string;
-  taxSettings?: {
-    taxRatePercent?: number;
-    serviceChargePercent?: number;
-    gstin?: string;
-  };
-  modules?: {
-    restaurant: boolean;
-    hotel: boolean;
-    cafe: boolean;
-  };
-  branding?: BusinessBranding;
-  features?: BusinessFeatures;
-  kitchenStations?: BusinessKitchenStation[];
-}
+import { apiFetch, ApiClientError, errorMessage } from '@/lib/api';
+import { money } from '@/lib/format';
+import type { Business, SessionBranch, SessionResponse, SessionScope, SessionUser } from '@/lib/types';
 
 interface AuthContextValue {
   user: SessionUser | null;
   scope: SessionScope | null;
-  business: SessionBusiness | null;
+  business: Business | null;
   branches: SessionBranch[];
   activeBranch: SessionBranch | null;
   isLoading: boolean;
@@ -62,6 +18,7 @@ interface AuthContextValue {
   switchBranch: (branchId: string) => Promise<void>;
   logout: () => Promise<void>;
   hasPermission: (permission?: string) => boolean;
+  feature: (key: keyof NonNullable<Business['features']>) => boolean;
   formatMoney: (paise: number, options?: { showZeroDecimals?: boolean }) => string;
 }
 
@@ -71,39 +28,37 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const [user, setUser] = useState<SessionUser | null>(null);
   const [scope, setScope] = useState<SessionScope | null>(null);
-  const [business, setBusiness] = useState<SessionBusiness | null>(null);
+  const [business, setBusiness] = useState<Business | null>(null);
   const [branches, setBranches] = useState<SessionBranch[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+
+  const clear = useCallback(() => {
+    setUser(null);
+    setScope(null);
+    setBusiness(null);
+    setBranches([]);
+  }, []);
 
   const refreshSession = useCallback(async () => {
     setIsLoading(true);
     setError(null);
     try {
-      const data = await apiFetch<{
-        user: SessionUser;
-        scope: SessionScope;
-        business: SessionBusiness | null;
-        branches: SessionBranch[];
-      }>('/auth/me');
+      const data = await apiFetch<SessionResponse>('/auth/me');
       setUser(data.user);
       setScope(data.scope);
       setBusiness(data.business);
-      setDefaultCurrency(data.business?.currency);
       setBranches(data.branches || []);
-    } catch (err: any) {
-      if (err instanceof ApiClientError && err.status === 401) {
-        setUser(null);
-        setScope(null);
-        setBusiness(null);
-        setBranches([]);
+    } catch (err) {
+      if (err instanceof ApiClientError && (err.status === 401 || err.status === 403)) {
+        clear();
       } else {
-        setError(err?.message || 'Unable to verify session');
+        setError(errorMessage(err));
       }
     } finally {
       setIsLoading(false);
     }
-  }, []);
+  }, [clear]);
 
   useEffect(() => {
     refreshSession();
@@ -111,43 +66,36 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     const onExpired = () => {
-      setUser(null);
-      setScope(null);
+      clear();
       router.replace('/login');
     };
-    window.addEventListener('rms:auth-expired', onExpired);
-    return () => window.removeEventListener('rms:auth-expired', onExpired);
-  }, [router]);
+    window.addEventListener('mise:auth-expired', onExpired);
+    return () => window.removeEventListener('mise:auth-expired', onExpired);
+  }, [clear, router]);
 
   const switchBranch = useCallback(
     async (branchId: string) => {
-      const res = await apiFetch<{
-        activeBranch: SessionBranch;
-      }>('/branches/switch', {
+      if (branchId === scope?.activeBranchId) return;
+      await apiFetch('/auth/switch-branch', {
         method: 'POST',
         body: JSON.stringify({ branchId }),
       });
       await refreshSession();
-      if (res?.activeBranch?.id) {
-        router.refresh();
-      }
+      router.refresh();
     },
-    [refreshSession, router]
+    [refreshSession, router, scope?.activeBranchId]
   );
 
   const logout = useCallback(async () => {
     try {
       await apiFetch('/auth/logout', { method: 'POST' });
     } catch {
-      // Clear client state even if request fails
+      // still clear local state
     } finally {
-      setUser(null);
-      setScope(null);
-      setBusiness(null);
-      setBranches([]);
+      clear();
       router.replace('/login');
     }
-  }, [router]);
+  }, [clear, router]);
 
   const hasPermission = useCallback(
     (permission?: string) => {
@@ -158,41 +106,59 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     [scope]
   );
 
+  const feature = useCallback(
+    (key: keyof NonNullable<Business['features']>) => {
+      return business?.features?.[key] !== false;
+    },
+    [business]
+  );
+
   const formatMoney = useCallback(
     (paise: number, options?: { showZeroDecimals?: boolean }) =>
-      formatPaise(paise, { ...options, currency: business?.currency || 'INR' }),
+      money(paise, business?.currency || 'INR', options),
     [business?.currency]
   );
 
-  const activeBranch =
-    branches.find((b) => b.id === scope?.activeBranchId) || branches[0] || null;
+  const activeBranch = branches.find((b) => b.id === scope?.activeBranchId) || branches[0] || null;
 
-  return (
-    <AuthContext.Provider
-      value={{
-        user,
-        scope,
-        business,
-        branches,
-        activeBranch,
-        isLoading,
-        error,
-        refreshSession,
-        switchBranch,
-        logout,
-        hasPermission,
-        formatMoney,
-      }}
-    >
-      {children}
-    </AuthContext.Provider>
+  const value = useMemo<AuthContextValue>(
+    () => ({
+      user,
+      scope,
+      business,
+      branches,
+      activeBranch,
+      isLoading,
+      error,
+      refreshSession,
+      switchBranch,
+      logout,
+      hasPermission,
+      feature,
+      formatMoney,
+    }),
+    [
+      user,
+      scope,
+      business,
+      branches,
+      activeBranch,
+      isLoading,
+      error,
+      refreshSession,
+      switchBranch,
+      logout,
+      hasPermission,
+      feature,
+      formatMoney,
+    ]
   );
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
 export function useAuth() {
   const ctx = useContext(AuthContext);
-  if (!ctx) {
-    throw new Error('useAuth must be used within an AuthProvider');
-  }
+  if (!ctx) throw new Error('useAuth must be used within AuthProvider');
   return ctx;
 }

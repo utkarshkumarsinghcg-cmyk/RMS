@@ -1,23 +1,3 @@
-import { formatPaise as baseFormatPaise } from '@rms/constants';
-
-let activeCurrencyCode = 'INR';
-
-export function setDefaultCurrency(currency?: string) {
-  if (currency && currency.trim()) {
-    activeCurrencyCode = currency.trim().toUpperCase();
-  }
-}
-
-export function formatPaise(
-  paise: number,
-  options?: { showZeroDecimals?: boolean; currency?: string }
-): string {
-  return baseFormatPaise(paise, {
-    ...options,
-    currency: options?.currency || activeCurrencyCode,
-  });
-}
-
 export class ApiClientError extends Error {
   public readonly status: number;
   public readonly code: string;
@@ -25,6 +5,7 @@ export class ApiClientError extends Error {
 
   constructor(status: number, code: string, message: string, details?: unknown) {
     super(message);
+    this.name = 'ApiClientError';
     this.status = status;
     this.code = code;
     this.details = details;
@@ -53,16 +34,22 @@ async function attemptSessionRefresh(): Promise<boolean> {
 }
 
 function normalizeApiUrl(path: string): string {
-  if (path.startsWith('http://') || path.startsWith('https://')) {
-    return path;
-  }
-  if (path.startsWith('/api/v1')) {
-    return path;
-  }
+  if (path.startsWith('http://') || path.startsWith('https://')) return path;
+  if (path.startsWith('/api/v1')) return path;
   return `/api/v1${path.startsWith('/') ? path : `/${path}`}`;
 }
 
-export async function apiFetch<T = any>(path: string, init: RequestInit = {}): Promise<T> {
+export function buildQuery(params: Record<string, string | number | boolean | undefined | null>): string {
+  const search = new URLSearchParams();
+  Object.entries(params).forEach(([key, value]) => {
+    if (value === undefined || value === null || value === '') return;
+    search.set(key, String(value));
+  });
+  const qs = search.toString();
+  return qs ? `?${qs}` : '';
+}
+
+export async function apiFetch<T = unknown>(path: string, init: RequestInit = {}): Promise<T> {
   const url = normalizeApiUrl(path);
   const headers = new Headers(init.headers);
   if (init.body && !(init.body instanceof FormData) && !headers.has('Content-Type')) {
@@ -74,28 +61,31 @@ export async function apiFetch<T = any>(path: string, init: RequestInit = {}): P
       ...init,
       headers,
       credentials: 'include',
+      cache: 'no-store',
     });
 
   let res = await exec();
 
   const isAuthEndpoint =
     url.includes('/auth/login') ||
+    url.includes('/auth/register') ||
     url.includes('/auth/refresh') ||
-    url.includes('/auth/logout');
+    url.includes('/auth/logout') ||
+    url.includes('/auth/accept-invite');
 
   if (res.status === 401 && !isAuthEndpoint) {
     const refreshed = await attemptSessionRefresh();
     if (refreshed) {
       res = await exec();
     } else if (typeof window !== 'undefined') {
-      window.dispatchEvent(new CustomEvent('rms:auth-expired'));
+      window.dispatchEvent(new CustomEvent('mise:auth-expired'));
     }
   }
 
   let payload: any = null;
   const contentType = res.headers.get('content-type') || '';
   if (contentType.includes('application/json')) {
-    payload = await res.json();
+    payload = await res.json().catch(() => null);
   } else {
     const text = await res.text();
     payload = text ? { message: text } : null;
@@ -111,5 +101,34 @@ export async function apiFetch<T = any>(path: string, init: RequestInit = {}): P
     );
   }
 
-  return (payload && 'data' in payload ? payload.data : payload) as T;
+  if (payload && 'data' in payload) return payload.data as T;
+  return payload as T;
 }
+
+export function errorMessage(error: unknown): string {
+  if (error instanceof ApiClientError) {
+    const details = error.details;
+    if (Array.isArray(details) && details.length) {
+      const first = details[0] as { message?: string; path?: string[] };
+      if (first?.message) {
+        const field = first.path?.filter?.(Boolean).join('.');
+        return field ? `${field}: ${first.message}` : first.message;
+      }
+    }
+    if (typeof details === 'string' && details.trim()) return details;
+    return error.message;
+  }
+  if (error instanceof Error) return error.message;
+  return 'Something went wrong. Please try again.';
+}
+
+export const api = {
+  get: <T>(path: string) => apiFetch<T>(path),
+  post: <T>(path: string, body?: unknown) =>
+    apiFetch<T>(path, { method: 'POST', body: body === undefined ? undefined : JSON.stringify(body) }),
+  patch: <T>(path: string, body?: unknown) =>
+    apiFetch<T>(path, { method: 'PATCH', body: body === undefined ? undefined : JSON.stringify(body) }),
+  put: <T>(path: string, body?: unknown) =>
+    apiFetch<T>(path, { method: 'PUT', body: body === undefined ? undefined : JSON.stringify(body) }),
+  delete: <T>(path: string) => apiFetch<T>(path, { method: 'DELETE' }),
+};
