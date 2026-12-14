@@ -81,12 +81,13 @@ Running a busy restaurant, hotel, or café is notoriously chaotic. Traditional r
 - **Zero App Installation**: Diners scan a table QR code to launch the mobile web menu for their table.
 - **Interactive Menu, Waiting Arcade & Bill Calculator**: Includes veg/non-veg filters, modifiers preview, `"Burger Stack Master"` mini-game, quick waiter call UI, and even bill split calculator (operated as a table-side preview UI without unauthenticated guest write credentials).
 
-### 2. 🍽️ Dedicated Waiter Mobile App (`apps/mobile`)
-- **Android-First Tablet & Phone Client**: Built on React Native & Expo SDK 58.
-- **Role-Secured Experience**: Cleanly dedicated to floor staff. All administrative and owner revenue sections are omitted to keep waiters focused on tables and service.
-- **Floor State Cards**: Visual tables colored by status (`FREE`, `OCCUPIED`, `BILL REQUESTED`).
-- **Kitchen Ready Queue**: Instant push notification when a kitchen station marks a ticket `READY TO SERVE`, identifying the exact table number.
-- **Locked Branch Security**: Waiters are locked to their assigned operating branch to prevent unauthorized cross-branch modifications.
+### 2. 🍽️ Waiter Mobile App (`apps/mobile_flutter`)
+- **Flutter Staff Client**: Floor-first mobile app in Flutter, sharing the Mise visual language with the web dashboard.
+- **Role-Secured Experience**: Sign-in, branch selection, live floor, table service, menu and modifiers, draft orders, bills and payments, kitchen pass alerts, and selfie shift attendance.
+- **Floor State Cards**: Tables grouped by floor and coloured by status (`FREE`, `OCCUPIED`, `BILL REQUESTED`), with the active order and amount surfaced on each tile.
+- **Kitchen Ready Queue**: The pass lists ready tickets first, with ticket age and one-tap pick-up for staff who can update kitchen status.
+- **Branch-Aware Session**: Every API call carries the active branch; switching branches reloads the role scope and floor data.
+- **Legacy Client**: The Expo/React Native app remains in `apps/mobile` for reference while the Flutter app is adopted.
 
 ### 3. 👨‍🍳 Kitchen Display System & Orders Board (`apps/kitchen` & `/orders`)
 - **Multi-Station Routing**: Automatically splits dishes to designated stations (e.g., *Grill*, *Pasta/Hot*, *Beverage/Cold*, *Dessert*).
@@ -205,6 +206,15 @@ rms/
 │   │   │   ├── (auth)/       # Waiter login & custom server IP modal
 │   │   │   └── index.tsx     # Animated Brand Splash Screen & status ticker
 │   │   └── assets/           # App store icons, adaptive icons, native splash
+│   ├── mobile_flutter/       # Flutter Floor Staff App (Mise Mobile)
+│   │   ├── lib/
+│   │   │   ├── screens/      # Floor, table, menu, cart, orders, bill, pass, shift
+│   │   │   ├── state/        # Session + draft cart providers
+│   │   │   ├── widgets/      # Mise cards, pills, buttons, logo, states
+│   │   │   ├── api_client.dart
+│   │   │   ├── models.dart
+│   │   │   └── theme.dart
+│   │   └── test/             # Formatter unit tests
 │   └── kitchen/              # Kitchen Display System (KDS) station application
 ├── packages/
 │   ├── constants/            # TableStatus, KotStatus, SystemRoles, SocketEvents
