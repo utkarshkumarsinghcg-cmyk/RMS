@@ -1,0 +1,141 @@
+{
+  "module": "Hotel PMS (Room Types, Rooms, Guests, Reservations, Housekeeping & Folio)",
+  "baseUrl": "http://localhost:5000",
+  "endpoints": [
+    { "name": "List Room Types", "method": "GET", "path": "/api/v1/hotel/room-types", "auth": true, "permission": "rooms.view" },
+    {
+      "name": "Create Room Type",
+      "method": "POST",
+      "path": "/api/v1/hotel/room-types",
+      "auth": true,
+      "permission": "rooms.manage",
+      "body": {
+        "name": "Deluxe Suite",
+        "code": "DLX",
+        "description": "King bed with balcony",
+        "basePriceInPaise": 550000,
+        "maxAdults": 2,
+        "maxChildren": 1,
+        "amenities": ["WiFi", "Breakfast", "AC"]
+      }
+    },
+    { "name": "Get Room Type by ID", "method": "GET", "path": "/api/v1/hotel/room-types/{{roomTypeId}}", "auth": true, "permission": "rooms.view" },
+    {
+      "name": "Update Room Type",
+      "method": "PATCH",
+      "path": "/api/v1/hotel/room-types/{{roomTypeId}}",
+      "auth": true,
+      "permission": "rooms.manage",
+      "body": { "basePriceInPaise": 600000 }
+    },
+    { "name": "Delete Room Type", "method": "DELETE", "path": "/api/v1/hotel/room-types/{{roomTypeId}}", "auth": true, "permission": "rooms.manage" },
+    { "name": "List Rooms", "method": "GET", "path": "/api/v1/hotel/rooms", "auth": true, "permission": "rooms.view" },
+    {
+      "name": "Create Room",
+      "method": "POST",
+      "path": "/api/v1/hotel/rooms",
+      "auth": true,
+      "permission": "rooms.manage",
+      "body": {
+        "roomNumber": "101",
+        "floor": "1st Floor",
+        "roomTypeId": "{{roomTypeId}}",
+        "status": "available"
+      }
+    },
+    { "name": "Get Room by ID", "method": "GET", "path": "/api/v1/hotel/rooms/{{roomId}}", "auth": true, "permission": "rooms.view" },
+    {
+      "name": "Update Room Status",
+      "method": "PATCH",
+      "path": "/api/v1/hotel/rooms/{{roomId}}/status",
+      "auth": true,
+      "permission": "rooms.status_update",
+      "body": { "status": "occupied" }
+    },
+    {
+      "name": "Update Room Details",
+      "method": "PATCH",
+      "path": "/api/v1/hotel/rooms/{{roomId}}",
+      "auth": true,
+      "permission": "rooms.manage",
+      "body": { "floor": "2nd Floor" }
+    },
+    { "name": "List Guests", "method": "GET", "path": "/api/v1/hotel/guests", "auth": true, "permission": "guests.manage" },
+    {
+      "name": "Create Guest",
+      "method": "POST",
+      "path": "/api/v1/hotel/guests",
+      "auth": true,
+      "permission": "guests.manage",
+      "body": {
+        "name": "Ananya Verma",
+        "phone": "+91 98765 55555",
+        "email": "ananya@guest.test",
+        "nationality": "Indian"
+      }
+    },
+    { "name": "Get Guest by ID", "method": "GET", "path": "/api/v1/hotel/guests/{{guestId}}", "auth": true, "permission": "guests.manage" },
+    {
+      "name": "Update Guest",
+      "method": "PATCH",
+      "path": "/api/v1/hotel/guests/{{guestId}}",
+      "auth": true,
+      "permission": "guests.manage",
+      "body": { "vipStatus": true }
+    },
+    { "name": "Check Room Availability", "method": "GET", "path": "/api/v1/hotel/availability", "auth": true, "permission": "reservations.view" },
+    { "name": "List Reservations", "method": "GET", "path": "/api/v1/hotel/reservations", "auth": true, "permission": "reservations.view" },
+    {
+      "name": "Create Reservation",
+      "method": "POST",
+      "path": "/api/v1/hotel/reservations",
+      "auth": true,
+      "permission": "reservations.manage",
+      "body": {
+        "guestId": "{{guestId}}",
+        "roomTypeId": "{{roomTypeId}}",
+        "roomId": "{{roomId}}",
+        "checkInDate": "2026-12-15T14:00:00.000Z",
+        "checkOutDate": "2026-12-17T11:00:00.000Z",
+        "adults": 2,
+        "children": 0,
+        "source": "direct_web"
+      }
+    },
+    { "name": "Get Reservation by ID", "method": "GET", "path": "/api/v1/hotel/reservations/{{reservationId}}", "auth": true, "permission": "reservations.view" },
+    { "name": "Check-In Reservation", "method": "POST", "path": "/api/v1/hotel/reservations/{{reservationId}}/check-in", "auth": true, "permission": "reservations.manage", "body": {} },
+    { "name": "Check-Out Reservation", "method": "POST", "path": "/api/v1/hotel/reservations/{{reservationId}}/check-out", "auth": true, "permission": "reservations.manage", "body": {} },
+    { "name": "Cancel Reservation", "method": "POST", "path": "/api/v1/hotel/reservations/{{reservationId}}/cancel", "auth": true, "permission": "reservations.manage" },
+    { "name": "List Housekeeping Tasks", "method": "GET", "path": "/api/v1/hotel/housekeeping/tasks", "auth": true, "permission": "housekeeping.manage" },
+    {
+      "name": "Create Housekeeping Task",
+      "method": "POST",
+      "path": "/api/v1/hotel/housekeeping/tasks",
+      "auth": true,
+      "permission": "housekeeping.manage",
+      "body": {
+        "roomId": "{{roomId}}",
+        "taskType": "cleaning",
+        "priority": "high"
+      }
+    },
+    { "name": "Get Housekeeping Task by ID", "method": "GET", "path": "/api/v1/hotel/housekeeping/tasks/{{taskId}}", "auth": true, "permission": "housekeeping.manage" },
+    {
+      "name": "Update Housekeeping Task",
+      "method": "PATCH",
+      "path": "/api/v1/hotel/housekeeping/tasks/{{taskId}}",
+      "auth": true,
+      "permission": "housekeeping.manage",
+      "body": { "notes": "Extra towels requested" }
+    },
+    {
+      "name": "Transition Housekeeping Task Status",
+      "method": "PATCH",
+      "path": "/api/v1/hotel/housekeeping/tasks/{{taskId}}/status",
+      "auth": true,
+      "permission": "housekeeping.manage",
+      "body": { "status": "completed" }
+    },
+    { "name": "Get Room Folio", "method": "GET", "path": "/api/v1/hotel/rooms/{{roomId}}/folio", "auth": true, "permission": "rooms.view" }
+  ]
+}

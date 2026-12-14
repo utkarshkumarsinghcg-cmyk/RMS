@@ -1,0 +1,15 @@
+packages:
+  - 'apps/*'
+  - 'packages/*'
+
+onlyBuiltDependencies:
+  - esbuild
+
+allowBuilds:
+  esbuild: true
+
+minimumReleaseAge: 0
+
+overrides:
+  '@types/react': '19.0.10'
+  '@types/react-dom': '19.0.4'

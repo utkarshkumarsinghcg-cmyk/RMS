@@ -1,0 +1,28 @@
+{
+  "name": "rms-monorepo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Multi-tenant Restaurant, Hotel, and Café Management System",
+  "packageManager": "pnpm@11.6.0",
+  "scripts": {
+    "dev": "pnpm --filter \"@rms/*\" --parallel run dev",
+    "build": "pnpm --filter \"@rms/*\" run build",
+    "build:packages": "pnpm --filter \"@rms/constants\" --filter \"@rms/types\" --filter \"@rms/validators\" build",
+    "eas-build-post-install": "pnpm --filter \"@rms/constants\" --filter \"@rms/types\" --filter \"@rms/validators\" build",
+    "lint": "pnpm --filter \"@rms/*\" run lint",
+    "typecheck": "pnpm --filter \"@rms/*\" run typecheck",
+    "test": "pnpm --filter \"@rms/*\" run test",
+    "clean": "pnpm --filter \"@rms/*\" run clean"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.23.0",
+    "@next/eslint-plugin-next": "15.5.9",
+    "@typescript-eslint/eslint-plugin": "^8.28.0",
+    "@typescript-eslint/parser": "^8.28.0",
+    "eslint": "^9.23.0",
+    "eslint-plugin-react-hooks": "^5.2.0",
+    "globals": "^16.0.0",
+    "prettier": "^3.5.3",
+    "typescript": "^5.8.2"
+  }
+}

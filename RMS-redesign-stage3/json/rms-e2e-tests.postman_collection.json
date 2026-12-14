@@ -1,0 +1,1513 @@
+{
+  "info": {
+    "_postman_id": "rms-e2e-automated-suite",
+    "name": "RMS Automated E2E API Test Suite",
+    "description": "Runnable top-to-bottom end-to-end API suite with variable chaining and status assertions for CI / Postman CLI.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{accessToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:5000"
+    },
+    {
+      "key": "runId",
+      "value": ""
+    },
+    {
+      "key": "ownerEmail",
+      "value": ""
+    },
+    {
+      "key": "staffEmail",
+      "value": ""
+    },
+    {
+      "key": "directEmail",
+      "value": ""
+    },
+    {
+      "key": "accessToken",
+      "value": ""
+    },
+    {
+      "key": "refreshToken",
+      "value": ""
+    },
+    {
+      "key": "branchId",
+      "value": ""
+    },
+    {
+      "key": "secondBranchId",
+      "value": ""
+    },
+    {
+      "key": "staffMembershipId",
+      "value": ""
+    },
+    {
+      "key": "categoryId",
+      "value": ""
+    },
+    {
+      "key": "modifierGroupId",
+      "value": ""
+    },
+    {
+      "key": "modifierOptionId",
+      "value": ""
+    },
+    {
+      "key": "menuItemId",
+      "value": ""
+    },
+    {
+      "key": "tempMenuItemId",
+      "value": ""
+    },
+    {
+      "key": "tableId",
+      "value": ""
+    },
+    {
+      "key": "orderId",
+      "value": ""
+    },
+    {
+      "key": "kotId",
+      "value": ""
+    },
+    {
+      "key": "invoiceId",
+      "value": ""
+    },
+    {
+      "key": "invoiceGrandTotal",
+      "value": ""
+    },
+    {
+      "key": "paymentId",
+      "value": ""
+    },
+    {
+      "key": "publicOrderId",
+      "value": ""
+    },
+    {
+      "key": "roomTypeId",
+      "value": ""
+    },
+    {
+      "key": "roomId",
+      "value": ""
+    },
+    {
+      "key": "guestId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "01 Health Check",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/health",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "health"
+          ]
+        },
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const runId = Date.now().toString();",
+              "pm.collectionVariables.set(\"runId\", runId);",
+              "pm.collectionVariables.set(\"ownerEmail\", \"ci.owner.\" + runId + \"@rms.test\");",
+              "pm.collectionVariables.set(\"staffEmail\", \"ci.chef.\" + runId + \"@rms.test\");",
+              "pm.collectionVariables.set(\"directEmail\", \"ci.waiter.\" + runId + \"@rms.test\");"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"API healthy (200)\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 API v1 Health",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/health",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "health"
+          ]
+        },
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Success envelope is true\", () => pm.expect(pm.response.json().success).to.eql(true));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 Register Customized Restaurant Tenant",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/auth/register",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "auth",
+            "register"
+          ]
+        },
+        "auth": {
+          "type": "noauth"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"CI Restaurant Owner\",\n  \"email\": \"{{ownerEmail}}\",\n  \"password\": \"Password123!\",\n  \"phone\": \"+91 98765 43210\",\n  \"businessName\": \"Postman E2E Bistro {{runId}}\",\n  \"tagline\": \"Automated CI Test Kitchen\",\n  \"usageType\": \"hotel_restaurant\",\n  \"currency\": \"INR\",\n  \"timezone\": \"Asia/Kolkata\",\n  \"branchName\": \"Main Branch\",\n  \"branchAddress\": \"100 CI Avenue\",\n  \"branchPhone\": \"+91 98765 43210\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 201\", () => pm.response.to.have.status(201));",
+              "pm.test(\"Success envelope is true\", () => pm.expect(pm.response.json().success).to.eql(true));",
+              "const d = pm.response.json().data;",
+              "pm.collectionVariables.set(\"accessToken\", d.tokens.accessToken);",
+              "pm.collectionVariables.set(\"refreshToken\", d.tokens.refreshToken);",
+              "pm.collectionVariables.set(\"branchId\", d.scope.activeBranchId);",
+              "pm.test(\"Owner scope returned\", () => pm.expect(d.scope.role).to.eql(\"owner\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 Get Current Auth Profile (/me)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/auth/me",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "auth",
+            "me"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Success envelope is true\", () => pm.expect(pm.response.json().success).to.eql(true));",
+              "const d = pm.response.json().data;",
+              "pm.test(\"Business customization returned\", () => pm.expect(d.business.currency).to.eql(\"INR\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "05 Staff / Owner Login",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/auth/login",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "auth",
+            "login"
+          ]
+        },
+        "auth": {
+          "type": "noauth"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{ownerEmail}}\",\n  \"password\": \"Password123!\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Success envelope is true\", () => pm.expect(pm.response.json().success).to.eql(true));",
+              "const d = pm.response.json().data;",
+              "pm.collectionVariables.set(\"accessToken\", d.tokens.accessToken);",
+              "pm.collectionVariables.set(\"refreshToken\", d.tokens.refreshToken);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "06 Refresh Token",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/auth/refresh",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "auth",
+            "refresh"
+          ]
+        },
+        "auth": {
+          "type": "noauth"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Success envelope is true\", () => pm.expect(pm.response.json().success).to.eql(true));",
+              "const d = pm.response.json().data;",
+              "pm.collectionVariables.set(\"accessToken\", d.accessToken);",
+              "pm.collectionVariables.set(\"refreshToken\", d.refreshToken);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "07 Customize Business Settings & Stations",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/businesses/current",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "businesses",
+            "current"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"branding\": {\n    \"tagline\": \"Wood-Fired & Craft\",\n    \"primaryColor\": \"#4f46e5\",\n    \"receiptFooter\": \"Thank you!\"\n  },\n  \"taxSettings\": {\n    \"taxRatePercent\": 5,\n    \"serviceChargePercent\": 0\n  },\n  \"modules\": {\n    \"restaurant\": true,\n    \"hotel\": true,\n    \"cafe\": true\n  },\n  \"features\": {\n    \"dineIn\": true,\n    \"qsr\": true,\n    \"qrOrdering\": true,\n    \"kitchenDisplay\": true,\n    \"reservations\": true,\n    \"reports\": true\n  },\n  \"kitchenStations\": [\n    {\n      \"id\": \"kitchen\",\n      \"label\": \"Main Kitchen\"\n    },\n    {\n      \"id\": \"tandoor\",\n      \"label\": \"Tandoor & Grill\"\n    },\n    {\n      \"id\": \"bar\",\n      \"label\": \"Bar & Espresso\"\n    }\n  ]\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Success envelope is true\", () => pm.expect(pm.response.json().success).to.eql(true));",
+              "pm.test(\"Custom stations persisted\", () => pm.expect(pm.response.json().data.kitchenStations.length).to.eql(3));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "08 Create Second Branch",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/branches",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "branches"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Airport Outlet\",\n  \"code\": \"AIRPORT\",\n  \"address\": \"Terminal 2 Concourse\",\n  \"phone\": \"+91 98765 22222\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 201\", () => pm.response.to.have.status(201));",
+              "pm.test(\"Success envelope is true\", () => pm.expect(pm.response.json().success).to.eql(true));",
+              "pm.collectionVariables.set(\"secondBranchId\", pm.response.json().data.id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "09 Invite Staff (Link Flow)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/staff/invite",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "staff",
+            "invite"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"CI Chef\",\n  \"email\": \"{{staffEmail}}\",\n  \"role\": \"chef\",\n  \"assignedBranchIds\": [\n    \"{{branchId}}\"\n  ]\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 201\", () => pm.response.to.have.status(201));",
+              "pm.test(\"Success envelope is true\", () => pm.expect(pm.response.json().success).to.eql(true));",
+              "pm.test(\"Invite URL returned\", () => pm.expect(pm.response.json().data.inviteUrl).to.include(\"/accept-invite?token=\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "10 Add Staff (Direct Password Flow)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/staff/invite",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "staff",
+            "invite"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"CI Waiter\",\n  \"email\": \"{{directEmail}}\",\n  \"role\": \"waiter\",\n  \"assignedBranchIds\": [\n    \"{{branchId}}\"\n  ],\n  \"initialPassword\": \"Password123!\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 201\", () => pm.response.to.have.status(201));",
+              "pm.test(\"Success envelope is true\", () => pm.expect(pm.response.json().success).to.eql(true));",
+              "pm.collectionVariables.set(\"staffMembershipId\", pm.response.json().data.id);",
+              "pm.test(\"Direct staff is active\", () => pm.expect(pm.response.json().data.status).to.eql(\"active\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "11 List Staff Members",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/staff",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "staff"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Success envelope is true\", () => pm.expect(pm.response.json().success).to.eql(true));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "12 Update Staff Role",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/staff/{{staffMembershipId}}/role",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "staff",
+            "{{staffMembershipId}}",
+            "role"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"role\": \"branch_manager\",\n  \"assignedBranchIds\": [\n    \"{{branchId}}\"\n  ],\n  \"reason\": \"CI promotion check\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Success envelope is true\", () => pm.expect(pm.response.json().success).to.eql(true));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "13 Create Menu Category",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/menu/categories",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "menu",
+            "categories"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Signatures {{runId}}\",\n  \"sortOrder\": 1\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 201\", () => pm.response.to.have.status(201));",
+              "pm.test(\"Success envelope is true\", () => pm.expect(pm.response.json().success).to.eql(true));",
+              "pm.collectionVariables.set(\"categoryId\", pm.response.json().data.id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "14 Create Modifier Group",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/modifiers",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "modifiers"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Portion {{runId}}\",\n  \"selectionType\": \"single\",\n  \"minSelections\": 1,\n  \"maxSelections\": 1,\n  \"options\": [\n    {\n      \"name\": \"Regular\",\n      \"priceInPaise\": 0,\n      \"isAvailable\": true\n    },\n    {\n      \"name\": \"Large\",\n      \"priceInPaise\": 5000,\n      \"isAvailable\": true\n    }\n  ]\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 201\", () => pm.response.to.have.status(201));",
+              "pm.test(\"Success envelope is true\", () => pm.expect(pm.response.json().success).to.eql(true));",
+              "const g = pm.response.json().data;",
+              "pm.collectionVariables.set(\"modifierGroupId\", g.id);",
+              "pm.collectionVariables.set(\"modifierOptionId\", g.options[1].id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "15 Create Menu Item (Custom Station)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/menu/items",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "menu",
+            "items"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"categoryId\": \"{{categoryId}}\",\n  \"name\": \"Truffle Paneer Tikka\",\n  \"description\": \"Charred cottage cheese\",\n  \"priceInPaise\": 20000,\n  \"taxCategory\": \"standard\",\n  \"station\": \"tandoor\",\n  \"isVeg\": true,\n  \"prepTimeMinutes\": 12,\n  \"isPopular\": true,\n  \"isAvailable\": true,\n  \"modifierGroupIds\": [\n    \"{{modifierGroupId}}\"\n  ]\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 201\", () => pm.response.to.have.status(201));",
+              "pm.test(\"Success envelope is true\", () => pm.expect(pm.response.json().success).to.eql(true));",
+              "pm.collectionVariables.set(\"menuItemId\", pm.response.json().data.id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "16 Create Temp Item & Delete",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/menu/items",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "menu",
+            "items"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"categoryId\": \"{{categoryId}}\",\n  \"name\": \"Temp Item\",\n  \"priceInPaise\": 5000,\n  \"station\": \"kitchen\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 201\", () => pm.response.to.have.status(201));",
+              "pm.test(\"Success envelope is true\", () => pm.expect(pm.response.json().success).to.eql(true));",
+              "pm.collectionVariables.set(\"tempMenuItemId\", pm.response.json().data.id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "17 Delete Temp Item",
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/menu/items/{{tempMenuItemId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "menu",
+            "items",
+            "{{tempMenuItemId}}"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Success envelope is true\", () => pm.expect(pm.response.json().success).to.eql(true));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "18 Create Dining Table",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/tables",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "tables"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"number\": \"T-01\",\n  \"capacity\": 4,\n  \"floor\": \"Main Hall\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 201\", () => pm.response.to.have.status(201));",
+              "pm.test(\"Success envelope is true\", () => pm.expect(pm.response.json().success).to.eql(true));",
+              "pm.collectionVariables.set(\"tableId\", pm.response.json().data.id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "19 Create POS Order (Generates KOT)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "ci-pos-{{runId}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/orders",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "orders"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"tableId\": \"{{tableId}}\",\n  \"orderType\": \"dine_in\",\n  \"items\": [\n    {\n      \"menuItemId\": \"{{menuItemId}}\",\n      \"quantity\": 1,\n      \"modifiers\": [\n        {\n          \"modifierGroupId\": \"{{modifierGroupId}}\",\n          \"modifierOptionId\": \"{{modifierOptionId}}\"\n        }\n      ]\n    }\n  ]\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 201\", () => pm.response.to.have.status(201));",
+              "pm.test(\"Success envelope is true\", () => pm.expect(pm.response.json().success).to.eql(true));",
+              "const o = pm.response.json().data;",
+              "pm.collectionVariables.set(\"orderId\", o.id);",
+              "pm.test(\"Server recomputed subtotal = 25000\", () => pm.expect(o.subtotal).to.eql(25000));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "20 List Custom Station KDS Tickets",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/kitchen/tickets?station=tandoor",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "kitchen",
+            "tickets"
+          ],
+          "query": [
+            {
+              "key": "station",
+              "value": "tandoor"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Success envelope is true\", () => pm.expect(pm.response.json().success).to.eql(true));",
+              "const list = pm.response.json().data;",
+              "pm.test(\"KDS ticket generated\", () => pm.expect(list.length).to.be.above(0));",
+              "pm.collectionVariables.set(\"kotId\", list[0].id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "21 Transition KDS Ticket to Preparing",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/kitchen/tickets/{{kotId}}/status",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "kitchen",
+            "tickets",
+            "{{kotId}}",
+            "status"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"status\": \"preparing\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Success envelope is true\", () => pm.expect(pm.response.json().success).to.eql(true));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "22 Checkout Order into Invoice",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/orders/{{orderId}}/checkout",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "orders",
+            "{{orderId}}",
+            "checkout"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"customerName\": \"CI Guest\",\n  \"idempotencyKey\": \"ci-chk-{{runId}}\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 201\", () => pm.response.to.have.status(201));",
+              "pm.test(\"Success envelope is true\", () => pm.expect(pm.response.json().success).to.eql(true));",
+              "const inv = pm.response.json().data;",
+              "pm.collectionVariables.set(\"invoiceId\", inv.id);",
+              "pm.collectionVariables.set(\"invoiceGrandTotal\", String(inv.grandTotal));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "23 Record Full Payment on Invoice",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/invoices/{{invoiceId}}/payments",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "invoices",
+            "{{invoiceId}}",
+            "payments"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"method\": \"upi\",\n  \"amount\": 1,\n  \"reference\": \"UPI-CI\",\n  \"idempotencyKey\": \"ci-pay-{{runId}}\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const total = Number(pm.collectionVariables.get(\"invoiceGrandTotal\"));",
+              "const parsed = JSON.parse(pm.request.body.raw);",
+              "parsed.amount = total;",
+              "pm.request.body.raw = JSON.stringify(parsed);"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 201\", () => pm.response.to.have.status(201));",
+              "pm.test(\"Success envelope is true\", () => pm.expect(pm.response.json().success).to.eql(true));",
+              "pm.collectionVariables.set(\"paymentId\", pm.response.json().data.id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "24 Record Partial Refund (Idempotent)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/invoices/{{invoiceId}}/refunds",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "invoices",
+            "{{invoiceId}}",
+            "refunds"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"paymentId\": \"{{paymentId}}\",\n  \"amount\": 5000,\n  \"reason\": \"CI partial refund test\",\n  \"idempotencyKey\": \"ci-ref-{{runId}}\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 201\", () => pm.response.to.have.status(201));",
+              "pm.test(\"Success envelope is true\", () => pm.expect(pm.response.json().success).to.eql(true));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "25 Public QR Table Menu",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/public/table/{{tableId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "public",
+            "table",
+            "{{tableId}}"
+          ]
+        },
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Success envelope is true\", () => pm.expect(pm.response.json().success).to.eql(true));",
+              "pm.test(\"Public table menu lists dish\", () => pm.expect(pm.response.json().data.items.length).to.eql(1));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "26 Public QR Order Placement",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "ci-qr-{{runId}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/public/table/{{tableId}}/orders",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "public",
+            "table",
+            "{{tableId}}",
+            "orders"
+          ]
+        },
+        "auth": {
+          "type": "noauth"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"customerName\": \"QR Guest\",\n  \"items\": [\n    {\n      \"menuItemId\": \"{{menuItemId}}\",\n      \"quantity\": 1,\n      \"modifiers\": []\n    }\n  ]\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 201\", () => pm.response.to.have.status(201));",
+              "pm.test(\"Success envelope is true\", () => pm.expect(pm.response.json().success).to.eql(true));",
+              "pm.collectionVariables.set(\"publicOrderId\", pm.response.json().data.id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "27 Public QR Order Live Tracking",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/public/orders/{{publicOrderId}}?branchId={{branchId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "public",
+            "orders",
+            "{{publicOrderId}}"
+          ],
+          "query": [
+            {
+              "key": "branchId",
+              "value": "{{branchId}}"
+            }
+          ]
+        },
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Success envelope is true\", () => pm.expect(pm.response.json().success).to.eql(true));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "28 Public QR Service Call",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/public/table/{{tableId}}/service-request",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "public",
+            "table",
+            "{{tableId}}",
+            "service-request"
+          ]
+        },
+        "auth": {
+          "type": "noauth"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"type\": \"water\",\n  \"label\": \"Chilled Water\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 201\", () => pm.response.to.have.status(201));",
+              "pm.test(\"Success envelope is true\", () => pm.expect(pm.response.json().success).to.eql(true));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "29 Dashboard KPI Report",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/reports/dashboard-kpi",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "reports",
+            "dashboard-kpi"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Success envelope is true\", () => pm.expect(pm.response.json().success).to.eql(true));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "30 Sales Report",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/reports/sales?groupBy=day",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "reports",
+            "sales"
+          ],
+          "query": [
+            {
+              "key": "groupBy",
+              "value": "day"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Success envelope is true\", () => pm.expect(pm.response.json().success).to.eql(true));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "31 Audit Logs",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/audit-logs?page=1&limit=20",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "audit-logs"
+          ],
+          "query": [
+            {
+              "key": "page",
+              "value": "1"
+            },
+            {
+              "key": "limit",
+              "value": "20"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Success envelope is true\", () => pm.expect(pm.response.json().success).to.eql(true));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "32 Hotel Create Room Type",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/hotel/room-types",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "hotel",
+            "room-types"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Deluxe {{runId}}\",\n  \"code\": \"DLX{{runId}}\",\n  \"basePriceInPaise\": 500000,\n  \"maxAdults\": 2,\n  \"maxChildren\": 1,\n  \"amenities\": [\n    \"WiFi\"\n  ]\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 201\", () => pm.response.to.have.status(201));",
+              "pm.test(\"Success envelope is true\", () => pm.expect(pm.response.json().success).to.eql(true));",
+              "pm.collectionVariables.set(\"roomTypeId\", pm.response.json().data.id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "33 Hotel Create Room",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/hotel/rooms",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "hotel",
+            "rooms"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"roomNumber\": \"101-{{runId}}\",\n  \"floor\": \"1st Floor\",\n  \"roomTypeId\": \"{{roomTypeId}}\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 201\", () => pm.response.to.have.status(201));",
+              "pm.test(\"Success envelope is true\", () => pm.expect(pm.response.json().success).to.eql(true));",
+              "pm.collectionVariables.set(\"roomId\", pm.response.json().data.id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "34 Hotel Create Guest",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/hotel/guests",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "hotel",
+            "guests"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Ananya Guest\",\n  \"phone\": \"+91 98765 77777\",\n  \"nationality\": \"Indian\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 201\", () => pm.response.to.have.status(201));",
+              "pm.test(\"Success envelope is true\", () => pm.expect(pm.response.json().success).to.eql(true));",
+              "pm.collectionVariables.set(\"guestId\", pm.response.json().data.id);"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

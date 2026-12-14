@@ -1,0 +1,71 @@
+{
+  "module": "Staff & Attendance",
+  "baseUrl": "http://localhost:5000",
+  "endpoints": [
+    {
+      "name": "List Staff Members",
+      "method": "GET",
+      "path": "/api/v1/staff",
+      "auth": true,
+      "permission": "staff.view"
+    },
+    {
+      "name": "Invite Staff (Generates Invite Link) or Create with Initial Password",
+      "method": "POST",
+      "path": "/api/v1/staff/invite",
+      "auth": true,
+      "permission": "staff.invite",
+      "body": {
+        "name": "Rohan Chef",
+        "email": "rohan.chef@spicegarden.test",
+        "phone": "+91 98765 44444",
+        "role": "chef",
+        "assignedBranchIds": ["{{branchId}}"],
+        "initialPassword": "StaffPassword123!"
+      }
+    },
+    {
+      "name": "Update Staff Role & Branches",
+      "method": "PATCH",
+      "path": "/api/v1/staff/{{membershipId}}/role",
+      "auth": true,
+      "permission": "staff.update_role",
+      "body": {
+        "role": "branch_manager",
+        "assignedBranchIds": ["{{branchId}}"],
+        "reason": "Promoted to branch manager for evening shift"
+      }
+    },
+    {
+      "name": "Suspend / Remove Staff Membership",
+      "method": "DELETE",
+      "path": "/api/v1/staff/{{membershipId}}",
+      "auth": true,
+      "permission": "staff.remove"
+    },
+    {
+      "name": "Record Staff Shift Check-In",
+      "method": "POST",
+      "path": "/api/v1/staff/attendance/check-in",
+      "auth": true,
+      "permission": "staff.attendance.manage",
+      "body": {
+        "branchId": "{{branchId}}",
+        "photoUrl": "https://example.com/selfie.jpg",
+        "location": {
+          "address": "12 High Street Floor 1",
+          "latitude": 19.076,
+          "longitude": 72.8777
+        },
+        "notes": "Morning shift start"
+      }
+    },
+    {
+      "name": "List Branch Attendance Logs",
+      "method": "GET",
+      "path": "/api/v1/staff/attendance",
+      "auth": true,
+      "permission": "staff.attendance.view"
+    }
+  ]
+}
