@@ -26,7 +26,7 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
-          java-version: '17'
+          java-version: '21'
 
       - uses: subosito/flutter-action@v2
         with:
@@ -44,7 +44,12 @@ jobs:
 
       - name: Build Release APK
         run: |
-          flutter build apk --release --dart-define=API_BASE_URL=https://rms-api-cmlv.onrender.com
+          set -o pipefail
+          flutter build apk --release --dart-define=API_BASE_URL=https://rms-api-cmlv.onrender.com 2>&1 | tee /tmp/apk_build.log || {
+            ERR=$(tail -n 30 /tmp/apk_build.log | tr '\n' ' ')
+            echo "::error::APK build failed: $ERR"
+            exit 1
+          }
           cp build/app/outputs/flutter-apk/app-release.apk mise-staff-android.apk
 
       - name: Upload APK Artifact
