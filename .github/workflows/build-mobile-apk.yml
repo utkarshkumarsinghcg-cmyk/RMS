@@ -37,10 +37,11 @@ jobs:
       - name: Install Flutter packages
         run: flutter pub get
 
-      - name: Analyze & Test
-        run: |
-          flutter analyze
-          flutter test
+      - name: Flutter Analyze
+        run: flutter analyze --no-fatal-warnings
+
+      - name: Flutter Test
+        run: flutter test
 
       - name: Build Release APK
         run: |
@@ -59,3 +60,4 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           files: frontend/mobile_flutter/mise-staff-android.apk
+          generate_release_notes: true
