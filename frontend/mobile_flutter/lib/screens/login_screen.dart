@@ -54,7 +54,7 @@ class _LoginScreenState extends State<LoginScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
             const Text(
-              'The staff app talks to your Mise API directly. Use the machine\'s LAN address when testing on a phone.',
+              'The staff app talks to your Mise API directly. Defaults to production Render HTTPS; use your LAN IP for local testing.',
               style: TextStyle(fontSize: 12, height: 1.5, color: MiseColors.muted),
             ),
             const SizedBox(height: 14),
@@ -64,7 +64,7 @@ class _LoginScreenState extends State<LoginScreen> {
               autocorrect: false,
               decoration: const InputDecoration(
                 labelText: 'API base URL',
-                hintText: 'http://192.168.1.20:5000',
+                hintText: 'https://rms-api-cmlv.onrender.com',
               ),
             ),
           ],

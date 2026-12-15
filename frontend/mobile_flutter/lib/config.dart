@@ -9,9 +9,11 @@ class AppConfig {
   AppConfig._();
 
   static const String _definedBaseUrl = String.fromEnvironment('API_BASE_URL');
+  static const String productionBaseUrl = 'https://rms-api-cmlv.onrender.com';
 
   static String get defaultBaseUrl {
     if (_definedBaseUrl.trim().isNotEmpty) return normalizeBaseUrl(_definedBaseUrl);
+    if (kReleaseMode) return productionBaseUrl;
     if (defaultTargetPlatform == TargetPlatform.android) {
       // Android emulator reaches the host machine through 10.0.2.2.
       return 'http://10.0.2.2:5000';

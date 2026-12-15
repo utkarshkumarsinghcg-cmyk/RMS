@@ -9,6 +9,12 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/utkarshkumarsinghcg-cmyk/RMS/actions/workflows/ci.yml">
+    <img src="https://github.com/utkarshkumarsinghcg-cmyk/RMS/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI" />
+  </a>
+  <a href="https://github.com/utkarshkumarsinghcg-cmyk/RMS/actions/workflows/build-mobile-apk.yml">
+    <img src="https://github.com/utkarshkumarsinghcg-cmyk/RMS/actions/workflows/build-mobile-apk.yml/badge.svg?branch=main" alt="Build Android Staff APK" />
+  </a>
   <img src="https://img.shields.io/badge/Node.js-v22%2B-339933?logo=node.js&logoColor=white" alt="Node.js" />
   <img src="https://img.shields.io/badge/Next.js-15.5-black?logo=next.js&logoColor=white" alt="Next.js" />
   <img src="https://img.shields.io/badge/Flutter-Staff_Mobile-02569B?logo=flutter&logoColor=white" alt="Flutter" />
@@ -16,7 +22,9 @@
   <img src="https://img.shields.io/badge/Socket.IO-Realtime-010101?logo=socket.io&logoColor=white" alt="Socket.IO" />
   <img src="https://img.shields.io/badge/MongoDB-Multi--Tenant-47A248?logo=mongodb&logoColor=white" alt="MongoDB" />
   <img src="https://img.shields.io/badge/Docker-Compose_Ready-2496ED?logo=docker&logoColor=white" alt="Docker" />
-  <img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License" />
+  <a href="LICENSE">
+    <img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License" />
+  </a>
 </p>
 
 ---
@@ -284,14 +292,33 @@ pnpm --filter @rms/web dev
 pnpm --filter @rms/customer-qr dev
 ```
 
-For the Flutter mobile app:
+For the Flutter mobile app (or build a standalone Android APK for your phone):
 ```bash
 cd frontend/mobile_flutter
 flutter pub get
+
+# Run connected directly to production Render HTTPS API
 flutter run --dart-define=API_BASE_URL=https://rms-api-cmlv.onrender.com
+
+# Or build an installable Android APK file (pre-configured for Render production)
+flutter build apk --release --dart-define=API_BASE_URL=https://rms-api-cmlv.onrender.com
 ```
 
 *(Production REST + persistent Socket.IO WebSockets run on Render via `render.yaml` / `backend/Dockerfile`, with a Vercel Serverless REST mirror also deployed.)*
+
+---
+
+## 📱 Use on Your Phone (Android APK + Installable Home-Screen Apps)
+
+### Option 1: Install the Native Flutter Android Staff App (`Mise Staff`)
+1. Open the **[Build Android Staff APK](https://github.com/utkarshkumarsinghcg-cmyk/RMS/actions/workflows/build-mobile-apk.yml)** workflow in GitHub Actions (click **Run workflow** if no build has run yet).
+2. Download the **`mise-staff-android-apk`** artifact (`mise-staff-android.apk`) onto your Android phone and install it (enable *"Install unknown apps"* when prompted).
+3. Launch **Mise Staff** — release builds automatically connect to `https://rms-api-cmlv.onrender.com` (tap the server icon in the top-right to switch to a local LAN IP if needed) and sign in with `waiter@rms.com` / `Password123`.
+
+### Option 2: Install on Android or iPhone Home Screen (No APK / App Store Needed)
+Both Next.js web apps include web app manifests (`manifest.webmanifest`) so you can install them straight from Chrome (Android) or Safari (iOS):
+- **Owner / Manager / KDS App:** Open [`https://rms-web-delta.vercel.app`](https://rms-web-delta.vercel.app) → **Add to Home Screen / Install app**
+- **Customer QR Menu App:** Open [`https://rms-customer-qr.vercel.app`](https://rms-customer-qr.vercel.app) → **Add to Home Screen / Install app**
 
 ---
 
