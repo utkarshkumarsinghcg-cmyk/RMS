@@ -27,8 +27,9 @@
 | :--- | :--- | :--- |
 | **👑 Owner / Manager / KDS Web** | Vercel (`frontend/web`) | [https://rms-web-delta.vercel.app](https://rms-web-delta.vercel.app) |
 | **📱 Customer QR Menu** | Vercel (`frontend/customer-qr`) | [https://rms-customer-qr.vercel.app](https://rms-customer-qr.vercel.app) |
-| **⚡ Backend REST API** | Vercel (`backend`) | [https://rms-api-eight.vercel.app](https://rms-api-eight.vercel.app) |
-| **🩺 API Health Check** | Vercel + MongoDB Atlas | [https://rms-api-eight.vercel.app/health](https://rms-api-eight.vercel.app/health) |
+| **⚡ Backend API & Socket.IO (Primary)** | Render (`backend/Dockerfile`) | [https://rms-api-cmlv.onrender.com](https://rms-api-cmlv.onrender.com) |
+| **🩺 API Health Check** | Render + MongoDB Atlas | [https://rms-api-cmlv.onrender.com/health](https://rms-api-cmlv.onrender.com/health) |
+| **⚡ Backend REST API (Serverless Mirror)** | Vercel (`backend`) | [https://rms-api-eight.vercel.app](https://rms-api-eight.vercel.app) |
 
 > **Demo Sign-In:** Visit [https://rms-web-delta.vercel.app/login](https://rms-web-delta.vercel.app/login) and sign in with `owner@rms.com` / `Password123` (or switch seats to `manager@rms.com`, `chef@rms.com`, `waiter@rms.com`, or `cashier@rms.com`).
 
@@ -287,10 +288,10 @@ For the Flutter mobile app:
 ```bash
 cd frontend/mobile_flutter
 flutter pub get
-flutter run --dart-define=API_BASE_URL=https://rms-api-eight.vercel.app
+flutter run --dart-define=API_BASE_URL=https://rms-api-cmlv.onrender.com
 ```
 
-*(Note: When hosting the Express backend on Vercel Serverless Functions, HTTP REST routes and 5–8s frontend polling run natively; for persistent Socket.IO WebSocket connections in production, deploy `backend/Dockerfile` using `render.yaml` on Render or Railway.)*
+*(Production REST + persistent Socket.IO WebSockets run on Render via `render.yaml` / `backend/Dockerfile`, with a Vercel Serverless REST mirror also deployed.)*
 
 ---
 
