@@ -308,12 +308,18 @@ flutter build apk --release --dart-define=API_BASE_URL=https://rms-api-cmlv.onre
 
 ---
 
-## 📱 Use on Your Phone (Android APK + Installable Home-Screen Apps)
+## 📱 Use on Your Phone (Scan QR Codes or Install Home-Screen Apps)
+
+Scan any QR code below with your phone camera:
+
+| Android Staff App (APK Download) | Customer Live QR Menu | Owner / Manager / KDS Web |
+| :---: | :---: | :---: |
+| <img src="https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=https%3A%2F%2Fgithub.com%2Futkarshkumarsinghcg-cmyk%2FRMS%2Freleases%2Flatest%2Fdownload%2Fmise-staff-android.apk" width="140" alt="Download Mise Staff APK QR" /> | <img src="https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=https%3A%2F%2Frms-customer-qr.vercel.app" width="140" alt="Customer QR Menu QR" /> | <img src="https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=https%3A%2F%2Frms-web-delta.vercel.app%2Flogin" width="140" alt="Owner and KDS Web QR" /> |
+| [**Download APK**](https://github.com/utkarshkumarsinghcg-cmyk/RMS/releases/latest/download/mise-staff-android.apk) | [**Open Guest Menu**](https://rms-customer-qr.vercel.app) | [**Open Owner Portal**](https://rms-web-delta.vercel.app/login) |
 
 ### Option 1: Install the Native Flutter Android Staff App (`Mise Staff`)
-1. Open the **[Build Android Staff APK](https://github.com/utkarshkumarsinghcg-cmyk/RMS/actions/workflows/build-mobile-apk.yml)** workflow in GitHub Actions (click **Run workflow** if no build has run yet).
-2. Download the **`mise-staff-android-apk`** artifact (`mise-staff-android.apk`) onto your Android phone and install it (enable *"Install unknown apps"* when prompted).
-3. Launch **Mise Staff** — release builds automatically connect to `https://rms-api-cmlv.onrender.com` (tap the server icon in the top-right to switch to a local LAN IP if needed) and sign in with `waiter@rms.com` / `Password123`.
+1. Scan the **Android Staff App** QR code above (or open [GitHub Releases](https://github.com/utkarshkumarsinghcg-cmyk/RMS/releases/latest)) to download `mise-staff-android.apk` onto your Android phone and install it.
+2. Launch **Mise Staff** — release builds automatically connect to `https://rms-api-cmlv.onrender.com` (tap the server icon in the top-right to switch to a local LAN IP if needed) and sign in with `waiter@rms.com` / `Password123`.
 
 ### Option 2: Install on Android or iPhone Home Screen (No APK / App Store Needed)
 Both Next.js web apps include web app manifests (`manifest.webmanifest`) so you can install them straight from Chrome (Android) or Safari (iOS):

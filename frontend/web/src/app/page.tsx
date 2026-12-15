@@ -607,6 +607,14 @@ export default function LandingPage() {
                 >
                   Sign in
                 </Link>
+                <a
+                  href="https://github.com/utkarshkumarsinghcg-cmyk/RMS/releases/latest/download/mise-staff-android.apk"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex h-11 items-center gap-2 rounded-lg border border-paper/30 px-5 text-[14px] font-medium text-paper transition-colors hover:bg-paper/10"
+                >
+                  <QrCode className="h-4 w-4 text-saffron" /> Get Android APK
+                </a>
               </div>
               <div className="mt-7 flex flex-wrap gap-x-5 gap-y-2 text-[11px] text-paper/50">
                 <span className="inline-flex items-center gap-1.5"><Check className="h-3 w-3" /> No card required</span>
@@ -614,14 +622,25 @@ export default function LandingPage() {
                 <span className="inline-flex items-center gap-1.5"><ShieldCheck className="h-3 w-3" /> Tenant-isolated data</span>
               </div>
             </div>
-            <div aria-hidden className="absolute bottom-10 right-10 hidden w-52 rotate-2 rounded-lg border border-paper/15 bg-cellar/80 p-4 lg:block">
-              <div className="text-[9px] text-paper/40">Tonight’s close</div>
-              <div className="mt-2 font-display text-[25px] text-paper mono">₹1,84,260</div>
-              <div className="mt-1 text-[10px] text-sage">+12.4% vs last Friday</div>
-              <div className="mt-3 flex h-10 items-end gap-1">
-                {[30, 52, 41, 68, 55, 82, 74, 96, 61, 88, 72, 100].map((h, i) => (
-                  <span key={i} className="flex-1 rounded-t-[1px] bg-saffron/60" style={{ height: `${h}%` }} />
-                ))}
+            <div className="mt-8 flex items-center gap-4 rounded-xl border border-paper/15 bg-cellar/90 p-3.5 lg:absolute lg:bottom-10 lg:right-10 lg:mt-0 lg:w-72">
+              <div className="shrink-0 overflow-hidden rounded-lg bg-paper p-1.5">
+                <img
+                  src="https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=https%3A%2F%2Fgithub.com%2Futkarshkumarsinghcg-cmyk%2FRMS%2Freleases%2Flatest%2Fdownload%2Fmise-staff-android.apk"
+                  alt="Scan QR to download Mise Staff Android APK"
+                  width={84}
+                  height={84}
+                  className="h-[84px] w-[84px]"
+                  loading="lazy"
+                />
+              </div>
+              <div className="min-w-0">
+                <div className="font-mono text-[9px] uppercase tracking-[0.16em] text-[#E9C98B]">
+                  Scan to install
+                </div>
+                <div className="mt-1 text-[13px] font-medium text-paper">Mise Staff Android App</div>
+                <p className="mt-1 text-[11px] leading-snug text-paper/65">
+                  Point your phone camera to download the Android APK directly.
+                </p>
               </div>
             </div>
           </div>

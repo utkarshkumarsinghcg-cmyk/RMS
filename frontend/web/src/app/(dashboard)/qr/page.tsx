@@ -282,6 +282,60 @@ export default function QrPage() {
         </div>
       </section>
 
+      <section className="no-print mb-5 grid gap-3 sm:grid-cols-3">
+        {[
+          {
+            title: 'Staff Mobile App (Android APK)',
+            subtitle: 'Scan to download Mise Staff on a waiter phone',
+            url: 'https://github.com/utkarshkumarsinghcg-cmyk/RMS/releases/latest/download/mise-staff-android.apk',
+            badge: 'Android APK',
+          },
+          {
+            title: 'Customer QR Menu Portal',
+            subtitle: 'Direct-to-menu phone ordering experience',
+            url: 'https://rms-customer-qr.vercel.app',
+            badge: 'Guest PWA',
+          },
+          {
+            title: 'Owner & Kitchen Web App',
+            subtitle: 'Installable dashboard & dark KDS pass',
+            url: 'https://rms-web-delta.vercel.app/login',
+            badge: 'Manager / KDS',
+          },
+        ].map((appCard) => (
+          <div
+            key={appCard.title}
+            className="flex items-center gap-3.5 rounded-xl border border-line bg-card p-3.5"
+          >
+            <div className="shrink-0 overflow-hidden rounded-lg border border-line bg-paper p-1">
+              <img
+                src={qrSrc(appCard.url, 120)}
+                alt={`QR code for ${appCard.title}`}
+                width={76}
+                height={76}
+                className="h-[76px] w-[76px]"
+                loading="lazy"
+              />
+            </div>
+            <div className="min-w-0 flex-1">
+              <span className="inline-block rounded-full border border-line bg-bone px-2 py-0.5 font-mono text-[9px] uppercase tracking-wider text-ink-soft">
+                {appCard.badge}
+              </span>
+              <h2 className="mt-1.5 truncate text-[13px] font-semibold text-ink">{appCard.title}</h2>
+              <p className="mt-0.5 text-[11px] leading-snug text-muted">{appCard.subtitle}</p>
+              <a
+                href={appCard.url}
+                target="_blank"
+                rel="noreferrer"
+                className="mt-1.5 inline-flex items-center gap-1 text-[11px] font-medium text-bottle underline underline-offset-2 hover:text-ink"
+              >
+                Open / Download <ArrowUpRight className="h-3 w-3" />
+              </a>
+            </div>
+          </div>
+        ))}
+      </section>
+
       {loading && (
         <div className="no-print grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
           {Array.from({ length: 8 }).map((_, i) => (
