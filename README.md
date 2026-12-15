@@ -1,7 +1,7 @@
 # 🍽️ Mise — Every Table, Ticket, and Room in Place
 
 <p align="center">
-  <img src="apps/web/src/app/icon.svg" alt="Mise logo" width="120" height="120" />
+  <img src="frontend/web/src/app/icon.svg" alt="Mise logo" width="120" height="120" />
 </p>
 
 <p align="center">
@@ -9,67 +9,81 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Node.js-v20%2B-339933?logo=node.js&logoColor=white" alt="Node.js" />
+  <img src="https://img.shields.io/badge/Node.js-v22%2B-339933?logo=node.js&logoColor=white" alt="Node.js" />
   <img src="https://img.shields.io/badge/Next.js-15.5-black?logo=next.js&logoColor=white" alt="Next.js" />
-  <img src="https://img.shields.io/badge/React_Native-Expo_SDK_58-000020?logo=expo&logoColor=white" alt="Expo" />
-  <img src="https://img.shields.io/badge/TypeScript-5.9-3178C6?logo=typescript&logoColor=white" alt="TypeScript" />
+  <img src="https://img.shields.io/badge/Flutter-Staff_Mobile-02569B?logo=flutter&logoColor=white" alt="Flutter" />
+  <img src="https://img.shields.io/badge/TypeScript-5.8-3178C6?logo=typescript&logoColor=white" alt="TypeScript" />
   <img src="https://img.shields.io/badge/Socket.IO-Realtime-010101?logo=socket.io&logoColor=white" alt="Socket.IO" />
   <img src="https://img.shields.io/badge/MongoDB-Multi--Tenant-47A248?logo=mongodb&logoColor=white" alt="MongoDB" />
-  <img src="https://img.shields.io/badge/TailwindCSS-v3.4-38B2AC?logo=tailwind-css&logoColor=white" alt="Tailwind" />
+  <img src="https://img.shields.io/badge/Docker-Compose_Ready-2496ED?logo=docker&logoColor=white" alt="Docker" />
   <img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License" />
 </p>
 
 ---
 
+## 🌐 Live Deployed URLs (Production)
+
+| Service | Platform | Live Link |
+| :--- | :--- | :--- |
+| **👑 Owner / Manager / KDS Web** | Vercel (`frontend/web`) | [https://rms-web-delta.vercel.app](https://rms-web-delta.vercel.app) |
+| **📱 Customer QR Menu** | Vercel (`frontend/customer-qr`) | [https://rms-customer-qr.vercel.app](https://rms-customer-qr.vercel.app) |
+| **⚡ Backend REST API** | Vercel (`backend`) | [https://rms-api-eight.vercel.app](https://rms-api-eight.vercel.app) |
+| **🩺 API Health Check** | Vercel + MongoDB Atlas | [https://rms-api-eight.vercel.app/health](https://rms-api-eight.vercel.app/health) |
+
+> **Demo Sign-In:** Visit [https://rms-web-delta.vercel.app/login](https://rms-web-delta.vercel.app/login) and sign in with `owner@rms.com` / `Password123` (or switch seats to `manager@rms.com`, `chef@rms.com`, `waiter@rms.com`, or `cashier@rms.com`).
+
+---
+
 ## 📌 Table of Contents
-1. [The Problem: Why Traditional Restaurant Operations Fail](#-the-problem-why-traditional-restaurant-operations-fail)
-2. [The Solution: RMS Unified Ecosystem](#-the-solution-rms-unified-ecosystem)
-3. [Key Modules & Experiences](#-key-modules--experiences)
-4. [System Architecture & Data Flow](#-system-architecture--data-flow)
-5. [Realtime Order Lifecycle Diagram](#-realtime-order-lifecycle-diagram)
-6. [Monorepo Workspace Structure](#-monorepo-workspace-structure)
-7. [Engineering Principles & Non-Negotiables](#-engineering-principles--non-negotiables)
-8. [Getting Started & Local Setup](#-getting-started--local-setup)
-9. [Pre-Seeded Demo Accounts](#-pre-seeded-demo-accounts)
-10. [Business Value & Return on Investment (ROI)](#-business-value--return-on-investment-roi)
+1. [Live Deployed URLs (Production)](#-live-deployed-urls-production)
+2. [The Problem: Why Traditional Restaurant Operations Fail](#-the-problem-why-traditional-restaurant-operations-fail)
+3. [The Solution: Mise Unified Ecosystem](#-the-solution-mise-unified-ecosystem)
+4. [Key Modules & Experiences](#-key-modules--experiences)
+5. [System Architecture & Data Flow](#-system-architecture--data-flow)
+6. [Realtime Order Lifecycle Diagram](#-realtime-order-lifecycle-diagram)
+7. [Workspace Structure](#-workspace-structure)
+8. [Engineering Principles & Non-Negotiables](#-engineering-principles--non-negotiables)
+9. [Run with Docker Desktop](#-run-with-docker-desktop)
+10. [Getting Started & Local Setup](#️-getting-started--local-setup)
+11. [Pre-Seeded Demo Accounts](#-pre-seeded-demo-accounts)
+12. [License](#-license)
 
 ---
 
 ## ⚡ The Problem: Why Traditional Restaurant Operations Fail
 
-Running a busy restaurant, hotel, or café is notoriously chaotic. Traditional restaurant technology stacks create friction across every stage of service:
+Running a busy restaurant, hotel, or café creates friction across every stage of service:
 
 | Operational Bottleneck | Real-World Consequence |
 | :--- | :--- |
-| **Siloed Paper KOTs & Handwritten Notes** | Paper tickets get lost, smeared with grease, or misordered during peak rush hours, causing wrong dishes and food waste. |
-| **High Order-Taking Latency** | Waiters spend 10–15 minutes walking back and forth between dining tables and POS terminals simply to key in modifications. |
-| **Customer Waiting Frustration** | Diners sit idle waiting 20–30 minutes for food with zero feedback on cooking progress and difficulty catching the waiter's attention. |
-| **Food Cooling on the Pass** | Chefs ring bells or shout when plates are ready, but waiters on the floor don't hear, letting high-value food sit cold. |
-| **Floating-Point Billing Discrepancies** | Point-of-sale systems that use JavaScript floating-point numbers accumulate rounding errors when applying GST and multi-guest splits. |
-| **Cluttered Mobile Apps with No Role Boundaries** | Waiters are overwhelmed with complex owner accounting dashboards, or accidentally switch branch settings mid-shift. |
+| **Siloed Paper KOTs & Handwritten Notes** | Paper tickets get lost, smeared, or misordered during peak rush hours, causing wrong dishes and waste. |
+| **High Order-Taking Latency** | Waiters spend 10–15 minutes walking between tables and POS terminals just to enter dish modifications. |
+| **Guest Waiting Frustration** | Diners wait without live order progress updates or an easy way to call for water, cutlery, or the check. |
+| **Food Cooling on the Pass** | Kitchen calls aren't synchronized with floor staff, leaving plated dishes waiting on the pass. |
+| **Floating-Point Billing Discrepancies** | Point-of-sale tools using floating-point currency math accumulate rounding drift across taxes, discounts, and refunds. |
+| **Uncoordinated Hotel + Dining Operations** | Front desk, housekeeping, room folios, and table dining often live in separate tools. |
 
 ---
 
 ## 🚀 The Solution: Mise Unified Ecosystem
 
-**Mise** (built in the RMS monorepo) removes those friction points with an event-driven, role-segregated platform designed for speed, precision, and customer delight:
+**Mise** eliminates those bottlenecks with a multi-tenant, role-segregated platform across web, QR dining, kitchen display, and Flutter mobile:
 
 ```
 ┌────────────────────────────────────────────────────────────────────────┐
-│                        RMS UNIFIED MONOREPO PLATFORM                  │
+│                       MISE / RMS UNIFIED PLATFORM                      │
 ├────────────────────┬────────────────────┬──────────────────────────────┤
 │ 📱 CUSTOMER (QR)   │ 🍽️ WAITER MOBILE   │ 👨‍🍳 KITCHEN DISPLAY (KDS)     │
-│ • Camera scan PWA  │ • Expo SDK 58      │ • Real-time station routing  │
-│ • Food photography │ • Table occupancy  │ • Prep timers & combo cards  │
-│ • Waiting arcade   │ • Instant seating  │ • 1-tap "Ready" notification │
-│ • Service pings    │ • Order dispatch   │ • Chef note callouts         │
-│ • Bill splitting   │ • KOT pickup queue │ • Station filter (Grill/Bar) │
+│ • Direct menu PWA  │ • Flutter 3 Client │ • Real-time station routing  │
+│ • Veg/Non-Veg tabs │ • Floor status map │ • Ticket age & bump actions  │
+│ • Modifiers & cart │ • Draft POS orders │ • Station filters (Grill/Bar)│
+│ • Call server/bill │ • Ready pass queue │ • 8s polling + Socket push   │
 ├────────────────────┴────────────────────┴──────────────────────────────┤
-│ 👑 WEB MANAGEMENT PORTAL & MANAGER COPILOT                              │
-│ • Executive revenue metrics, GST analytics & branch performance        │
-│ • Visual floor plan designer & 1-click table QR tent-card printer      │
-│ • AI Manager Copilot for reservations, peak-hour rush, and stock       │
-│ • Strict integer paise financial transactions (Zero floating-point bugs│
+│ 👑 EXECUTIVE WEB DASHBOARD (Next.js 15)                                │
+│ • Branch-scoped KPIs, Floor & Tables, Counter QSR, Orders, Invoices   │
+│ • Hotel PMS: Room Types, Rooms, Guests, Reservations & Housekeeping    │
+│ • Printable QR Tent Cards, Staff Invites/Attendance & Sales Reports    │
+│ • Strict integer-paise financial ledger (Zero floating-point drift)    │
 └────────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -77,29 +91,23 @@ Running a busy restaurant, hotel, or café is notoriously chaotic. Traditional r
 
 ## 🎯 Key Modules & Experiences
 
-### 1. 📱 Customer Table Showcase (QR PWA) — `/t/[code]` & `/customer`
-- **Zero App Installation**: Diners scan a table QR code to launch the mobile web menu for their table.
-- **Interactive Menu, Waiting Arcade & Bill Calculator**: Includes veg/non-veg filters, modifiers preview, `"Burger Stack Master"` mini-game, quick waiter call UI, and even bill split calculator (operated as a table-side preview UI without unauthenticated guest write credentials).
+### 1. 📱 Customer Table QR App (`frontend/customer-qr` + `/t/[code]`)
+- **Zero App Installation**: Guests scan a table QR tent card or open [https://rms-customer-qr.vercel.app](https://rms-customer-qr.vercel.app) directly to browse the live venue menu.
+- **Modifiers, Cart & Live Tracking**: Veg/non-veg filters, server-validated modifier groups, persisted cart & live order status tracker, and 1-tap server calls (`Water`, `Cutlery`, `Call waiter`, `Request bill`).
+- **Multi-Tenant Safe**: Supports unique table IDs as well as an automatic restaurant picker when short table codes (like `T-02`) exist across multiple venues.
 
-### 2. 🍽️ Waiter Mobile App (`apps/mobile_flutter`)
-- **Flutter Staff Client**: Floor-first mobile app in Flutter, sharing the Mise visual language with the web dashboard.
-- **Role-Secured Experience**: Sign-in, branch selection, live floor, table service, menu and modifiers, draft orders, bills and payments, kitchen pass alerts, and selfie shift attendance.
-- **Floor State Cards**: Tables grouped by floor and coloured by status (`FREE`, `OCCUPIED`, `BILL REQUESTED`), with the active order and amount surfaced on each tile.
-- **Kitchen Ready Queue**: The pass lists ready tickets first, with ticket age and one-tap pick-up for staff who can update kitchen status.
-- **Branch-Aware Session**: Every API call carries the active branch; switching branches reloads the role scope and floor data.
-- **Realtime Floor & Pass**: Socket.IO joins the branch's waiter and floor rooms, so table, order, kitchen-ticket, bill, and notice events refresh the UI instantly, with polling as an offline fallback.
-- **Legacy Client**: The Expo/React Native app remains in `apps/mobile` for reference while the Flutter app is adopted.
+### 2. 🍽️ Waiter Mobile App (`frontend/mobile_flutter`)
+- **Flutter Floor Staff Client**: Built in Flutter (`frontend/mobile_flutter`) matching the Mise design system.
+- **Role-Secured Operations**: Sign-in, branch selector, live floor board (`FREE`, `OCCUPIED`, `BILL REQUESTED`), table ordering with modifiers, bill settlement, kitchen pass alerts, and shift attendance.
+- **Configurable Server URL**: Connect to local Docker/LAN (`http://<LAN-IP>:5000`) or the deployed HTTPS API (`https://rms-api-eight.vercel.app`).
 
-### 3. 👨‍🍳 Kitchen Display System & Orders Board (`apps/kitchen` & `/orders`)
-- **Multi-Station Routing**: Automatically splits dishes to designated stations (e.g., *Grill*, *Pasta/Hot*, *Beverage/Cold*, *Dessert*).
-- **Elapsed Preparation Timers**: Visual warning badges (e.g., `🕒 18'`) when orders exceed the 15-minute standard threshold.
-- **Combo & Chef Modifiers**: Displays nested sides and special culinary instructions (*"No mushrooms — they look suspicious"*).
+### 3. 👨‍🍳 Kitchen Display System & Orders Board (`/kitchen` & `/orders`)
+- **Station Routing**: Automatically splits order lines into station-routed KOT tickets (`Kitchen`, `Bar & Drinks`, `Grill`, `Bakery / Dessert`).
+- **Dark KDS Pass**: Designed for high visibility in commercial kitchens with elapsed prep age, sound alerts, and 1-tap ticket status transitions (`new` → `preparing` → `ready` → `served`).
 
-### 4. 👑 Executive Web Dashboard (`apps/web`)
-- **Live Restaurant Operations Vertical Slice**: Authenticated session guard (`/login`, `/accept-invite`), live branch switcher, dashboard KPIs, Floor & Tables + QR tent cards, QSR POS, Orders dispatch, Invoices/Payments/Refunds ledger, Menu & Modifiers catalog, Staff invite/attendance roster, Sales Reports, Business Settings, and an honest deterministic **Operations KPI Copilot** (rule-based live DB query helper, non-LLM).
-- **Release 2 Hotel APIs & UI Previews**: Backend `/api/v1/hotel/*` modules (`room-types`, `rooms`, `guests`, `reservations`, `housekeeping`, room folios) are implemented and tested; corresponding `/guests`, `/reservations`, `/rooms`, `/room-types` web routes are currently labeled `Sample Preview Data`.
-- **Manager AI Copilot**: Natural language assistant powered by LLM workflows to handle reservation inquiries, floor table allocations, and KDS bottleneck diagnosis.
-- **Financial Rigor**: All calculations (Gross Sales, 5% GST, Discounts, Round-offs) are executed strictly in integer paise.
+### 4. 👑 Owner, Manager & Hotel PMS Portal (`frontend/web`)
+- **Restaurant Vertical Slice**: Authenticated session guard (`/login`, `/register`, `/accept-invite`), live branch switcher, overview KPIs, Floor & Tables, QSR Counter POS, Orders (with discounts & status transitions), Invoices (split payments, capped refunds, print receipts), Menu & Modifiers, Staff Invites & Attendance, Sales Reports (CSV export + payment breakdown), Business Settings (presets, branding, taxes, stations), and QR Hub (`/qr`).
+- **Hotel PMS**: Room Types, Rooms status board & guest folios, Guests directory, Reservations (`availability`, `check-in`, `check-out`, `cancel`), and Housekeeping tasks.
 
 ---
 
@@ -108,42 +116,30 @@ Running a busy restaurant, hotel, or café is notoriously chaotic. Traditional r
 ```mermaid
 flowchart TD
     subgraph Clients["Front-End Applications"]
-        Customer["📱 Customer Table App<br/>(Next.js PWA / Phone Camera)"]
-        Waiter["🍽️ Waiter Mobile Terminal<br/>(Expo React Native SDK 58)"]
-        KDS["👨‍🍳 Kitchen Display System<br/>(Web Tablet KDS)"]
-        Admin["👑 Manager Web Portal<br/>(Next.js 15 Dashboard)"]
+        Customer["📱 Customer QR App<br/>(Next.js 15 / Vercel)"]
+        Waiter["🍽️ Waiter Mobile App<br/>(Flutter 3)"]
+        KDS["👨‍🍳 Kitchen Display System<br/>(Next.js /kitchen)"]
+        Admin["👑 Owner / Manager Portal<br/>(Next.js 15 / Vercel)"]
     end
 
-    subgraph Gateway["API & Communication Gateway"]
-        API["⚡ Express REST API<br/>(Port 5000 /api/v1)"]
-        SocketServer["🔄 Socket.IO Server<br/>(Real-Time Event Mesh)"]
-        AuthMiddleware["🛡️ Multi-Tenant Guard<br/>(Tenant ID + Branch Scope + RBAC)"]
+    subgraph Gateway["Backend Gateway (backend/)"]
+        API["⚡ Express REST API<br/>(Vercel Functions / Docker / Render)"]
+        SocketServer["🔄 Socket.IO Server<br/>(Tenant & Branch Rooms)"]
+        AuthMiddleware["🛡️ Auth & Tenant Guard<br/>(JWT + Cookie + RBAC)"]
     end
 
-    subgraph Storage["Persistence & Caching"]
-        MongoDB[("🍃 MongoDB Database<br/>(rms_dev)")]
-        Catalog[(Menu Catalog & Station Map)]
-        OrdersTable[(Active Orders & Paired KOTs)]
+    subgraph Storage["Persistence"]
+        MongoDB[("🍃 MongoDB Atlas / MongoDB 7<br/>(Multi-Tenant Collections)")]
     end
 
-    Customer -->|HTTP POST /orders| API
-    Customer -->|Socket: request_service| SocketServer
-
-    Waiter -->|Socket: table_seated, take_order| SocketServer
-    Waiter -->|HTTP GET /tables, /kots| API
-
-    KDS -->|Socket: kot_status_changed| SocketServer
-    Admin -->|HTTP CRUD /tables, /menu, /analytics| API
+    Customer -->|"/api/v1/public/*"| API
+    Admin -->|"/api/v1/* (Next.js First-Party Proxy)"| API
+    KDS -->|"/api/v1/kitchen/tickets"| API
+    Waiter -->|"Bearer JWT + X-Branch-Id"| API
 
     API --> AuthMiddleware
     AuthMiddleware --> MongoDB
-    MongoDB --- Catalog
-    MongoDB --- OrdersTable
-
-    SocketServer -.->|Broadcast: KOT_READY| Waiter
-    SocketServer -.->|Broadcast: SERVICE_REQUEST| Waiter
-    SocketServer -.->|Broadcast: NEW_TICKET| KDS
-    SocketServer -.->|Broadcast: FLOOR_UPDATE| Admin
+    API --> SocketServer
 ```
 
 ---
@@ -156,25 +152,22 @@ sequenceDiagram
     actor Guest as 📱 Guest (Table T-02)
     actor Waiter as 🍽️ Floor Waiter
     actor Kitchen as 👨‍🍳 Kitchen Chef
-    participant Server as ⚡ RMS Core & Socket Mesh
+    participant Server as ⚡ RMS Core API
 
-    Guest->>Server: Scans QR Tent Card & Places Order (Truffle Burger, Mojito)
-    Server->>Server: Validates Integer Paise & Dispatches KOTs
-    Server-->>Kitchen: 🔔 Audio Alert & New Ticket (Station: Burger / Grill)
-    Server-->>Waiter: 🔔 Push Notification: New Order Seated at Table T-02
-    
-    Note over Guest: Guest plays "Burger Stack Master" Arcade Game while waiting
+    Guest->>Server: Scans Table QR & Places Order
+    Server->>Server: Recomputes Integer Paise & Generates Station KOTs
+    Server-->>Kitchen: New KOT Ticket appears on KDS (/kitchen)
+    Server-->>Waiter: Floor Table moves to OCCUPIED
 
     Kitchen->>Server: Marks KOT Status -> READY
-    Server-->>Waiter: 🚨 VIBRATE / ALERT: "Table T-02 Order READY TO SERVE"
-    Waiter->>Kitchen: Picks up hot plates from pass
-    Waiter->>Guest: Serves meal to Table T-02
-    Waiter->>Server: Marks Ticket as SERVED
+    Server-->>Waiter: Ready Queue Alert for Table T-02
+    Waiter->>Guest: Serves Meal
 
     Guest->>Server: 1-Tap "Request Water" or "Request Bill"
-    Server-->>Waiter: 💧 Alert: Table T-02 requested service
-    Waiter->>Guest: Presents bill split via mobile POS
-    Server->>Server: Records revenue & archives transaction in integer paise
+    Server-->>Waiter: Saved Guest Request Notification
+
+    Waiter->>Server: Checkout Order -> Record Cash/Card/UPI Payment
+    Server->>Server: Settles Immutable Invoice & Frees Table
 ```
 
 ---
@@ -182,95 +175,122 @@ sequenceDiagram
 ## 📂 Workspace Structure
 
 ```
-rms/
-├── backend/                  # Express REST API, Socket.IO engine & shared contracts
-│   ├── packages/             # Shared monorepo libraries (@rms/constants, types, validators, config)
+RMS/
+├── backend/                  # Express REST API, Socket.IO engine & shared packages
+│   ├── packages/
+│   │   ├── config/           # Shared TypeScript & Prettier configuration
+│   │   ├── constants/        # Roles, permissions, statuses, socket events & presets
+│   │   ├── types/            # Shared API & domain TypeScript interfaces
+│   │   └── validators/       # Zod validation schemas for routes & forms
 │   ├── src/
-│   │   ├── config/           # Fail-fast env validation & database connection
-│   │   ├── modules/          # Auth, branch, business, staff, menu, modifier, table, order, kot, billing, report, hotel, audit
-│   │   ├── middleware/       # Multi-tenant scoping, RBAC, rate limit, centralized errors
-│   │   ├── models/           # Mongoose Schemas (Integer paise financial fields + partial unique indexes)
-│   │   ├── realtime/         # Socket.IO auth, membership check, and tenant/branch room isolation
-│   │   └── seed.ts           # Database seeder for demo accounts & floor layout
-│   └── tests/                # API integration & security regression suite
-└── frontend/
-    ├── web/                  # Next.js 15 Manager, Owner & Kitchen Display web app (@rms/web)
-    ├── customer-qr/          # Next.js 15 Guest QR Menu, Ordering & Waiter Call UI (@rms/customer-qr)
-    └── mobile_flutter/       # Flutter Floor Staff App (Mise Mobile)
+│   │   ├── config/           # Fail-fast env validation & MongoDB connection
+│   │   ├── middleware/       # Multi-tenant auth, RBAC, rate limit, error handler
+│   │   ├── models/           # Mongoose schemas (integer paise + compound indexes)
+│   │   ├── modules/          # Auth, branch, business, staff, menu, modifier, table, order, kot, billing, report, hotel, audit, public, health
+│   │   ├── realtime/         # Socket.IO JWT + active membership + room isolation
+│   │   ├── app.ts            # Express factory + Vercel serverless handler export
+│   │   ├── server.ts         # Node HTTP + Socket.IO entrypoint (Docker / Render / Local)
+│   │   └── seed.ts           # Demo tenant, branches, staff, tables & menu seeder
+│   ├── tests/                # Vitest unit, integration & security regression suites
+│   ├── Dockerfile            # Production multi-stage backend image
+│   └── vercel.json           # Vercel Express deployment configuration
+├── frontend/
+│   ├── web/                  # Next.js 15 Owner, Manager, Hotel & KDS Portal (@rms/web)
+│   ├── customer-qr/          # Standalone Next.js 15 Guest QR Menu UI (@rms/customer-qr)
+│   └── mobile_flutter/       # Flutter Staff & Waiter App (Mise Mobile)
+├── docker-compose.yml        # Full-stack Docker Desktop stack (mongo + api + web + customer-qr)
+└── render.yaml               # Render Docker Blueprint for backend + Socket.IO hosting
 ```
 
 ---
 
 ## 🛡️ Engineering Principles & Non-Negotiables
 
-RMS is developed under strict core architectural rules:
+1. **Monorepo Shared Contracts**: Backend and Next.js frontends import enums, permissions, types, and Zod validators from `@rms/constants`, `@rms/types`, and `@rms/validators`.
+2. **Multi-Tenant & Branch Isolation**: Every query and Socket.IO room is scoped by `businessId` and `branchId` derived from the verified `Membership` record—never client headers alone.
+3. **Integer Paise Financial Ledger**: All money fields (prices, modifiers, taxes, discounts, payments, refunds) are stored and calculated in integer paise (`₹10.50 = 1050`).
+4. **Atomic Money & Idempotency**: Order creation, invoice checkout, split payments, and cumulative-capped refunds enforce state machines and idempotency keys.
+5. **No Default Production Secrets**: `NODE_ENV=production` fails fast if `JWT_SECRET`, `REFRESH_TOKEN_SECRET`, `MONGODB_URI`, or `ALLOWED_ORIGINS` are missing or weak.
 
-1. **Monorepo Shared Contracts**: All apps (`web`, `mobile`, `kitchen`, `api`) import enums, types, and validators exclusively from `@rms/constants`, `@rms/types`, and `@rms/validators`. No duplicated types or out-of-sync schemas.
-2. **Multi-Tenant Isolation**: Every database query is strictly partitioned by `tenantId` and scoped to `branchId`. Staff cannot view or modify data outside their active scope.
-3. **Integer Paise Financial Rule (Rule #3)**: All monetary figures (prices, taxes, combo adjustments, discounts, refunds) are stored as integers in **paise** (`₹10.50 = 1050 paise`). Never use floating-point math for money.
-4. **Resilient Realtime Mesh**: Socket.IO handles floor sync with automatic reconnects and exponential backoff. If offline, the mobile client falls back to optimistic caching and HTTP polling.
-5. **Decoupled Render Cycles**: Animation and physics loops (such as the Customer arcade game) are strictly decoupled from React's render phase via `useRef` and macro-task schedulers to guarantee zero UI stuttering.
+---
+
+## 🐳 Run with Docker Desktop
+
+Run the entire stack (`rms-mongo`, `rms-api`, `rms-web`, `rms-customer-qr`) with one command:
+
+```bash
+docker compose up -d --build
+docker compose exec -T api node dist/seed.js
+```
+
+Once started, all containers appear grouped under **`mise-rms`** in **Docker Desktop → Containers**:
+- **Manager / Owner / Kitchen Web:** `http://localhost:3000`
+- **Standalone Customer QR Menu:** `http://localhost:3001`
+- **Backend API & Health Check:** `http://localhost:5000/health`
+
+To stop the containers:
+```bash
+docker compose down
+```
 
 ---
 
 ## 🛠️ Getting Started & Local Setup
 
 ### 1. Prerequisites
-- **Node.js**: `>= 20.0.0` (LTS recommended)
-- **pnpm**: `>= 9.0.0`
-- **MongoDB**: A running local instance (`mongodb://localhost:27017/rms_dev`) or Atlas URI.
-- **Expo Go App** *(Optional, for running on physical Android/iOS devices)*.
+- **Node.js**: `>= 20.0.0` (Node 22 LTS recommended)
+- **pnpm**: `11.6.0` (`corepack enable`)
+- **MongoDB**: Local MongoDB (`mongodb://localhost:27017/rms_dev`) or MongoDB Atlas URI
+- **Flutter SDK** *(optional, only for building/running `frontend/mobile_flutter`)*
 
 ### 2. Installation
-Clone the repository and install all monorepo dependencies:
 ```bash
 git clone https://github.com/utkarshkumarsinghcg-cmyk/RMS.git
 cd RMS
-pnpm install
+pnpm install --frozen-lockfile
+pnpm run build:packages
 ```
 
 ### 3. Environment Configuration
-Ensure `.env` files exist in `apps/api` (never reuse placeholder dev secrets in production — `apps/api/src/config/env.ts` fails fast if `NODE_ENV=production` uses default secrets):
-```bash
-# apps/api/.env
+Copy `backend/.env.example` to `backend/.env` and configure your values (never commit `.env`):
+```env
 PORT=5000
+NODE_ENV=development
 MONGODB_URI=mongodb://localhost:27017/rms_dev
 JWT_SECRET=replace_with_32_plus_char_random_secret
 REFRESH_TOKEN_SECRET=replace_with_distinct_32_plus_char_random_secret
-ALLOWED_ORIGINS=http://localhost:3000
+ALLOWED_ORIGINS=http://localhost:3000,http://localhost:3001
 ```
 
-### 4. Quality & Test Verification
+### 4. Verify & Seed
 ```bash
 pnpm typecheck
 pnpm lint
-pnpm --filter "@rms/api" test
+pnpm --filter @rms/api test
 pnpm build
+pnpm --filter @rms/api seed
 ```
 
-### 4. Seed the Database
-Populate the database with demo staff accounts, tables (`T-01` to `T-08`), and the full culinary catalog:
+### 5. Run Local Apps
 ```bash
-pnpm --filter "@rms/api" seed
+# Backend API & Socket.IO (port 5000)
+pnpm --filter @rms/api dev
+
+# Owner / Manager / Kitchen Display Web App (port 3000)
+pnpm --filter @rms/web dev
+
+# Standalone Customer QR Menu App (port 3001)
+pnpm --filter @rms/customer-qr dev
 ```
 
-### 5. Start Development Servers
-Run the full stack concurrently:
+For the Flutter mobile app:
 ```bash
-# Start all packages and apps (API on 5000, Web on 3000, Mobile on Metro)
-pnpm dev
+cd frontend/mobile_flutter
+flutter pub get
+flutter run --dart-define=API_BASE_URL=https://rms-api-eight.vercel.app
 ```
-Or start individual targets:
-```bash
-# Express API & Socket Engine
-pnpm --filter "@rms/api" dev
 
-# Next.js Management Web Portal & Customer PWA
-pnpm --filter "@rms/web" dev
-
-# Mobile Waiter App (Expo Metro Bundler)
-pnpm --filter "@rms/mobile" dev
-```
+*(Note: When hosting the Express backend on Vercel Serverless Functions, HTTP REST routes and 5–8s frontend polling run natively; for persistent Socket.IO WebSocket connections in production, deploy `backend/Dockerfile` using `render.yaml` on Render or Railway.)*
 
 ---
 
@@ -280,25 +300,13 @@ All demo accounts share the password: **`Password123`**
 
 | Role | Email | Best Used In | Primary Purpose |
 | :--- | :--- | :--- | :--- |
-| **👑 Owner** | `owner@rms.com` | Web Portal (`:3000`) | Executive sales, floor designer, QR printing, GST audits |
-| **🍽️ Waiter** | `waiter@rms.com` | Mobile App | Table floor occupancy, order-taking, KDS ready queue |
-| **👨‍💼 Branch Manager**| `manager@rms.com` | Web Portal (`:3000`) | Staff rosters, AI copilot, floor shift operations |
-| **👨‍🍳 Head Chef** | `chef@rms.com` | KDS (`:3000/kitchen`)| Station tickets, cooking countdowns, ticket bump bar |
-| **💳 Cashier** | `cashier@rms.com` | Web / POS | Bill settlements, cash drawer reconciliations |
-
----
-
-## 💡 Business Value & Return on Investment (ROI)
-
-Implementing RMS transforms the economics of restaurant operations:
-
-- ⏱️ **35% Faster Table Turnover**: Customers order immediately upon seating and pay or split bills without waiting for a waiter to bring physical paper checks.
-- 📉 **Zero Lost KOTs**: Digital routing completely replaces paper chits, eliminating communication breakdowns between floor staff and kitchen stations.
-- 📈 **Higher Average Order Value (AOV)**: High-resolution food photography and seamless modifier add-ons drive upselling of appetizers, sides, and premium beverages.
-- 🎮 **Elevated Guest Satisfaction**: Waiting arcade games and responsive service buttons turn formerly boring wait times into engaging dining experiences.
-- 🧮 **Flawless Accounting**: Integer paise precision protects margins and ensures full compliance with local tax authorities.
+| **👑 Owner** | `owner@rms.com` | [Web Portal](https://rms-web-delta.vercel.app/login) | Executive KPIs, branches, floor plan, QR printing, GST reports |
+| **👨‍💼 Branch Manager** | `manager@rms.com` | [Web Portal](https://rms-web-delta.vercel.app/login) | Staff rosters, attendance, floor shifts, reservations |
+| **👨‍🍳 Head Chef** | `chef@rms.com` | [KDS](https://rms-web-delta.vercel.app/kitchen) | Station tickets, prep timers, ready pass |
+| **🍽️ Waiter** | `waiter@rms.com` | Flutter Mobile App | Table floor occupancy, order-taking, ready queue |
+| **💳 Cashier** | `cashier@rms.com` | Web / QSR POS | Checkouts, Cash/Card/UPI settlements, refunds |
 
 ---
 
 ## 📄 License
-This project is licensed under the **MIT License**. Created and maintained for modern enterprise hospitality operations.
+This project is licensed under the **MIT License**.
