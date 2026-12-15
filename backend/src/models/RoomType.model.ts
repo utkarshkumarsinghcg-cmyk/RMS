@@ -77,4 +77,4 @@ RoomTypeSchema.index({ businessId: 1, code: 1 }, { unique: true });
 RoomTypeSchema.index({ businessId: 1, isActive: 1 });
 
 export const RoomTypeModel =
-  mongoose.models.RoomType || mongoose.model<IRoomType>('RoomType', RoomTypeSchema);
+  (mongoose.models.RoomType as mongoose.Model<IRoomType> | undefined) || mongoose.model<IRoomType>('RoomType', RoomTypeSchema);

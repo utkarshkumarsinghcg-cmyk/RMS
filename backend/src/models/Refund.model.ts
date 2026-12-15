@@ -36,4 +36,4 @@ RefundSchema.index(
 );
 
 export const RefundModel =
-  mongoose.models.Refund || mongoose.model<IRefund>('Refund', RefundSchema);
+  (mongoose.models.Refund as mongoose.Model<IRefund> | undefined) || mongoose.model<IRefund>('Refund', RefundSchema);

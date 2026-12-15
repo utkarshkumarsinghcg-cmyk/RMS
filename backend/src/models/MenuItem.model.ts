@@ -109,4 +109,4 @@ MenuItemSchema.index({ businessId: 1, categoryId: 1, isAvailable: 1 });
 MenuItemSchema.index({ businessId: 1, name: 1 });
 
 export const MenuItemModel =
-  mongoose.models.MenuItem || mongoose.model<IMenuItem>('MenuItem', MenuItemSchema);
+  (mongoose.models.MenuItem as mongoose.Model<IMenuItem> | undefined) || mongoose.model<IMenuItem>('MenuItem', MenuItemSchema);

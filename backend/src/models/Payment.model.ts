@@ -52,4 +52,4 @@ PaymentSchema.index({ businessId: 1, branchId: 1, createdAt: -1 });
 PaymentSchema.index({ businessId: 1, branchId: 1, status: 1, createdAt: -1 });
 
 export const PaymentModel =
-  mongoose.models.Payment || mongoose.model<IPayment>('Payment', PaymentSchema);
+  (mongoose.models.Payment as mongoose.Model<IPayment> | undefined) || mongoose.model<IPayment>('Payment', PaymentSchema);

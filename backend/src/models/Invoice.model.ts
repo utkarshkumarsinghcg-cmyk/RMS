@@ -85,4 +85,4 @@ InvoiceSchema.index({ businessId: 1, branchId: 1, createdAt: -1 });
 InvoiceSchema.index({ businessId: 1, branchId: 1, orderId: 1, status: 1 });
 
 export const InvoiceModel =
-  mongoose.models.Invoice || mongoose.model<IInvoice>('Invoice', InvoiceSchema);
+  (mongoose.models.Invoice as mongoose.Model<IInvoice> | undefined) || mongoose.model<IInvoice>('Invoice', InvoiceSchema);

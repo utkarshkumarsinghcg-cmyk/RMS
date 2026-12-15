@@ -96,4 +96,4 @@ const BusinessSchema = new Schema<IBusiness>(
 );
 
 export const BusinessModel =
-  mongoose.models.Business || mongoose.model<IBusiness>('Business', BusinessSchema);
+  (mongoose.models.Business as mongoose.Model<IBusiness> | undefined) || mongoose.model<IBusiness>('Business', BusinessSchema);

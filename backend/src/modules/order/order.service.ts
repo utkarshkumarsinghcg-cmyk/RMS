@@ -330,7 +330,9 @@ export class OrderService {
         await tableDoc.save();
       } catch (tableErr) {
         if (mongoose.connection.readyState === 1) {
-          tableDoc.status = previousTableStatus;
+          if (previousTableStatus !== undefined) {
+            tableDoc.status = previousTableStatus;
+          }
           tableDoc.currentOrderId = previousTableOrderId;
           await KotTicketModel.deleteMany({ orderId: order._id, businessId: scope.businessId }).catch(() => {});
           await OrderModel.deleteOne({ _id: order._id, businessId: scope.businessId }).catch(() => {});

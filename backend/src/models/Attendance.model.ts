@@ -48,4 +48,4 @@ const AttendanceSchema = new Schema<IAttendance>(
 AttendanceSchema.index({ businessId: 1, branchId: 1, punchInTime: -1 });
 
 export const Attendance =
-  mongoose.models.Attendance || model<IAttendance>('Attendance', AttendanceSchema);
+  (mongoose.models.Attendance as mongoose.Model<IAttendance> | undefined) || model<IAttendance>('Attendance', AttendanceSchema);

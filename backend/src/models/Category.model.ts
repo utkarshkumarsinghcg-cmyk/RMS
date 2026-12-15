@@ -46,4 +46,4 @@ const CategorySchema = new Schema<ICategory>(
 CategorySchema.index({ businessId: 1, sortOrder: 1, name: 1 });
 
 export const CategoryModel =
-  mongoose.models.Category || mongoose.model<ICategory>('Category', CategorySchema);
+  (mongoose.models.Category as mongoose.Model<ICategory> | undefined) || mongoose.model<ICategory>('Category', CategorySchema);

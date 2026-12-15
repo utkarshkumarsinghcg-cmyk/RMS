@@ -122,5 +122,5 @@ HousekeepingTaskSchema.index({ businessId: 1, branchId: 1, assignedTo: 1 });
 HousekeepingTaskSchema.index({ businessId: 1, branchId: 1, createdAt: -1 });
 
 export const HousekeepingTaskModel =
-  mongoose.models.HousekeepingTask ||
+  (mongoose.models.HousekeepingTask as mongoose.Model<IHousekeepingTask> | undefined) ||
   mongoose.model<IHousekeepingTask>('HousekeepingTask', HousekeepingTaskSchema);

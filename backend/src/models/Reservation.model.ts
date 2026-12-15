@@ -168,4 +168,4 @@ ReservationSchema.index({ businessId: 1, branchId: 1, roomId: 1, status: 1 });
 ReservationSchema.index({ businessId: 1, branchId: 1, roomTypeId: 1, status: 1 });
 
 export const ReservationModel =
-  mongoose.models.Reservation || mongoose.model<IReservation>('Reservation', ReservationSchema);
+  (mongoose.models.Reservation as mongoose.Model<IReservation> | undefined) || mongoose.model<IReservation>('Reservation', ReservationSchema);

@@ -231,4 +231,4 @@ OrderSchema.index(
 );
 
 export const OrderModel =
-  mongoose.models.Order || mongoose.model<IOrder>('Order', OrderSchema);
+  (mongoose.models.Order as mongoose.Model<IOrder> | undefined) || mongoose.model<IOrder>('Order', OrderSchema);

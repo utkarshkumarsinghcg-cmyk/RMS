@@ -93,5 +93,5 @@ const ModifierGroupSchema = new Schema<IModifierGroup>(
 ModifierGroupSchema.index({ businessId: 1, name: 1 });
 
 export const ModifierGroupModel =
-  mongoose.models.ModifierGroup ||
+  (mongoose.models.ModifierGroup as mongoose.Model<IModifierGroup> | undefined) ||
   mongoose.model<IModifierGroup>('ModifierGroup', ModifierGroupSchema);

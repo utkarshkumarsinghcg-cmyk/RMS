@@ -64,4 +64,4 @@ TableSchema.index({ businessId: 1, branchId: 1, number: 1 }, { unique: true });
 TableSchema.index({ businessId: 1, branchId: 1, status: 1 });
 
 export const TableModel =
-  mongoose.models.Table || mongoose.model<ITable>('Table', TableSchema);
+  (mongoose.models.Table as mongoose.Model<ITable> | undefined) || mongoose.model<ITable>('Table', TableSchema);

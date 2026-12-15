@@ -86,14 +86,16 @@ export class BusinessService {
       };
     }
     if (dto.branding) {
+      const rawBranding = business.branding as any;
       business.branding = {
-        ...(business.branding?.toObject ? business.branding.toObject() : business.branding),
+        ...(typeof rawBranding?.toObject === 'function' ? rawBranding.toObject() : rawBranding),
         ...dto.branding,
       };
     }
     if (dto.features) {
+      const rawFeatures = business.features as any;
       business.features = {
-        ...(business.features?.toObject ? business.features.toObject() : business.features),
+        ...(typeof rawFeatures?.toObject === 'function' ? rawFeatures.toObject() : rawFeatures),
         ...dto.features,
       };
     }

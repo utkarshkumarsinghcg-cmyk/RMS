@@ -52,4 +52,4 @@ const MembershipSchema = new Schema<IMembership>(
 MembershipSchema.index({ userId: 1, businessId: 1 }, { unique: true });
 
 export const MembershipModel =
-  mongoose.models.Membership || mongoose.model<IMembership>('Membership', MembershipSchema);
+  (mongoose.models.Membership as mongoose.Model<IMembership> | undefined) || mongoose.model<IMembership>('Membership', MembershipSchema);

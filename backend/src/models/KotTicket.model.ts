@@ -131,5 +131,5 @@ KotTicketSchema.index({ businessId: 1, branchId: 1, orderId: 1 });
 KotTicketSchema.index({ businessId: 1, branchId: 1, station: 1, status: 1 });
 
 export const KotTicketModel =
-  mongoose.models.KotTicket ||
+  (mongoose.models.KotTicket as mongoose.Model<IKotTicket> | undefined) ||
   mongoose.model<IKotTicket>('KotTicket', KotTicketSchema);

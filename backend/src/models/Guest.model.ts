@@ -74,4 +74,4 @@ GuestSchema.index({ businessId: 1, name: 1 });
 GuestSchema.index({ businessId: 1, vipStatus: 1 });
 
 export const GuestModel =
-  mongoose.models.Guest || mongoose.model<IGuest>('Guest', GuestSchema);
+  (mongoose.models.Guest as mongoose.Model<IGuest> | undefined) || mongoose.model<IGuest>('Guest', GuestSchema);

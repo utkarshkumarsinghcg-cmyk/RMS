@@ -75,4 +75,4 @@ RoomSchema.index({ businessId: 1, branchId: 1, status: 1 });
 RoomSchema.index({ businessId: 1, branchId: 1, floor: 1 });
 
 export const RoomModel =
-  mongoose.models.Room || mongoose.model<IRoom>('Room', RoomSchema);
+  (mongoose.models.Room as mongoose.Model<IRoom> | undefined) || mongoose.model<IRoom>('Room', RoomSchema);
