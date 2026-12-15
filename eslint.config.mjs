@@ -55,7 +55,7 @@ export default [
     },
   },
   {
-    files: ['apps/web/**/*.{ts,tsx}'],
+    files: ['frontend/web/**/*.{ts,tsx}'],
     plugins: {
       '@next/next': nextPlugin,
     },
@@ -66,7 +66,23 @@ export default [
     },
     settings: {
       next: {
-        rootDir: 'apps/web/',
+        rootDir: 'frontend/web/',
+      },
+    },
+  },
+  {
+    files: ['frontend/customer-qr/**/*.{ts,tsx}'],
+    plugins: {
+      '@next/next': nextPlugin,
+    },
+    rules: {
+      ...nextPlugin.configs.recommended.rules,
+      ...nextPlugin.configs['core-web-vitals'].rules,
+      '@next/next/no-img-element': 'off',
+    },
+    settings: {
+      next: {
+        rootDir: 'frontend/customer-qr/',
       },
     },
   },

@@ -1,6 +1,8 @@
 packages:
-  - 'apps/*'
-  - 'packages/*'
+  - 'backend'
+  - 'backend/packages/*'
+  - 'frontend/web'
+  - 'frontend/customer-qr'
 
 onlyBuiltDependencies:
   - esbuild
