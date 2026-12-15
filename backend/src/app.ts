@@ -4,7 +4,9 @@ import helmet from 'helmet';
 import morgan from 'morgan';
 import crypto from 'crypto';
 import cookieParser from 'cookie-parser';
+import mongoose from 'mongoose';
 import { allowedOrigins, env } from './config/env';
+import { connectDatabase } from './config/database';
 import { globalRateLimiter } from './middleware/rateLimiter';
 import { errorHandler } from './middleware/errors';
 import { healthRouter } from './modules/health/health.routes';
@@ -101,4 +103,37 @@ export function createApp(): Express {
   app.use(errorHandler);
 
   return app;
+}
+
+let lazyVercelApp: Express | null = null;
+let vercelDbConnectPromise: Promise<unknown> | null = null;
+
+export default async function handler(req: express.Request, res: express.Response): Promise<void> {
+  const isHealth = req.path === '/health' || req.path === '/api/v1/health';
+  try {
+    if (mongoose.connection.readyState !== 1) {
+      if (!vercelDbConnectPromise) {
+        vercelDbConnectPromise = connectDatabase().finally(() => {
+          vercelDbConnectPromise = null;
+        });
+      }
+      await vercelDbConnectPromise;
+    }
+  } catch (err) {
+    if (!isHealth) {
+      res.status(503).json({
+        success: false,
+        error: {
+          code: 'DATABASE_UNAVAILABLE',
+          message: err instanceof Error ? err.message : 'Unable to connect to database',
+        },
+      });
+      return;
+    }
+  }
+
+  if (!lazyVercelApp) {
+    lazyVercelApp = createApp();
+  }
+  lazyVercelApp(req, res);
 }
