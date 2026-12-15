@@ -1,0 +1,12 @@
+node_modules
+**/node_modules
+.git
+.next
+dist
+coverage
+.env
+.env.*
+!.env.example
+**/*.tsbuildinfo
+frontend/mobile_flutter/build
+frontend/mobile_flutter/.dart_tool

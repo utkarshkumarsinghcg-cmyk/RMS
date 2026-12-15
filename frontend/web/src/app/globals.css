@@ -1,0 +1,198 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --rail: 248px;
+    color-scheme: light;
+  }
+
+  * {
+    @apply border-line;
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    @apply bg-paper text-ink antialiased font-sans;
+    font-feature-settings: 'ss01' on, 'cv01' on;
+    text-rendering: optimizeLegibility;
+  }
+
+  ::selection {
+    background: #e9c98b;
+    color: #16211c;
+  }
+
+  h1, h2, h3, h4 {
+    @apply font-display font-normal tracking-[-0.02em];
+    text-wrap: balance;
+  }
+
+  :focus-visible {
+    outline: 2px solid #c6861f;
+    outline-offset: 2px;
+  }
+
+  button, input, select, textarea {
+    font: inherit;
+  }
+
+  input[type='number']::-webkit-outer-spin-button,
+  input[type='number']::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+
+  input[type='number'] {
+    -moz-appearance: textfield;
+  }
+}
+
+@layer components {
+  .hairline {
+    @apply border border-line;
+  }
+
+  .sheet {
+    @apply rounded-xl border border-line bg-card;
+  }
+
+  .rail-texture {
+    background-color: #13251f;
+    background-image:
+      radial-gradient(90% 60% at 0% 0%, rgba(92, 114, 80, 0.28) 0%, transparent 60%),
+      radial-gradient(circle at 1px 1px, rgba(251, 249, 243, 0.055) 1px, transparent 0);
+    background-size: 100% 100%, 14px 14px;
+  }
+
+  .paper-texture {
+    background-image:
+      radial-gradient(circle at 1px 1px, rgba(22, 33, 28, 0.045) 1px, transparent 0);
+    background-size: 18px 18px;
+  }
+
+  .label {
+    @apply text-[12px] font-medium text-muted;
+  }
+
+  .mono {
+    @apply font-mono tabular-nums;
+  }
+
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .scroll-thin {
+    scrollbar-width: thin;
+    scrollbar-color: #c9c2b1 transparent;
+  }
+
+  .scroll-thin::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  .scroll-thin::-webkit-scrollbar-thumb {
+    background: #d5cfc1;
+    border-radius: 999px;
+    border: 2px solid transparent;
+    background-clip: content-box;
+  }
+
+  .scroll-thin::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  .link-underline {
+    @apply underline decoration-line-strong decoration-1 underline-offset-4 transition-colors hover:decoration-ink;
+  }
+
+  .dot-live::after {
+    content: '';
+    @apply absolute inset-0 rounded-full;
+    border: 1px solid currentColor;
+    animation: ring 2.4s cubic-bezier(0.2, 0.7, 0.2, 1) infinite;
+  }
+
+  .stagger > * {
+    animation: rise 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+  .stagger > *:nth-child(1) { animation-delay: 40ms; }
+  .stagger > *:nth-child(2) { animation-delay: 110ms; }
+  .stagger > *:nth-child(3) { animation-delay: 180ms; }
+  .stagger > *:nth-child(4) { animation-delay: 250ms; }
+  .stagger > *:nth-child(5) { animation-delay: 320ms; }
+  .stagger > *:nth-child(6) { animation-delay: 390ms; }
+}
+
+@layer utilities {
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+
+  .text-pretty {
+    text-wrap: pretty;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}
+
+@media print {
+  @page {
+    margin: 12mm;
+  }
+
+  body {
+    background: #fff !important;
+    color: #000 !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .print-only {
+    display: block !important;
+  }
+
+  .print-break {
+    break-after: page;
+  }
+
+  .sheet,
+  .print-flat {
+    border-color: #bbb !important;
+    box-shadow: none !important;
+    background: #fff !important;
+  }
+
+  .print-sheet {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8mm !important;
+  }
+
+  .print-sheet > * {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+}

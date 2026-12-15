@@ -87,6 +87,7 @@ Running a busy restaurant, hotel, or café is notoriously chaotic. Traditional r
 - **Floor State Cards**: Tables grouped by floor and coloured by status (`FREE`, `OCCUPIED`, `BILL REQUESTED`), with the active order and amount surfaced on each tile.
 - **Kitchen Ready Queue**: The pass lists ready tickets first, with ticket age and one-tap pick-up for staff who can update kitchen status.
 - **Branch-Aware Session**: Every API call carries the active branch; switching branches reloads the role scope and floor data.
+- **Realtime Floor & Pass**: Socket.IO joins the branch's waiter and floor rooms, so table, order, kitchen-ticket, bill, and notice events refresh the UI instantly, with polling as an offline fallback.
 - **Legacy Client**: The Expo/React Native app remains in `apps/mobile` for reference while the Flutter app is adopted.
 
 ### 3. 👨‍🍳 Kitchen Display System & Orders Board (`apps/kitchen` & `/orders`)
@@ -178,51 +179,24 @@ sequenceDiagram
 
 ---
 
-## 📂 Monorepo Workspace Structure
+## 📂 Workspace Structure
 
 ```
 rms/
-├── apps/
-│   ├── api/                  # Express REST backend + Socket.IO real-time engine
-│   │   ├── src/
-│   │   │   ├── config/       # Fail-fast env validation & database connection
-│   │   │   ├── modules/      # Auth, branch, business, staff, menu, modifier, table, order, kot, billing, report, hotel, audit
-│   │   │   ├── middleware/   # Multi-tenant scoping, RBAC, rate limit, centralized errors
-│   │   │   ├── models/       # Mongoose Schemas (Integer paise financial fields + partial unique indexes)
-│   │   │   ├── realtime/     # Socket.IO auth, membership check, and tenant/branch room isolation
-│   │   │   └── seed.ts       # Database seeder for demo accounts & floor layout
-│   ├── web/                  # Next.js 15 Web Dashboard & Customer QR PWA
-│   │   ├── src/
-│   │   │   ├── app/
-│   │   │   │   ├── (auth)/   # Staff & Owner sign in
-│   │   │   │   ├── (dashboard)/ # Floor & Tables, Orders Dispatch, Menu, Analytics
-│   │   │   │   ├── customer/ # Customer digital menu, mini-game, service pings
-│   │   │   │   └── t/[code]/ # Scannable Table QR dynamic route
-│   │   │   └── components/   # Reusable UI primitives, AI Copilot, Toast provider
-│   │   └── public/           # Logos, SVG assets, and favicons
-│   ├── mobile/               # React Native Expo SDK 58 Floor Staff App
-│   │   ├── app/
-│   │   │   ├── (app)/        # Dedicated Waiter Table Grid & Ready KDS Queue
-│   │   │   ├── (auth)/       # Waiter login & custom server IP modal
-│   │   │   └── index.tsx     # Animated Brand Splash Screen & status ticker
-│   │   └── assets/           # App store icons, adaptive icons, native splash
-│   ├── mobile_flutter/       # Flutter Floor Staff App (Mise Mobile)
-│   │   ├── lib/
-│   │   │   ├── screens/      # Floor, table, menu, cart, orders, bill, pass, shift
-│   │   │   ├── state/        # Session + draft cart providers
-│   │   │   ├── widgets/      # Mise cards, pills, buttons, logo, states
-│   │   │   ├── api_client.dart
-│   │   │   ├── models.dart
-│   │   │   └── theme.dart
-│   │   └── test/             # Formatter unit tests
-│   └── kitchen/              # Kitchen Display System (KDS) station application
-├── packages/
-│   ├── constants/            # TableStatus, KotStatus, SystemRoles, SocketEvents
-│   ├── types/                # Domain models, OrderDTO, StaffContext
-│   ├── validators/           # Zod validation schemas for all API payloads
-│   └── config/               # TypeScript base configs, ESLint, Prettier
-└── scripts/
-    └── generate_branding_assets.py # Vector/PNG icon & splash screen generator
+├── backend/                  # Express REST API, Socket.IO engine & shared contracts
+│   ├── packages/             # Shared monorepo libraries (@rms/constants, types, validators, config)
+│   ├── src/
+│   │   ├── config/           # Fail-fast env validation & database connection
+│   │   ├── modules/          # Auth, branch, business, staff, menu, modifier, table, order, kot, billing, report, hotel, audit
+│   │   ├── middleware/       # Multi-tenant scoping, RBAC, rate limit, centralized errors
+│   │   ├── models/           # Mongoose Schemas (Integer paise financial fields + partial unique indexes)
+│   │   ├── realtime/         # Socket.IO auth, membership check, and tenant/branch room isolation
+│   │   └── seed.ts           # Database seeder for demo accounts & floor layout
+│   └── tests/                # API integration & security regression suite
+└── frontend/
+    ├── web/                  # Next.js 15 Manager, Owner & Kitchen Display web app (@rms/web)
+    ├── customer-qr/          # Next.js 15 Guest QR Menu, Ordering & Waiter Call UI (@rms/customer-qr)
+    └── mobile_flutter/       # Flutter Floor Staff App (Mise Mobile)
 ```
 
 ---
